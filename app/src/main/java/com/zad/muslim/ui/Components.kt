@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -171,7 +172,7 @@ fun Pill(text: String, color: Color = MaterialTheme.colorScheme.secondaryContain
 @Composable
 fun SourceLine(text: String) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = 6.dp)) {
-        Icon(Icons.Filled.MenuBook, null, Modifier.size(14.dp).padding(top = 3.dp), tint = MaterialTheme.colorScheme.secondary)
+        Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(14.dp).padding(top = 3.dp), tint = MaterialTheme.colorScheme.secondary)
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

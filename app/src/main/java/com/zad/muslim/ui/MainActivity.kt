@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -86,9 +87,12 @@ private val tabs = listOf(
     Tab("home", "الرئيسية", Icons.Filled.Home),
     Tab("quran", "القرآن", Icons.Filled.AutoStories),
     Tab("azkar", "الأذكار", Icons.Filled.Spa),
-    Tab("hadith", "الحديث", Icons.Filled.MenuBook),
+    Tab("hadith", "الحديث", Icons.AutoMirrored.Filled.MenuBook),
     Tab("more", "المزيد", Icons.Filled.GridView),
 )
+
+private val allowedPrefixes = listOf("home", "quran", "reader", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
+    "qibla", "calendar", "search", "favorites", "tasbeeh", "zakat", "tasks", "stats", "settings", "sources", "more")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -101,6 +105,10 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             "azkar_morning" -> nav.go("azkar/1")
             "azkar_evening" -> nav.go("azkar/2")
             "prayer" -> nav.go("prayer")
+            else -> if (open != null && open.startsWith("route:")) {
+                val r = open.removePrefix("route:")
+                if (allowedPrefixes.any { r == it || r.startsWith("$it/") || r.startsWith("$it?") }) nav.go(r)
+            }
         }
         if (open != null) consumed()
     }

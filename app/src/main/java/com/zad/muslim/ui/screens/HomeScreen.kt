@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -96,7 +97,7 @@ fun HomeScreen(nav: Nav) {
             val tiles = listOf(
                 Triple("القرآن الكريم", Icons.Filled.AutoStories, "quran"),
                 Triple("الأذكار", Icons.Filled.Spa, "azkar"),
-                Triple("الأحاديث", Icons.Filled.MenuBook, "hadith"),
+                Triple("الأحاديث", Icons.AutoMirrored.Filled.MenuBook, "hadith"),
                 Triple("فقه العبادات", Icons.Filled.LocalLibrary, "topics/fiqh"),
                 Triple("العقيدة", Icons.Filled.Lightbulb, "topics/aqeedah"),
                 Triple("أسماء الله الحسنى", Icons.Filled.Star, "asma"),
