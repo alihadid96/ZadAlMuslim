@@ -62,7 +62,11 @@ object ContentDb {
     private fun extract(ctx: Context, asset: String, out: File, expected: Long = 16_000_000L, onProgress: (Float) -> Unit = {}) {
         val tmp = File(out.path + ".part")
         out.parentFile?.mkdirs()
-        GZIPInputStream(ctx.assets.open(asset), 64 * 1024).use { input ->
+        // ملاحظة: أداة بناء Android تفك أصول ‎.gz‎ وتحذف الامتداد داخل APK (مع إبقائها مضغوطة بـ deflate)،
+        // لذا نجرب الاسم بدون ‎.gz‎ أولاً ثم النسخة المضغوطة.
+        val raw = asset.removeSuffix(".gz")
+        val stream = runCatching { ctx.assets.open(raw) }.getOrNull() ?: GZIPInputStream(ctx.assets.open(asset), 64 * 1024)
+        stream.use { input ->
             tmp.outputStream().use { o ->
                 val buf = ByteArray(128 * 1024)
                 var total = 0L
