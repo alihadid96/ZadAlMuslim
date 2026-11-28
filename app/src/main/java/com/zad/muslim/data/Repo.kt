@@ -1,0 +1,138 @@
+package com.zad.muslim.data
+
+import android.content.Context
+import android.database.Cursor
+import com.zad.muslim.util.Arabic
+import org.json.JSONArray
+
+data class Surah(val id: Int, val name: String, val nameEn: String, val revelation: String, val ayahCount: Int, val firstPage: Int, val firstJuz: Int)
+data class Ayah(val id: Int, val surah: Int, val ayah: Int, val text: String, val juz: Int, val hizb: Int, val rub: Int, val page: Int, val sajda: Boolean)
+data class Source(val id: String, val title: String, val author: String, val origin: String, val url: String, val notes: String)
+data class ZikrGroup(val id: Int, val title: String, val icon: String, val note: String?, val count: Int)
+data class Zikr(val id: Int, val groupId: Int, val subtitle: String, val text: String, val count: Int, val reference: String, val sourceId: String, val kind: String)
+data class Hadith(
+    val id: Int, val collection: String, val number: String, val text: String, val matn: String?, val narrator: String?,
+    val topic: String?, val bookName: String?, val alsoIn: String?, val grade: String?, val sharh: String?, val sourceId: String
+) {
+    val sourceLabel: String
+        get() = when (sourceId) {
+            "bukhari" -> "صحيح البخاري، رقم $number (ترقيم فتح الباري)"
+            "muslim" -> "صحيح مسلم، رقم $number (ترقيم محمد فؤاد عبد الباقي)"
+            else -> "الأربعون النووية، الحديث $number"
+        }
+}
+data class AsmaRef(val surah: Int, val ayah: Int, val exact: Boolean)
+data class Asma(val id: Int, val name: String, val translit: String?, val refs: List<AsmaRef>)
+data class Topic(val id: Int, val section: String, val parent: String?, val title: String, val note: String?)
+data class TopicItem(val id: Int, val kind: String, val ref: String, val text: String, val sourceId: String)
+data class SearchHit(val kind: String, val id: String, val title: String, val snippet: String)
+
+class Repo(private val ctx: Context) {
+    private val db get() = ContentDb.get(ctx)
+
+    private inline fun <T> list(sql: String, args: Array<String>? = null, map: (Cursor) -> T): List<T> =
+        db.rawQuery(sql, args).use { c -> buildList { while (c.moveToNext()) add(map(c)) } }
+
+    private fun Cursor.s(i: Int): String = getString(i) ?: ""
+    private fun Cursor.sn(i: Int): String? = if (isNull(i)) null else getString(i)
+
+    // ---------------- Quran
+    val surahs: List<Surah> by lazy {
+        list("SELECT id,name_ar,name_en,revelation,ayah_count,first_page,first_juz FROM surah ORDER BY id") {
+            Surah(it.getInt(0), it.s(1), it.s(2), it.s(3), it.getInt(4), it.getInt(5), it.getInt(6))
+        }
+    }
+    fun surah(id: Int) = surahs[(id - 1).coerceIn(0, 113)]
+
+    private fun mapAyah(c: Cursor) = Ayah(c.getInt(0), c.getInt(1), c.getInt(2), c.s(3), c.getInt(4), c.getInt(5), c.getInt(6), c.getInt(7), c.getInt(8) == 1)
+    private val ayahCols = "id,surah,ayah,text,juz,hizb,rub,page,sajda"
+
+    fun ayat(surah: Int): List<Ayah> = list("SELECT $ayahCols FROM ayah WHERE surah=? ORDER BY ayah", arrayOf("$surah"), ::mapAyah)
+    fun ayah(id: Int): Ayah? = list("SELECT $ayahCols FROM ayah WHERE id=?", arrayOf("$id"), ::mapAyah).firstOrNull()
+    fun ayahRange(surah: Int, from: Int, to: Int) = list("SELECT $ayahCols FROM ayah WHERE surah=? AND ayah BETWEEN ? AND ? ORDER BY ayah", arrayOf("$surah", "$from", "$to"), ::mapAyah)
+    /** أول آية في كل جزء. */
+    fun juzStarts(): List<Ayah> = list("SELECT $ayahCols FROM ayah WHERE id IN (SELECT min(id) FROM ayah GROUP BY juz) ORDER BY id", null, ::mapAyah)
+    fun hizbStarts(): List<Ayah> = list("SELECT $ayahCols FROM ayah WHERE id IN (SELECT min(id) FROM ayah GROUP BY rub) ORDER BY id", null, ::mapAyah)
+    fun firstAyahOfPage(page: Int): Ayah? = list("SELECT $ayahCols FROM ayah WHERE page=? ORDER BY id LIMIT 1", arrayOf("$page"), ::mapAyah).firstOrNull()
+
+    fun tafsir(source: String, surah: Int, ayah: Int): String? {
+        if (source == "ibnkathir") {
+            val ik = ContentDb.ibnKathir(ctx) ?: return null
+            return ik.rawQuery("SELECT text FROM tafsir WHERE surah=? AND ayah=?", arrayOf("$surah", "$ayah")).use { if (it.moveToFirst()) it.getString(0) else null }
+        }
+        return db.rawQuery("SELECT text FROM tafsir WHERE source_id=? AND surah=? AND ayah=?", arrayOf(source, "$surah", "$ayah")).use { if (it.moveToFirst()) it.getString(0) else null }
+    }
+
+    val sources: List<Source> by lazy {
+        list("SELECT id,title,author,origin,url,notes FROM sources") { Source(it.s(0), it.s(1), it.s(2), it.s(3), it.s(4), it.s(5)) }
+    }
+    fun source(id: String) = sources.firstOrNull { it.id == id }
+
+    // ---------------- Azkar
+    fun zikrGroups(): List<ZikrGroup> = list(
+        "SELECT g.id,g.title,g.icon,g.note,(SELECT count(*) FROM zikr z WHERE z.group_id=g.id) FROM zikr_group g ORDER BY g.sort"
+    ) { ZikrGroup(it.getInt(0), it.s(1), it.s(2), it.sn(3), it.getInt(4)) }
+
+    private val zikrCols = "id,group_id,subtitle,text,count,reference,source_id,kind"
+    private fun mapZikr(c: Cursor) = Zikr(c.getInt(0), c.getInt(1), c.s(2), c.s(3), c.getInt(4), c.s(5), c.s(6), c.s(7))
+    fun azkar(groupId: Int): List<Zikr> = list("SELECT $zikrCols FROM zikr WHERE group_id=? ORDER BY sort", arrayOf("$groupId"), ::mapZikr)
+    fun zikr(id: Int): Zikr? = list("SELECT $zikrCols FROM zikr WHERE id=?", arrayOf("$id"), ::mapZikr).firstOrNull()
+    fun zikrGroup(id: Int): ZikrGroup? = zikrGroups().firstOrNull { it.id == id }
+
+    /** ذكر اليوم: يتغير يومياً بشكل ثابت من أذكار الصباح/المساء والتسبيح القصيرة. */
+    fun dailyZikr(dayOfYear: Int): Zikr? {
+        val pool = list("SELECT $zikrCols FROM zikr WHERE kind='hisn' AND length(text) < 260 AND group_id IN (SELECT id FROM zikr_group WHERE title LIKE 'أذكار الصباح%' OR title LIKE 'التسبيح%' OR title LIKE 'الاستغفار%' OR title LIKE 'أذكار الكرب%') ORDER BY id", null, ::mapZikr)
+        return if (pool.isEmpty()) null else pool[dayOfYear % pool.size]
+    }
+
+    // ---------------- Hadith
+    private val hadithCols = "id,collection,number,text,matn,narrator,topic,book_name,also_in,grade,sharh,source_id"
+    private fun mapHadith(c: Cursor) = Hadith(c.getInt(0), c.s(1), c.s(2), c.s(3), c.sn(4), c.sn(5), c.sn(6), c.sn(7), c.sn(8), c.sn(9), c.sn(10), c.s(11))
+    fun hadiths(collection: String, topic: String? = null): List<Hadith> =
+        if (topic == null) list("SELECT $hadithCols FROM hadith WHERE collection=? ORDER BY sort", arrayOf(collection), ::mapHadith)
+        else list("SELECT $hadithCols FROM hadith WHERE collection=? AND topic=? ORDER BY sort", arrayOf(collection, topic), ::mapHadith)
+    fun hadith(id: Int): Hadith? = list("SELECT $hadithCols FROM hadith WHERE id=?", arrayOf("$id"), ::mapHadith).firstOrNull()
+    fun hadithTopics(): List<Pair<String, Int>> = list("SELECT topic, count(*) FROM hadith WHERE collection='sahihain' GROUP BY topic ORDER BY min(sort)") { it.s(0) to it.getInt(1) }
+
+    // ---------------- Asma
+    fun asma(): List<Asma> = list("SELECT id,name,translit,refs_json FROM asma ORDER BY id") { c ->
+        val arr = JSONArray(c.s(3))
+        Asma(c.getInt(0), c.s(1), c.sn(2), (0 until arr.length()).map { i -> arr.getJSONArray(i).let { AsmaRef(it.getInt(0), it.getInt(1), it.getInt(2) == 1) } })
+    }
+
+    // ---------------- Topics (aqeedah / fiqh / new muslim)
+    fun topics(section: String): List<Topic> = list("SELECT id,section,parent,title,note FROM topic WHERE section=? ORDER BY sort", arrayOf(section)) {
+        Topic(it.getInt(0), it.s(1), it.sn(2), it.s(3), it.sn(4))
+    }
+    fun topic(id: Int): Topic? = list("SELECT id,section,parent,title,note FROM topic WHERE id=?", arrayOf("$id")) { Topic(it.getInt(0), it.s(1), it.sn(2), it.s(3), it.sn(4)) }.firstOrNull()
+    fun topicItems(id: Int): List<TopicItem> = list("SELECT id,kind,ref,text,source_id FROM topic_item WHERE topic_id=? ORDER BY sort", arrayOf("$id")) {
+        TopicItem(it.getInt(0), it.s(1), it.s(2), it.s(3), it.s(4))
+    }
+
+    // ---------------- Search (offline, normalized)
+    fun search(query: String, scopes: Set<String>, limit: Int = 60): List<SearchHit> {
+        val q = Arabic.normalize(query)
+        if (q.length < 2) return emptyList()
+        val like = "%" + q.replace("%", "").replace("_", "") + "%"
+        val hits = mutableListOf<SearchHit>()
+        fun snippet(text: String): String = Arabic.stripTashkeel(text).let { t -> if (t.length > 160) t.substring(0, 160) + "…" else t }
+        if ("quran" in scopes) hits += list("SELECT a.id,a.surah,a.ayah,a.text,s.name_ar FROM ayah a JOIN surah s ON s.id=a.surah WHERE a.norm LIKE ? ORDER BY a.id LIMIT $limit", arrayOf(like)) {
+            SearchHit("ayah", "${it.getInt(0)}", "${it.s(4)} – ${Arabic.digits(it.getInt(2))}", it.s(3))
+        }
+        if ("tafsir" in scopes) hits += list("SELECT t.surah,t.ayah,t.source_id,t.text,s.name_ar FROM tafsir t JOIN surah s ON s.id=t.surah WHERE t.norm LIKE ? LIMIT $limit", arrayOf(like)) {
+            SearchHit("tafsir", "${it.getInt(0) * 1000 + it.getInt(1)}", "تفسير ${if (it.s(2) == "muyassar") "الميسر" else "المختصر"}: ${it.s(4)} – ${Arabic.digits(it.getInt(1))}", snippet(it.s(3)))
+        }
+        if ("azkar" in scopes) hits += list("SELECT z.id,g.title,z.text FROM zikr z JOIN zikr_group g ON g.id=z.group_id WHERE z.norm LIKE ? LIMIT $limit", arrayOf(like)) {
+            SearchHit("zikr", "${it.getInt(0)}", it.s(1), snippet(it.s(2)))
+        }
+        if ("hadith" in scopes) hits += list("SELECT id,collection,number,coalesce(matn,text),topic,source_id FROM hadith WHERE norm LIKE ? LIMIT $limit", arrayOf(like)) {
+            val t = if (it.s(1) == "nawawi") "الأربعون النووية – ${Arabic.digits(it.s(2))}" else "${if (it.s(5) == "bukhari") "البخاري" else "مسلم"} ${Arabic.digits(it.s(2))} – ${it.s(4)}"
+            SearchHit("hadith", "${it.getInt(0)}", t, snippet(it.s(3)))
+        }
+        if ("topics" in scopes) hits += list("SELECT i.topic_id,t.title,i.text,t.section FROM topic_item i JOIN topic t ON t.id=i.topic_id WHERE i.norm LIKE ? OR t.title LIKE ? LIMIT $limit", arrayOf(like, "%$query%")) {
+            val sec = when (it.s(3)) { "aqeedah" -> "العقيدة"; "fiqh" -> "الفقه"; else -> "المسلم الجديد" }
+            SearchHit("topic", "${it.getInt(0)}", "$sec: ${it.s(1)}", snippet(it.s(2)))
+        }
+        return hits
+    }
+}

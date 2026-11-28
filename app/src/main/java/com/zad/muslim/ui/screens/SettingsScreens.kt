@@ -1,0 +1,217 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+
+package com.zad.muslim.ui.screens
+
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.zad.muslim.data.ContentDb
+import com.zad.muslim.data.ContentUpdater
+import com.zad.muslim.data.UserDb
+import com.zad.muslim.notify.Alarms
+import com.zad.muslim.ui.*
+import com.zad.muslim.ui.theme.QuranFont
+import com.zad.muslim.util.Arabic
+import com.zad.muslim.widget.ZadWidget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+@Composable
+private fun SectionTitle(t: String) {
+    Text(t, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+}
+
+@Composable
+private fun SwitchRow(title: String, sub: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked, onChange)
+    }
+}
+
+private fun hm(min: Int) = Arabic.digits("%02d:%02d".format(min / 60, min % 60))
+
+@Composable
+fun SettingsScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    val app = LocalApp.current
+    val p = app.prefs
+    val scope = rememberCoroutineScope()
+    var theme by remember { mutableStateOf(p.theme) }
+    var scale by remember { mutableFloatStateOf(p.textScale) }
+    var qsize by remember { mutableIntStateOf(p.quranFont) }
+    var madhab by remember { mutableStateOf(p.madhab) }
+    var vibrate by remember { mutableStateOf(p.vibrate) }
+    var mOn by remember { mutableStateOf(p.azkarMorningOn) }
+    var eOn by remember { mutableStateOf(p.azkarEveningOn) }
+    var mMin by remember { mutableIntStateOf(p.azkarMorningMin) }
+    var eMin by remember { mutableIntStateOf(p.azkarEveningMin) }
+    var goal by remember { mutableIntStateOf(p.dailyPagesGoal) }
+    var picking by remember { mutableStateOf<String?>(null) }
+    var ikReady by remember { mutableStateOf(ContentDb.ibnKathirReady(ctx)) }
+    var ikProgress by remember { mutableStateOf<Float?>(null) }
+    var updateMsg by remember { mutableStateOf<String?>(null) }
+    var updateProgress by remember { mutableStateOf<Float?>(null) }
+    val user = remember { UserDb.get(ctx) }
+
+    fun reschedule() { Alarms.scheduleAll(ctx); ZadWidget.updateAll(ctx) }
+    val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { reschedule() }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            ctx.contentResolver.openOutputStream(uri)!!.use { it.write(user.exportJson(p).toByteArray()) }
+            Toast.makeText(ctx, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_SHORT).show()
+        }.onFailure { Toast.makeText(ctx, "تعذّر الحفظ: ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val txt = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()
+            user.importJson(txt, p); app.refresh(); reschedule()
+            Toast.makeText(ctx, "تمت الاستعادة", Toast.LENGTH_SHORT).show()
+        }.onFailure { Toast.makeText(ctx, "ملف غير صالح: ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+
+    ZadScaffold("الإعدادات", nav) { pad ->
+        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 32.dp)) {
+            SectionTitle("المظهر")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to "حسب النظام", "light" to "نهاري", "dark" to "ليلي").forEach { (k, t) ->
+                    FilterChip(theme == k, { theme = k; p.theme = k; app.refresh() }, label = { Text(t) })
+                }
+            }
+            Text("حجم خط النصوص: ${Arabic.digits((scale * 100).roundToInt())}٪", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+            Slider(scale, { scale = it }, valueRange = 0.85f..1.5f, onValueChangeFinished = { p.textScale = scale; app.refresh() })
+            Text("حجم خط المصحف: ${Arabic.digits(qsize)}", style = MaterialTheme.typography.bodyMedium)
+            Slider(qsize.toFloat(), { qsize = it.roundToInt() }, valueRange = 18f..44f, onValueChangeFinished = { p.quranFont = qsize; app.refresh() })
+            Text("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", style = TextStyle(fontFamily = QuranFont, fontSize = qsize.sp))
+
+            SectionTitle("المذهب الفقهي")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("none" to "بلا تحديد", "hanafi" to "الحنفي", "maliki" to "المالكي", "shafii" to "الشافعي", "hanbali" to "الحنبلي").forEach { (k, t) ->
+                    FilterChip(madhab == k, {
+                        madhab = k; p.madhab = k
+                        if (k == "hanafi") p.asrHanafi = true else if (k != "none") p.asrHanafi = false
+                        reschedule(); app.refresh()
+                    }, label = { Text(t) })
+                }
+            }
+            Text("يضبط طريقة حساب العصر تلقائياً، وسيُستخدم لعرض أحكام المذهب ومقارنتها بالمذاهب الأخرى عند إضافة حزمة الفقه الموثقة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            SectionTitle("التنبيهات")
+            if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("منح إذن الإشعارات") }
+            SwitchRow("تذكير أذكار الصباح", "الساعة ${hm(mMin)} – اضغط على الوقت لتغييره", mOn) { mOn = it; p.azkarMorningOn = it; reschedule() }
+            TextButton(onClick = { picking = "m" }) { Text("تغيير وقت أذكار الصباح (${hm(mMin)})") }
+            SwitchRow("تذكير أذكار المساء", "الساعة ${hm(eMin)}", eOn) { eOn = it; p.azkarEveningOn = it; reschedule() }
+            TextButton(onClick = { picking = "e" }) { Text("تغيير وقت أذكار المساء (${hm(eMin)})") }
+            TextButton(onClick = { nav.go("prayer") }) { Text("تنبيهات الصلوات وطريقة الحساب ←") }
+            SwitchRow("الاهتزاز مع العدّاد", checked = vibrate) { vibrate = it; p.vibrate = it }
+
+            SectionTitle("القرآن")
+            Text("هدف الورد اليومي: ${Arabic.digits(goal)} صفحات", style = MaterialTheme.typography.bodyMedium)
+            Slider(goal.toFloat(), { goal = it.roundToInt() }, valueRange = 1f..40f, onValueChangeFinished = { p.dailyPagesGoal = goal; app.refresh() })
+
+            SectionTitle("المحتوى")
+            Text("تفسير ابن كثير: ${if (ikReady) "مفعّل (≈٩٠ م.ب)" else "غير مفعّل"}", style = MaterialTheme.typography.bodyMedium)
+            val ip = ikProgress
+            if (ip != null) LinearProgressIndicator(progress = { ip }, Modifier.fillMaxWidth())
+            else Row {
+                if (!ikReady) Button(onClick = {
+                    ikProgress = 0f
+                    scope.launch(Dispatchers.IO) { runCatching { ContentDb.installIbnKathir(ctx) { ikProgress = it } }; ikReady = ContentDb.ibnKathirReady(ctx); ikProgress = null }
+                }) { Text("تفعيل (دون إنترنت)") }
+                else OutlinedButton(onClick = { ContentDb.removeIbnKathir(ctx); ikReady = false }) { Text("إزالة لتوفير المساحة") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("إصدار قاعدة المحتوى: ${Arabic.digits(p.contentVersion)}", style = MaterialTheme.typography.bodyMedium)
+            val up = updateProgress
+            if (up != null) LinearProgressIndicator(progress = { up }, Modifier.fillMaxWidth())
+            OutlinedButton(onClick = {
+                updateMsg = "جارٍ التحقق…"
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { ContentUpdater.check() } }
+                    val info = r.getOrNull()
+                    if (r.isFailure) updateMsg = "تعذّر الاتصال. التطبيق يعمل كاملاً دون إنترنت."
+                    else if (info == null || info.version <= p.contentVersion) updateMsg = "المحتوى محدّث."
+                    else {
+                        updateMsg = "يتوفر تحديث (${info.notes}). جارٍ التنزيل…"; updateProgress = 0f
+                        val res = withContext(Dispatchers.IO) { runCatching { ContentUpdater.install(ctx, info) { updateProgress = it } } }
+                        updateProgress = null
+                        updateMsg = if (res.isSuccess) "تم تحديث المحتوى إلى الإصدار ${info.version}" else "فشل التحديث: ${res.exceptionOrNull()?.message}"
+                        app.refresh()
+                    }
+                }
+            }) { Text("التحقق من تحديث المحتوى (يتطلب إنترنت)") }
+            updateMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+            SectionTitle("النسخ الاحتياطي")
+            Text("يشمل المفضلة والعلامات والملاحظات وتقدم الأذكار والقراءة والمهام والإعدادات. يُحفظ في ملف على جهازك فقط.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { exporter.launch("zad-backup-${java.time.LocalDate.now()}.json") }) { Text("تصدير") }
+                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("استعادة") }
+            }
+
+            SectionTitle("حول التطبيق")
+            TextButton(onClick = { nav.go("sources") }) { Text("المصادر الشرعية والتراخيص ←") }
+            Text("زاد المسلم – الإصدار 1.0.0\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    picking?.let { which ->
+        val init = if (which == "m") mMin else eMin
+        val st = rememberTimePickerState(init / 60, init % 60, true)
+        AlertDialog(onDismissRequest = { picking = null }, confirmButton = {
+            TextButton(onClick = {
+                val v = st.hour * 60 + st.minute
+                if (which == "m") { mMin = v; p.azkarMorningMin = v } else { eMin = v; p.azkarEveningMin = v }
+                reschedule(); picking = null
+            }) { Text("حفظ") }
+        }, dismissButton = { TextButton(onClick = { picking = null }) { Text("إلغاء") } }, text = { TimePicker(st) })
+    }
+}
+
+@Composable
+fun SourcesScreen(nav: Nav) {
+    val repo = LocalRepo.current
+    ZadScaffold("المصادر والتراخيص", nav) { pad ->
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
+            item {
+                NoticeCard("كل نص شرعي في التطبيق منقول حرفياً من مصدر منشور ومسجَّل أدناه، ولا يحتوي التطبيق على أي نص شرعي مولَّد آلياً. لم توضع علامة «مراجَع شرعياً» على أي محتوى لعدم إجراء مراجعة بشرية بعد؛ ويُنصح بمراجعة المحتوى من طالب علم مختص قبل النشر العام.")
+                Spacer(Modifier.height(10.dp))
+            }
+            items(repo.sources) { s ->
+                Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(s.title, style = MaterialTheme.typography.titleMedium)
+                        Text(s.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                        Text("المصدر الرقمي: ${s.origin}", style = MaterialTheme.typography.bodySmall)
+                        Text(s.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (s.notes.isNotBlank()) Text(s.notes, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item {
+                Text("الخطوط", style = MaterialTheme.typography.titleMedium)
+                Text("Amiri Quran (خالد حسني) – رخصة SIL OFL 1.1\nCairo وNoto Naskh Arabic – رخصة SIL OFL 1.1", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}

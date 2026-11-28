@@ -1,0 +1,95 @@
+package com.zad.muslim.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONObject
+
+/** الإعدادات الشخصية (محلية بالكامل). */
+class Prefs(ctx: Context) {
+    val sp: SharedPreferences = ctx.applicationContext.getSharedPreferences("zad_prefs", Context.MODE_PRIVATE)
+
+    private fun int(k: String, d: Int) = sp.getInt(k, d)
+    private fun put(k: String, v: Int) = sp.edit().putInt(k, v).apply()
+    private fun str(k: String, d: String) = sp.getString(k, d) ?: d
+    private fun put(k: String, v: String) = sp.edit().putString(k, v).apply()
+    private fun bool(k: String, d: Boolean) = sp.getBoolean(k, d)
+    private fun put(k: String, v: Boolean) = sp.edit().putBoolean(k, v).apply()
+    private fun dbl(k: String, d: Double) = java.lang.Double.longBitsToDouble(sp.getLong(k, java.lang.Double.doubleToRawLongBits(d)))
+    private fun put(k: String, v: Double) = sp.edit().putLong(k, java.lang.Double.doubleToRawLongBits(v)).apply()
+
+    var contentVersion: Int get() = int("content_version", 0); set(v) = put("content_version", v)
+
+    // المظهر والخط
+    var theme: String get() = str("theme", "system"); set(v) = put("theme", v) // system | light | dark
+    var quranFont: Int get() = int("quran_font", 26); set(v) = put("quran_font", v)
+    var textScale: Float get() = sp.getFloat("text_scale", 1f); set(v) = sp.edit().putFloat("text_scale", v).apply()
+
+    // الفقه
+    var madhab: String get() = str("madhab", "none"); set(v) = put("madhab", v) // none|hanafi|maliki|shafii|hanbali
+    var showMadhabCompare: Boolean get() = bool("madhab_compare", true); set(v) = put("madhab_compare", v)
+
+    // الموقع
+    var locMode: String get() = str("loc_mode", "none"); set(v) = put("loc_mode", v) // none|gps|city|manual
+    var lat: Double get() = dbl("lat", 33.5138); set(v) = put("lat", v)
+    var lng: Double get() = dbl("lng", 36.2765); set(v) = put("lng", v)
+    var locName: String get() = str("loc_name", "دمشق"); set(v) = put("loc_name", v)
+    var tzId: String get() = str("tz_id", ""); set(v) = put("tz_id", v) // فارغ = منطقة الجهاز
+
+    // المواقيت
+    var calcMethod: String get() = str("calc_method", "mwl"); set(v) = put("calc_method", v)
+    var asrHanafi: Boolean get() = bool("asr_hanafi", false); set(v) = put("asr_hanafi", v)
+    var highLat: String get() = str("high_lat", "angle"); set(v) = put("high_lat", v) // angle|middle|seventh|none
+    fun offset(p: String) = int("off_$p", 0)
+    fun setOffset(p: String, v: Int) = put("off_$p", v)
+
+    // التنبيهات
+    fun prayerAlert(p: String) = bool("alert_$p", p != "sunrise")
+    fun setPrayerAlert(p: String, v: Boolean) = put("alert_$p", v)
+    var preAlertMin: Int get() = int("pre_alert", 0); set(v) = put("pre_alert", v)
+    var azkarMorningOn: Boolean get() = bool("azkar_m_on", true); set(v) = put("azkar_m_on", v)
+    var azkarEveningOn: Boolean get() = bool("azkar_e_on", true); set(v) = put("azkar_e_on", v)
+    var azkarMorningMin: Int get() = int("azkar_m_min", 7 * 60); set(v) = put("azkar_m_min", v)
+    var azkarEveningMin: Int get() = int("azkar_e_min", 17 * 60); set(v) = put("azkar_e_min", v)
+
+    // التقويم
+    var hijriAdjust: Int get() = int("hijri_adj", 0); set(v) = put("hijri_adj", v)
+
+    // القرآن
+    var lastSurah: Int get() = int("last_surah", 1); set(v) = put("last_surah", v)
+    var lastAyah: Int get() = int("last_ayah", 1); set(v) = put("last_ayah", v)
+    var dailyPagesGoal: Int get() = int("daily_pages", 4); set(v) = put("daily_pages", v)
+    var tafsirSource: String get() = str("tafsir_src", "muyassar"); set(v) = put("tafsir_src", v)
+
+    // المسبحة
+    var tasbeehTotal: Long get() = sp.getLong("tasbeeh_total", 0); set(v) = sp.edit().putLong("tasbeeh_total", v).apply()
+    var tasbeehTarget: Int get() = int("tasbeeh_target", 33); set(v) = put("tasbeeh_target", v)
+    var vibrate: Boolean get() = bool("vibrate", true); set(v) = put("vibrate", v)
+
+    var onboarded: Boolean get() = bool("onboarded", false); set(v) = put("onboarded", v)
+
+    fun exportJson(): JSONObject = JSONObject().apply {
+        for ((k, v) in sp.all) when (v) {
+            is Int -> put(k, JSONObject().put("t", "i").put("v", v))
+            is Long -> put(k, JSONObject().put("t", "l").put("v", v))
+            is Float -> put(k, JSONObject().put("t", "f").put("v", v.toDouble()))
+            is Boolean -> put(k, JSONObject().put("t", "b").put("v", v))
+            is String -> put(k, JSONObject().put("t", "s").put("v", v))
+        }
+    }
+
+    fun importJson(o: JSONObject) {
+        val e = sp.edit()
+        for (k in o.keys()) {
+            if (k == "content_version") continue
+            val it = o.getJSONObject(k)
+            when (it.getString("t")) {
+                "i" -> e.putInt(k, it.getInt("v"))
+                "l" -> e.putLong(k, it.getLong("v"))
+                "f" -> e.putFloat(k, it.getDouble("v").toFloat())
+                "b" -> e.putBoolean(k, it.getBoolean("v"))
+                "s" -> e.putString(k, it.getString("v"))
+            }
+        }
+        e.apply()
+    }
+}

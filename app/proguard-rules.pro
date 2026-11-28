@@ -1,0 +1,2 @@
+-keep class com.zad.muslim.widget.** { *; }
+-keep class com.zad.muslim.notify.** { *; }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zad_green">#0E3B2E</color>
+    <color name="zad_green_light">#1F5A45</color>
+    <color name="zad_gold">#C9A24B</color>
+    <color name="zad_ivory">#FBF7EE</color>
+    <color name="ic_bg">#0E3B2E</color>
+</resources>

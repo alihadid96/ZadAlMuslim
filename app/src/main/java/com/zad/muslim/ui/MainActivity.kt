@@ -1,0 +1,157 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.zad.muslim.ui
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.zad.muslim.data.ContentDb
+import com.zad.muslim.data.Prefs
+import com.zad.muslim.data.Repo
+import com.zad.muslim.ui.screens.*
+import com.zad.muslim.ui.theme.ZadTheme
+import kotlin.concurrent.thread
+
+/** حالة عامة بسيطة تُحدّث الواجهة عند تغيير الإعدادات. */
+class AppState(val prefs: Prefs) {
+    var theme by mutableStateOf(prefs.theme)
+    var textScale by mutableFloatStateOf(prefs.textScale)
+    var quranSize by mutableIntStateOf(prefs.quranFont)
+    var tick by mutableIntStateOf(0)
+    fun refresh() { theme = prefs.theme; textScale = prefs.textScale; quranSize = prefs.quranFont; tick++ }
+}
+
+val LocalApp = staticCompositionLocalOf<AppState> { error("no app state") }
+val LocalRepo = staticCompositionLocalOf<Repo> { error("no repo") }
+
+class Nav(val c: NavHostController) {
+    fun back() { c.popBackStack() }
+    fun go(route: String) = c.navigate(route) { launchSingleTop = true }
+    fun tab(route: String) = c.navigate(route) {
+        popUpTo("home") { saveState = true }
+        launchSingleTop = true; restoreState = true
+    }
+    fun reader(surah: Int, ayah: Int = 1) = go("reader/$surah?ayah=$ayah")
+}
+
+class MainActivity : ComponentActivity() {
+    @Volatile private var ready = false
+    private var pendingOpen by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { !ready }
+        thread { runCatching { ContentDb.get(applicationContext) }; ready = true }
+        enableEdgeToEdge()
+        pendingOpen = intent?.getStringExtra("open")
+        val prefs = Prefs(this)
+        val state = AppState(prefs)
+        setContent {
+            ZadTheme(state.theme, state.textScale, state.quranSize) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalApp provides state, LocalRepo provides remember { Repo(applicationContext) }) {
+                    ZadRoot(pendingOpen) { pendingOpen = null }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingOpen = intent.getStringExtra("open")
+    }
+}
+
+private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+private val tabs = listOf(
+    Tab("home", "الرئيسية", Icons.Filled.Home),
+    Tab("quran", "القرآن", Icons.Filled.AutoStories),
+    Tab("azkar", "الأذكار", Icons.Filled.Spa),
+    Tab("hadith", "الحديث", Icons.Filled.MenuBook),
+    Tab("more", "المزيد", Icons.Filled.GridView),
+)
+
+@Composable
+fun ZadRoot(open: String?, consumed: () -> Unit) {
+    val controller = rememberNavController()
+    val nav = remember(controller) { Nav(controller) }
+    val entry by controller.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    LaunchedEffect(open) {
+        when (open) {
+            "azkar_morning" -> nav.go("azkar/1")
+            "azkar_evening" -> nav.go("azkar/2")
+            "prayer" -> nav.go("prayer")
+        }
+        if (open != null) consumed()
+    }
+    Scaffold(
+        bottomBar = {
+            if (route in tabs.map { it.route }) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                tabs.forEach { t ->
+                    NavigationBarItem(
+                        selected = route == t.route, onClick = { nav.tab(t.route) },
+                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label, style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
+                    )
+                }
+            }
+        },
+        contentWindowInsets = WindowInsets(0),
+    ) { pad ->
+        NavHost(controller, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
+            composable("home") { HomeScreen(nav) }
+            composable("quran") { QuranIndexScreen(nav) }
+            composable("reader/{surah}?ayah={ayah}", arguments = listOf(
+                navArgument("surah") { type = NavType.IntType },
+                navArgument("ayah") { type = NavType.IntType; defaultValue = 1 },
+            )) { e -> ReaderScreen(nav, e.arguments!!.getInt("surah"), e.arguments!!.getInt("ayah")) }
+            composable("azkar") { AzkarGroupsScreen(nav) }
+            composable("azkar/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> AzkarScreen(nav, e.arguments!!.getInt("id")) }
+            composable("zikr/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> ZikrSingleScreen(nav, e.arguments!!.getInt("id")) }
+            composable("hadith") { HadithHomeScreen(nav) }
+            composable("hadith/list/{coll}?topic={topic}", arguments = listOf(
+                navArgument("coll") { type = NavType.StringType },
+                navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null },
+            )) { e -> HadithListScreen(nav, e.arguments!!.getString("coll")!!, e.arguments!!.getString("topic")) }
+            composable("hadith/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> HadithDetailScreen(nav, e.arguments!!.getInt("id")) }
+            composable("topics/{section}", arguments = listOf(navArgument("section") { type = NavType.StringType })) { e -> TopicsScreen(nav, e.arguments!!.getString("section")!!) }
+            composable("topic/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> TopicDetailScreen(nav, e.arguments!!.getInt("id")) }
+            composable("asma") { AsmaScreen(nav) }
+            composable("asma/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> AsmaDetailScreen(nav, e.arguments!!.getInt("id")) }
+            composable("prayer") { PrayerScreen(nav) }
+            composable("prayer/month") { PrayerMonthScreen(nav) }
+            composable("location") { LocationScreen(nav) }
+            composable("qibla") { QiblaScreen(nav) }
+            composable("calendar") { CalendarScreen(nav) }
+            composable("search") { SearchScreen(nav) }
+            composable("favorites") { FavoritesScreen(nav) }
+            composable("tasbeeh") { TasbeehScreen(nav) }
+            composable("zakat") { ZakatScreen(nav) }
+            composable("tasks") { TasksScreen(nav) }
+            composable("stats") { StatsScreen(nav) }
+            composable("settings") { SettingsScreen(nav) }
+            composable("sources") { SourcesScreen(nav) }
+            composable("more") { MoreScreen(nav) }
+        }
+    }
+}
