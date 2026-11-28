@@ -33,7 +33,9 @@ class Prefs(ctx: Context) {
     var lat: Double get() = dbl("lat", 33.5138); set(v) = put("lat", v)
     var lng: Double get() = dbl("lng", 36.2765); set(v) = put("lng", v)
     var locName: String get() = str("loc_name", "دمشق"); set(v) = put("loc_name", v)
-    var tzId: String get() = str("tz_id", ""); set(v) = put("tz_id", v) // فارغ = منطقة الجهاز
+    var tzId: String get() = str("tz_id", ""); set(v) = put("tz_id", v)
+    /** افتراضياً تُعرض المواقيت بتوقيت الجهاز (الأدق لمن يقيم في المدينة، ويتجنب قواعد التوقيت القديمة في بعض الأجهزة). */
+    var useCityTz: Boolean get() = bool("use_city_tz", false); set(v) = put("use_city_tz", v)
 
     // المواقيت
     var calcMethod: String get() = str("calc_method", "mwl"); set(v) = put("calc_method", v)

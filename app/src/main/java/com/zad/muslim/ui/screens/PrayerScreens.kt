@@ -259,6 +259,14 @@ fun LocationScreen(nav: Nav) {
                     Icon(Icons.Filled.MyLocation, null); Spacer(Modifier.width(6.dp)); Text("استخدام GPS")
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
+                var cityTz by remember { mutableStateOf(p.useCityTz) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("عرض المواقيت بتوقيت المدينة المختارة", style = MaterialTheme.typography.bodyMedium)
+                        Text("اتركه مغلقاً إن كنت مقيماً في المدينة: تُعرض المواقيت بحسب ساعة هاتفك. فعّله فقط لمعرفة مواقيت مدينة أخرى بتوقيتها المحلي.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(cityTz, { cityTz = it; p.useCityTz = it; afterChange(ctx, app) })
+                }
                 OrnamentDivider()
                 Text("إدخال الإحداثيات يدوياً", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

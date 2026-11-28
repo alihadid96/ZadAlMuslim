@@ -10,7 +10,7 @@ import java.util.zip.GZIPInputStream
  * ويمكن استبدالها بحزمة محتوى أحدث مُنزّلة (ContentUpdater).
  */
 object ContentDb {
-    const val BUNDLED_VERSION = 1
+    const val BUNDLED_VERSION = 2
     private const val ASSET = "zad.db.gz"
     private const val IK_ASSET = "ibnkathir.db.gz"
 

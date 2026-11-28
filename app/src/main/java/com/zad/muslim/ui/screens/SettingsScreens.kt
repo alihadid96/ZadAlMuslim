@@ -171,7 +171,7 @@ fun SettingsScreen(nav: Nav) {
 
             SectionTitle("حول التطبيق")
             TextButton(onClick = { nav.go("sources") }) { Text("المصادر الشرعية والتراخيص ←") }
-            Text("زاد المسلم – الإصدار 1.0.0\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("زاد المسلم – الإصدار 1.0.0 (2)\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

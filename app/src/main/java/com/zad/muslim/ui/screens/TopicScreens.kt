@@ -75,7 +75,7 @@ fun TopicDetailScreen(nav: Nav, id: Int) {
                     Column(Modifier.padding(16.dp)) {
                         Pill(when (it.kind) { "quran" -> "قرآن كريم"; "hadith" -> "حديث صحيح"; else -> "ذكر" })
                         Spacer(Modifier.height(8.dp))
-                        if (it.kind == "quran") Text("﴿${it.text}﴾", style = TextStyle(fontFamily = QuranFont, fontSize = q.sp, lineHeight = (q * 2).sp))
+                        if (it.kind == "quran") Text(it.text, style = TextStyle(fontFamily = QuranFont, fontSize = q.sp, lineHeight = (q * 2).sp))
                         else Text(it.text, style = MaterialTheme.typography.bodyLarge)
                         SourceLine(it.ref)
                         Row { ShareCopyButtons("${it.text}\n\n[${it.ref}]") }

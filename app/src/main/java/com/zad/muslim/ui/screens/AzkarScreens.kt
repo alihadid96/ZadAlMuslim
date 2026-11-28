@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zad.muslim.data.UserDb
 import com.zad.muslim.data.Zikr
 import com.zad.muslim.ui.*
@@ -105,7 +106,9 @@ fun ZikrCard(z: Zikr, count: Int, onCount: (Int) -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             if (z.subtitle.isNotBlank()) Text(Arabic.stripTashkeel(z.subtitle), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-            Text(z.text, style = MaterialTheme.typography.bodyLarge)
+            if (z.kind == "quran") Text(z.text, style = androidx.compose.ui.text.TextStyle(fontFamily = com.zad.muslim.ui.theme.QuranFont,
+                fontSize = com.zad.muslim.ui.theme.LocalZadText.current.quranSize.sp, lineHeight = (com.zad.muslim.ui.theme.LocalZadText.current.quranSize * 2).sp))
+            else Text(z.text, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = CircleShape, color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer) {

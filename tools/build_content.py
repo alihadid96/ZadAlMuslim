@@ -11,7 +11,7 @@ usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/z
 import argparse, json, os, re, sqlite3, sys, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 1
+CONTENT_VERSION = 2
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -70,6 +70,11 @@ _DIAC = re.compile("[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ‌-‏]")
 _MAP = str.maketrans({"آ": "ا", "أ": "ا", "إ": "ا", "ٱ": "ا", "ٲ": "ا", "ٳ": "ا",
                       "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي", "ی": "ي", "ک": "ك"})
 _NONL = re.compile("[^ء-ي0-9a-zA-Z]+")
+
+
+def ar(n) -> str:
+    """أرقام عربية مشرقية للعرض."""
+    return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
 
 
 def norm(s: str) -> str:
@@ -144,7 +149,7 @@ class Quran:
         return bool(txt) and norm(kw) in txt
 
     def text(self, s, a1, a2):
-        return " ".join(f"{self.uth[(s, a)]} ﴿{a}﴾" for a in range(a1, a2 + 1))
+        return " ".join(f"{self.uth[(s, a)]} ﴿{ar(a)}﴾" for a in range(a1, a2 + 1))
 
 
 class Collection:
@@ -682,7 +687,7 @@ def build(args):
                 continue
             zid += 1
             sort += 1
-            ref = f"سورة {srows[s-1][1]}، الآية {a1}" + (f"–{a2}" if a2 != a1 else "")
+            ref = f"سورة {srows[s-1][1]}، الآية {ar(a1)}" + (f"–{ar(a2)}" if a2 != a1 else "")
             db.execute("INSERT INTO zikr VALUES(?,?,?,?,?,?,?,?,?,?)",
                        (zid, gi, "من القرآن الكريم", Q.text(s, a1, a2), " ".join(Q.simple[(s, a)] for a in range(a1, a2 + 1)), 1, ref, "quran", "quran", sort))
         if title == "الأدعية النبوية الجامعة":
@@ -697,7 +702,7 @@ def build(args):
                 sort += 1
                 cnt += 1
                 db.execute("INSERT INTO zikr VALUES(?,?,?,?,?,?,?,?,?,?)",
-                           (zid, gi, "من كتاب الدعوات", x["text"].strip(), n, 1, f"صحيح البخاري، كتاب الدعوات، رقم {B.number(x)}", "bukhari", "hadith", sort))
+                           (zid, gi, "من كتاب الدعوات", x["text"].strip(), n, 1, f"صحيح البخاري، كتاب الدعوات، رقم {ar(B.number(x))}", "bukhari", "hadith", sort))
                 if cnt >= 18:
                     break
         if title.startswith("يوم الجمعة"):
@@ -707,7 +712,7 @@ def build(args):
                 sort += 1
                 db.execute("INSERT INTO zikr VALUES(?,?,?,?,?,?,?,?,?,?)",
                            (zid, gi, "ساعة الإجابة يوم الجمعة", x["text"].strip(), norm(x["text"]), 1,
-                            f"صحيح البخاري، رقم {colls['bukhari'].number(x)}", "bukhari", "hadith", sort))
+                            f"صحيح البخاري، رقم {ar(colls['bukhari'].number(x))}", "bukhari", "hadith", sort))
             note = "لا يوجد في حصن المسلم باب مستقل لأذكار الجمعة؛ عُرض ما ثبت من فضل الصلاة على النبي ﷺ وساعة الإجابة."
         if title == "دعاء تيسير الأمور":
             note = "لم يُدرج ما يُعرف بـ«صلاة الحاجة» لعدم ورودها في المصادر المعتمدة هنا."
@@ -767,17 +772,17 @@ def build(args):
                 if not Q.verify(s, a1, a2, kw):
                     log(f"[topic] {title}: Quran {s}:{a1}-{a2} failed '{kw}'")
                     continue
-                rows.append(("quran", f"سورة {srows[s-1][1]}، الآية {a1}" + (f"–{a2}" if a2 != a1 else ""), Q.text(s, a1, a2), "quran"))
+                rows.append(("quran", f"سورة {srows[s-1][1]}، الآية {ar(a1)}" + (f"–{ar(a2)}" if a2 != a1 else ""), Q.text(s, a1, a2), "quran"))
             elif kind in ("b", "m"):
                 ck = "bukhari" if kind == "b" else "muslim"
                 x = colls[ck].find(it[1])
                 if not x:
                     log(f"[topic] {title}: {ck} '{it[1]}' not found")
                     continue
-                rows.append(("hadith", f"{COLL_AR[ck]}، رقم {colls[ck].number(x)}", x["text"].strip(), ck))
+                rows.append(("hadith", f"{COLL_AR[ck]}، رقم {ar(colls[ck].number(x))}", x["text"].strip(), ck))
             elif kind == "n":
                 x = nawawi["hadiths"][it[1] - 1]
-                rows.append(("hadith", f"الأربعون النووية، الحديث {it[1]}", x["text"].strip(), "nawawi"))
+                rows.append(("hadith", f"الأربعون النووية، الحديث {ar(it[1])}", x["text"].strip(), "nawawi"))
             elif kind == "z":
                 kn = norm(it[1])
                 for ch, chn, z in hisn_items:

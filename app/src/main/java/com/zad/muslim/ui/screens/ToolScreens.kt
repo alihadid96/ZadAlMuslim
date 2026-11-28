@@ -277,7 +277,7 @@ fun StatsScreen(nav: Nav) {
     }
 }
 
-private fun Hijri7(d: java.time.LocalDate) = com.zad.muslim.util.Hijri.weekdays[d.dayOfWeek.value - 1].take(3)
+private fun Hijri7(d: java.time.LocalDate) = Arabic.digits(d.dayOfMonth) + "/" + Arabic.digits(d.monthValue)
 
 @Composable
 private fun Bars(data: List<Pair<String, Int>>, max: Int) {
