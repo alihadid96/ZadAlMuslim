@@ -97,7 +97,7 @@ fun HomeScreen(nav: Nav) {
             val tiles = listOf(
                 Triple("القرآن الكريم", Icons.Filled.AutoStories, "quran"),
                 Triple("الأذكار", Icons.Filled.Spa, "azkar"),
-                Triple("الأحاديث", Icons.AutoMirrored.Filled.MenuBook, "hadith"),
+                Triple("الكتب الستة", Icons.AutoMirrored.Filled.MenuBook, "lib"),
                 Triple("فقه العبادات", Icons.Filled.LocalLibrary, "topics/fiqh"),
                 Triple("العقيدة", Icons.Filled.Lightbulb, "topics/aqeedah"),
                 Triple("أسماء الله الحسنى", Icons.Filled.Star, "asma"),
@@ -165,6 +165,7 @@ fun MoreScreen(nav: Nav) {
         Triple("العقيدة الإسلامية", Icons.Filled.Lightbulb, "topics/aqeedah"),
         Triple("تعليم المسلم الجديد", Icons.Filled.School, "topics/newmuslim"),
         Triple("أسماء الله الحسنى", Icons.Filled.Star, "asma"),
+        Triple("المكتبة الحديثية", Icons.Filled.LocalLibrary, "lib"),
         Triple("المسبحة", Icons.Filled.TouchApp, "tasbeeh"),
         Triple("حاسبة الزكاة", Icons.Filled.Calculate, "zakat"),
         Triple("المهام العبادية", Icons.Filled.CheckBox, "tasks"),

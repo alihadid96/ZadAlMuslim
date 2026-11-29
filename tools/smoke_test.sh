@@ -17,6 +17,12 @@ for r in home quran "reader/1" "reader/2?ayah=255" "reader/114" azkar azkar/1 az
   open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?=' '___')" 5; i=$((i+1))
 done
 
+# المكتبة الحديثية (أول فتح يفك القاعدة)
+open_route lib; shot "${i}_lib_first_open" 25; i=$((i+1))
+for r in lib "lib/coll/bukhari" "lib/book/2?abwab=1" "lib/coll/abudawud" "lib/h/1" "lib/h/15154" "lib/h/20427" "lib/cmp/20427/8124" "lib/search?q=بالنيات" "lib/report"; do
+  open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?= ' '____')" 7; i=$((i+1))
+done
+
 # اختيار مدينة دمشق من شاشة الموقع ثم فتح المواقيت والقبلة والرئيسية
 open_route location; sleep 5
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1

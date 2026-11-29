@@ -26,13 +26,16 @@ import com.zad.muslim.util.Arabic
 fun HadithHomeScreen(nav: Nav) {
     val repo = LocalRepo.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    ZadScaffold("الأحاديث النبوية", nav, showBack = false, actions = { IconButton(onClick = { nav.go("search") }) { Icon(Icons.Filled.Search, "بحث") } }) { pad ->
+    ZadScaffold("الأحاديث النبوية", nav, showBack = false, actions = { IconButton(onClick = { nav.go("lib/search") }) { Icon(Icons.Filled.Search, "بحث") } }) { pad ->
         Column(Modifier.padding(pad)) {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                Tab(tab == 0, { tab = 0 }, text = { Text("الأربعون النووية") })
-                Tab(tab == 1, { tab = 1 }, text = { Text("مختارات الصحيحين") })
+                Tab(tab == 0, { tab = 0 }, text = { Text("الكتب الستة") })
+                Tab(tab == 1, { tab = 1 }, text = { Text("الأربعون") })
+                Tab(tab == 2, { tab = 2 }, text = { Text("مختارات") })
             }
             if (tab == 0) {
+                LibraryHomeContent(nav)
+            } else if (tab == 1) {
                 val list = remember { repo.hadiths("nawawi") }
                 HadithList(nav, list)
             } else {

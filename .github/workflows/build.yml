@@ -24,6 +24,8 @@ jobs:
           set -o pipefail
           gunzip -c app/src/main/assets/zad.db.gz > /tmp/zad.db
           python3 tools/verify_content.py /tmp/zad.db 2>&1 | tee content-check.log
+          gunzip -c app/src/main/assets/hadith_library.db.gz > /tmp/hadith_library.db
+          python3 tools/verify_hadith_library.py /tmp/hadith_library.db 2>&1 | tee -a content-check.log
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -87,7 +89,7 @@ jobs:
         if: success()
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZadAlMuslim-v1.0.0-release.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/ZadAlMuslim-v1.1.0-release.apk
           CV=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/zad.db').execute(\"select value from meta where key='content_version'\").fetchone()[0])")
           cp app/src/main/assets/zad.db.gz dist/zad-content-v$CV.db.gz
           SHA=$(sha256sum dist/zad-content-v$CV.db.gz | cut -d' ' -f1)
@@ -99,12 +101,12 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-build${{ github.run_number }}
-          name: زاد المسلم 1.0.0 (build ${{ github.run_number }})
+          tag_name: v1.1.0-build${{ github.run_number }}
+          name: زاد المسلم 1.1.0 (build ${{ github.run_number }})
           make_latest: true
           body_path: RELEASE_NOTES.md
           files: |
-            dist/ZadAlMuslim-v1.0.0-release.apk
+            dist/ZadAlMuslim-v1.1.0-release.apk
             dist/zad-content-v*.db.gz
             dist/content.json
             dist/SHA256SUMS.txt

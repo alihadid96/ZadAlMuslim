@@ -58,6 +58,9 @@ fun SearchScreen(nav: Nav) {
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 all.forEach { (k, t) -> FilterChip(k in scopes, { if (k in scopes) scopes.remove(k) else scopes.add(k) }, label = { Text(t) }) }
             }
+            if (Arabic.normalize(q).length >= 2) TextButton(onClick = { nav.go("lib/search?q=${android.net.Uri.encode(q)}") }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("ابحث عن «$q» في الكتب الستة كاملة ←")
+            }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (Arabic.normalize(q).length >= 2 && !busy) Text("${Arabic.digits(hits.size)} نتيجة", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -94,7 +97,7 @@ fun FavoritesScreen(nav: Nav) {
             LazyColumn {
                 if (list.isEmpty()) item { EmptyState(if (tab == 0) "اضغط على أيقونة القلب في أي آية أو حديث أو ذكر لإضافته هنا." else "لا يوجد سجل بعد.") }
                 items(list) { f ->
-                    val label = when (f.kind) { "ayah" -> "آية"; "hadith" -> "حديث"; "zikr" -> "ذكر"; "asma" -> "اسم"; "topic" -> "باب"; "surah" -> "سورة"; else -> "" }
+                    val label = when (f.kind) { "ayah" -> "آية"; "hadith", "lib" -> "حديث"; "zikr" -> "ذكر"; "asma" -> "اسم"; "topic" -> "باب"; "surah" -> "سورة"; else -> "" }
                     ListRow(f.title, label, leading = { Pill(label) }, onClick = {
                         when (f.kind) {
                             "ayah" -> f.id.toInt().let { nav.reader(it / 1000, it % 1000) }
@@ -103,6 +106,7 @@ fun FavoritesScreen(nav: Nav) {
                             "zikr" -> nav.go("zikr/${f.id}")
                             "asma" -> nav.go("asma/${f.id}")
                             "topic" -> nav.go("topic/${f.id}")
+                            "lib" -> nav.go("lib/uid/${android.net.Uri.encode(f.id)}")
                         }
                     })
                 }

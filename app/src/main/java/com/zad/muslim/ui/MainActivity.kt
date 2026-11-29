@@ -92,7 +92,7 @@ private val tabs = listOf(
 )
 
 private val allowedPrefixes = listOf("home", "quran", "reader", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
-    "qibla", "calendar", "search", "favorites", "tasbeeh", "zakat", "tasks", "stats", "settings", "sources", "more")
+    "qibla", "calendar", "search", "favorites", "tasbeeh", "zakat", "tasks", "stats", "settings", "sources", "more", "lib")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -160,6 +160,22 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             composable("settings") { SettingsScreen(nav) }
             composable("sources") { SourcesScreen(nav) }
             composable("more") { MoreScreen(nav) }
+            composable("lib") { LibraryHomeScreen(nav) }
+            composable("lib/coll/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> LibraryCollectionScreen(nav, e.arguments!!.getString("id")!!) }
+            composable("lib/book/{id}?abwab={abwab}", arguments = listOf(navArgument("id") { type = NavType.IntType }, navArgument("abwab") { type = NavType.IntType; defaultValue = 0 })) { e ->
+                LibraryBookScreen(nav, e.arguments!!.getInt("id"), e.arguments!!.getInt("abwab") == 1)
+            }
+            composable("lib/chapter/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> LibraryChapterScreen(nav, e.arguments!!.getInt("id")) }
+            composable("lib/h/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> LibraryHadithScreen(nav, e.arguments!!.getInt("id")) }
+            composable("lib/uid/{uid}", arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e -> LibraryUidScreen(nav, e.arguments!!.getString("uid")!!) }
+            composable("lib/cmp/{a}/{b}", arguments = listOf(navArgument("a") { type = NavType.IntType }, navArgument("b") { type = NavType.IntType })) { e ->
+                LibraryCompareScreen(nav, e.arguments!!.getInt("a"), e.arguments!!.getInt("b"))
+            }
+            composable("lib/search?q={q}&coll={coll}", arguments = listOf(
+                navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("coll") { type = NavType.StringType; nullable = true; defaultValue = null },
+            )) { e -> LibrarySearchScreen(nav, e.arguments!!.getString("q"), e.arguments!!.getString("coll")) }
+            composable("lib/report") { LibraryReportScreen(nav) }
         }
     }
 }
