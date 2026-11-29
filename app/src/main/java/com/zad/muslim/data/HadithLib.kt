@@ -13,7 +13,7 @@ import java.util.zip.GZIPInputStream
  * (المفضلة تُحفظ بمعرّف الرواية الثابت uid).
  */
 object HadithLibDb {
-    const val BUNDLED_VERSION = 1
+    const val BUNDLED_VERSION = 2
     private const val ASSET = "hadith_library.db"
     private const val SHARH_ASSET = "hadith_sharh.db"
     @Volatile private var db: SQLiteDatabase? = null

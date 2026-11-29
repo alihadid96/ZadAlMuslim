@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_content import norm, COMPANIONS  # noqa: E402
 
-LIBRARY_VERSION = 1
+LIBRARY_VERSION = 2
 RAW = "https://raw.githubusercontent.com"
 COLLS = [
     # id, Arabic name, author, edition/numbering, AhmedBaset file, AbdullahNaseer file, Open-Hadith folder
@@ -312,12 +312,27 @@ def build(args):
         for r in an:
             an_by.setdefault(str(r["hadithNumber"]).strip(), r)
 
+        # ---- إسناد الروايات التي لا تحمل رقم كتاب في المصدر إلى كتابها بحسب نطاق أرقامه
+        sd = fz["metadata"]["section_details"]
+        ranges = [(int(k), float(v["arabicnumber_first"]), float(v["arabicnumber_last"])) for k, v in sd.items()
+                  if k != "0" and v.get("arabicnumber_last")]
+        fixed_book = 0
+        for x in H:
+            if int(x["reference"]["book"]) == 0 and "arabicnumber" in x:
+                n = float(x["arabicnumber"])
+                k = next((k for k, lo, hi in ranges if lo <= n <= hi), None)
+                if k is not None:
+                    x["reference"]["book"] = k
+                    fixed_book += 1
+        if fixed_book:
+            log(f"[{cid}] records assigned to their book by number range: {fixed_book}")
+
         # ---- books
         book_id = {}
         used_books = sorted({int(x["reference"]["book"]) for x in H})
         for b in used_books:
             recs = [x for x in H if int(x["reference"]["book"]) == b]
-            t_ar = ab_titles.get(b) or ("المقدمة" if b == 0 else f"الكتاب {ar(b)}")
+            t_ar = ("روايات لم يُحدَّد كتابها في المصدر" if b == 0 and cid not in ("muslim", "ibnmajah") else ab_titles.get(b) or ("المقدمة" if b == 0 else f"الكتاب {ar(b)}"))
             cur = db.execute("INSERT INTO book(collection,num,title_ar,title_en,first_number,last_number,records) VALUES(?,?,?,?,?,?,?)",
                              (cid, b, t_ar, secs.get(str(b), ""), str(recs[0].get("arabicnumber", recs[0]["hadithnumber"])),
                               str(recs[-1].get("arabicnumber", recs[-1]["hadithnumber"])), len(recs)))
