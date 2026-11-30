@@ -186,7 +186,7 @@ fun MoreScreen(nav: Nav) {
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
             items.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                    row.forEach { (t, ic, r) -> SectionTile(t, ic, Modifier.weight(1f)) { if (r == "contact") Contact.email(ctx) else nav.go(r) } }
+                    row.forEach { (t, ic, r) -> SectionTile(t, ic, Modifier.weight(1f)) { nav.go(r) } }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -194,7 +194,38 @@ fun MoreScreen(nav: Nav) {
     }
 }
 
+@Composable
+fun ContactScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    ZadScaffold(tr("تواصل معنا", "Contact us"), nav) { pad ->
+        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
+            HeroCard {
+                Text(tr("تواصل معنا", "Contact us"), style = MaterialTheme.typography.titleLarge, color = Ivory)
+                Spacer(Modifier.height(14.dp))
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("Name: ${Contact.NAME}", style = MaterialTheme.typography.titleMedium, color = Ivory)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Email: ${Contact.EMAIL}", style = MaterialTheme.typography.titleMedium, color = Gold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { Share.copy(ctx, Contact.EMAIL) }) { Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(tr("نسخ الإيميل", "Copy email")) }
+                OutlinedButton(onClick = { Contact.email(ctx) }) { Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("مراسلة", "Send email")) }
+            }
+            Spacer(Modifier.height(20.dp))
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Text(tr("لا تنسونا من صالح دعائكم بالهداية والتوفيق والثبات.", "Please remember us in your duas, asking Allah for guidance and steadfastness."),
+                    Modifier.padding(18.dp).fillMaxWidth(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
 object Contact {
+    const val NAME = "Ali Hadid"
     const val EMAIL = "eng.alihadid@gmail.com"
 
     fun email(ctx: android.content.Context) {

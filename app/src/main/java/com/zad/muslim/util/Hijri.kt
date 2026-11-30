@@ -7,7 +7,7 @@ import java.time.temporal.ChronoField
 /** التقويم الهجري (حساب أم القرى المضمّن في Java) مع تعديل يدوي ±2 يوم لاختلاف رؤية الهلال. */
 data class HDate(val day: Int, val month: Int, val year: Int) {
     val monthName get() = Hijri.months[month - 1]
-    fun format() = "${Arabic.digits(day)} $monthName ${Arabic.digits(year)}هـ"
+    fun format() = "${(day).toString()} $monthName ${(year).toString()}هـ"
 }
 
 object Hijri {
@@ -24,7 +24,7 @@ object Hijri {
     fun toGregorian(year: Int, month: Int, day: Int, adjust: Int): LocalDate =
         LocalDate.from(HijrahDate.of(year, month, day)).minusDays(adjust.toLong())
 
-    fun gregFormat(d: LocalDate) = "${weekdays[d.dayOfWeek.value - 1]} ${Arabic.digits(d.dayOfMonth)} ${gregMonths[d.monthValue - 1]} ${Arabic.digits(d.year)}م"
+    fun gregFormat(d: LocalDate) = "${weekdays[d.dayOfWeek.value - 1]} ${(d.dayOfMonth).toString()} ${gregMonths[d.monthValue - 1]} ${(d.year).toString()}م"
 
     /** المناسبات المتفق عليها فقط (لا تُدرج مناسبات مختلف في تحديد تاريخها أو مشروعيتها). */
     fun events(h: HDate): List<String> {

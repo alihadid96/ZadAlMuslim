@@ -13,7 +13,7 @@ open_route() { adb shell am start -S -W -n $PKG/.ui.MainActivity --es open "rout
 adb shell am start -W -n $PKG/.ui.MainActivity > /dev/null; shot 00_first_launch 12
 i=1
 for r in home quran "reader/1" "reader/2?ayah=255" "reader/114" azkar azkar/1 azkar/9 azkar/25 hadith hadith/1 hadith/60 "hadith/list/nawawi" \
-         topics/fiqh topics/aqeedah topics/newmuslim topic/27 topic/35 topic/42 topic/46 topic/53 asma asma/1 calendar search favorites tasbeeh tasks stats settings sources more location; do
+         topics/fiqh topics/aqeedah topics/newmuslim topic/27 topic/35 topic/42 topic/46 topic/53 asma asma/1 calendar search favorites tasbeeh tasks stats settings sources more contact location; do
   open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?=' '___')" 5; i=$((i+1))
 done
 

@@ -214,7 +214,7 @@ fun StatsScreen(nav: Nav) {
     }
 }
 
-private fun Hijri7(d: java.time.LocalDate) = Arabic.digits(d.dayOfMonth) + "/" + Arabic.digits(d.monthValue)
+private fun Hijri7(d: java.time.LocalDate) = (d.dayOfMonth).toString() + "/" + (d.monthValue).toString()
 
 @Composable
 private fun Bars(data: List<Pair<String, Int>>, max: Int) {

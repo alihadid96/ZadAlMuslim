@@ -40,7 +40,7 @@ fun TopicsScreen(nav: Nav, section: String) {
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Column(Modifier.padding(16.dp)) {
-                    NoticeCard("هذا القسم يعرض النصوص الأصلية (آيات وأحاديث وأذكار مخرّجة) لكل باب، وفي بعض الأبواب فتاوى منقولة حرفياً عن أهل العلم بإحالتها، دون أحكام مؤلَّفة من التطبيق. أقوال المذاهب الأربعة التفصيلية لم تُدرج بعد.")
+                    if (section != "newmuslim") NoticeCard("هذا القسم يعرض النصوص الأصلية (آيات وأحاديث وأذكار مخرّجة) لكل باب، وفي بعض الأبواب فتاوى منقولة حرفياً عن أهل العلم بإحالتها.")
                     if (section == "aqeedah" || section == "fiqh") {
                         Spacer(Modifier.height(10.dp))
                         Card(onClick = { nav.go("book/tawhid") }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -53,12 +53,6 @@ fun TopicsScreen(nav: Nav, section: String) {
                                 }
                             }
                         }
-                    }
-                    if (section == "fiqh") {
-                        Spacer(Modifier.height(8.dp))
-                        val m = when (app.prefs.madhab) { "hanafi" -> "الحنفي"; "maliki" -> "المالكي"; "shafii" -> "الشافعي"; "hanbali" -> "الحنبلي"; else -> "لم يُحدَّد" }
-                        Text("المذهب المختار في الإعدادات: $m (سيُستخدم لعرض أحكام المذهب والمقارنة عند توفر حزمة الفقه الموثقة).",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -82,7 +76,7 @@ fun TopicDetailScreen(nav: Nav, id: Int) {
     val q = LocalZadText.current.quranSize
     ZadScaffold(t?.title ?: "", nav, actions = { if (t != null) FavButton("topic", "$id", t.title) }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
-            item { t?.note?.let { NoticeCard(it); Spacer(Modifier.height(12.dp)) } }
+            item { t?.note?.takeIf { t.section != "newmuslim" }?.let { NoticeCard(it); Spacer(Modifier.height(12.dp)) } }
             items(entries, key = { it.id }) {
                 Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(16.dp)) {

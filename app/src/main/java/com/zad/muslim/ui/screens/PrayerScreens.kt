@@ -190,7 +190,7 @@ fun PrayerMonthScreen(nav: Nav) {
         Column(Modifier.padding(pad)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { ym = ym.minusMonths(1) }) { Icon(Icons.Filled.ChevronRight, "السابق") }
-                Text("${Hijri.gregMonths[ym.monthValue - 1]} ${Arabic.digits(ym.year)}", Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                Text("${Hijri.gregMonths[ym.monthValue - 1]} ${(ym.year).toString()}", Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = { ym = ym.plusMonths(1) }) { Icon(Icons.Filled.ChevronLeft, "التالي") }
             }
             val cols = listOf(tr("اليوم", "Day")) + Prayer.values().map { it.label }
@@ -199,7 +199,7 @@ fun PrayerMonthScreen(nav: Nav) {
                 items(days) { d ->
                     val isToday = d.date == LocalDate.now()
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)) {
-                        Text(Arabic.digits(d.date.dayOfMonth), Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal, color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        Text((d.date.dayOfMonth).toString(), Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal, color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         Prayer.values().forEach { pr -> Text(fmtTime(d[pr]), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal) }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .2f))
@@ -390,8 +390,8 @@ fun CalendarScreen(nav: Nav) {
                 IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Filled.ChevronRight, "السابق") }
                 val hs = Hijri.of(month, adj); val he = Hijri.of(month.plusMonths(1).minusDays(1), adj)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${Hijri.gregMonths[month.monthValue - 1]} ${Arabic.digits(month.year)}", style = MaterialTheme.typography.titleMedium)
-                    Text(if (hs.month == he.month) "${hs.monthName} ${Arabic.digits(hs.year)}" else "${hs.monthName} – ${he.monthName} ${Arabic.digits(he.year)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                    Text("${Hijri.gregMonths[month.monthValue - 1]} ${(month.year).toString()}", style = MaterialTheme.typography.titleMedium)
+                    Text(if (hs.month == he.month) "${hs.monthName} ${(hs.year).toString()}" else "${hs.monthName} – ${he.monthName} ${(he.year).toString()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                 }
                 IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Filled.ChevronLeft, "التالي") }
             }
@@ -416,8 +416,8 @@ fun CalendarScreen(nav: Nav) {
                                     else -> MaterialTheme.colorScheme.surface
                                 }, modifier = Modifier.fillMaxSize()) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                        Text(Arabic.digits(hd.day), style = MaterialTheme.typography.titleSmall, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
-                                        Text(Arabic.digits(d.dayOfMonth), style = MaterialTheme.typography.labelSmall, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text((hd.day).toString(), style = MaterialTheme.typography.titleSmall, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                        Text((d.dayOfMonth).toString(), style = MaterialTheme.typography.labelSmall, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -431,12 +431,12 @@ fun CalendarScreen(nav: Nav) {
             val grouped = events.groupBy({ it.second.joinToString("، ") }, { it.first })
             if (grouped.isEmpty()) Text("لا توجد مناسبات.", style = MaterialTheme.typography.bodySmall)
             grouped.forEach { (ev, ds) ->
-                ListRow(ev, ds.joinToString("، ") { "${Arabic.digits(it.dayOfMonth)} ${Hijri.gregMonths[it.monthValue - 1]}" })
+                ListRow(ev, ds.joinToString("، ") { "${(it.dayOfMonth).toString()} ${Hijri.gregMonths[it.monthValue - 1]}" })
             }
             OrnamentDivider()
-            Text("تعديل التاريخ الهجري لاختلاف رؤية الهلال: ${Arabic.digits(adj)} يوم", style = MaterialTheme.typography.titleSmall)
+            Text("تعديل التاريخ الهجري لاختلاف رؤية الهلال: ${(adj).toString()} يوم", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(-2, -1, 0, 1, 2).forEach { v -> FilterChip(adj == v, { adj = v; p.hijriAdjust = v; app.refresh() }, label = { Text(Arabic.digits(v)) }) }
+                listOf(-2, -1, 0, 1, 2).forEach { v -> FilterChip(adj == v, { adj = v; p.hijriAdjust = v; app.refresh() }, label = { Text((v).toString()) }) }
             }
             NoticeCard("الحساب وفق تقويم أم القرى. بداية الشهر الشرعية تكون بالرؤية، فاضبط الفرق وفق إعلان بلدك. تُعرض المناسبات المتفق عليها فقط.")
         }

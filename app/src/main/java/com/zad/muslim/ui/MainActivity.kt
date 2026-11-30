@@ -99,7 +99,7 @@ private val tabs = listOf(
 )
 
 private val allowedPrefixes = listOf("home", "quran", "reader", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
-    "qibla", "calendar", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book")
+    "qibla", "calendar", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -182,6 +182,7 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
                 navArgument("coll") { type = NavType.StringType; nullable = true; defaultValue = null },
             )) { e -> LibrarySearchScreen(nav, e.arguments!!.getString("q"), e.arguments!!.getString("coll")) }
             composable("lib/report") { LibraryReportScreen(nav) }
+            composable("contact") { ContactScreen(nav) }
             composable("books/{cat}", arguments = listOf(navArgument("cat") { type = NavType.StringType })) { e -> BooksScreen(nav, e.arguments!!.getString("cat")!!) }
             composable("book/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> BookTocScreen(nav, e.arguments!!.getString("id")!!) }
             composable("book/{id}/{idx}?q={q}", arguments = listOf(

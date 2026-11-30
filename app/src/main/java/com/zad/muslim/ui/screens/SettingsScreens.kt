@@ -154,9 +154,6 @@ fun SettingsScreen(nav: Nav) {
                 endRem = it; p.endReminder = it
                 if (it) askNotif() else reschedule()
             }
-            Text(tr("تذكير زكاة الفطر يصل تلقائياً قبل عيد الفطر بيومين (دون مقادير، فهي بحسب ما تحدده الجهة الشرعية في بلدك).",
-                "A Zakat al-Fitr reminder is sent automatically two days before Eid al-Fitr (no amounts: they follow your country's religious authority)."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             SectionTitle(tr("المظهر", "Appearance"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -169,18 +166,6 @@ fun SettingsScreen(nav: Nav) {
             Text("حجم خط المصحف: ${Arabic.digits(qsize)}", style = MaterialTheme.typography.bodyMedium)
             Slider(qsize.toFloat(), { qsize = it.roundToInt() }, valueRange = 18f..44f, onValueChangeFinished = { p.quranFont = qsize; app.refresh() })
             Text("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", style = TextStyle(fontFamily = QuranFont, fontSize = qsize.sp))
-
-            SectionTitle(tr("المذهب الفقهي", "Madhhab"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("none" to "بلا تحديد", "hanafi" to "الحنفي", "maliki" to "المالكي", "shafii" to "الشافعي", "hanbali" to "الحنبلي").forEach { (k, t) ->
-                    FilterChip(madhab == k, {
-                        madhab = k; p.madhab = k
-                        if (k == "hanafi") p.asrHanafi = true else if (k != "none") p.asrHanafi = false
-                        reschedule(); app.refresh()
-                    }, label = { Text(t) })
-                }
-            }
-            Text("يضبط طريقة حساب العصر تلقائياً، وسيُستخدم لعرض أحكام المذهب ومقارنتها بالمذاهب الأخرى عند إضافة حزمة الفقه الموثقة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             SectionTitle(tr("تذكير الأذكار", "Adhkar reminders"))
             if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("منح إذن الإشعارات") }
@@ -240,11 +225,11 @@ fun SettingsScreen(nav: Nav) {
 
             SectionTitle(tr("حول التطبيق", "About"))
             TextButton(onClick = { nav.go("sources") }) { Text(tr("المصادر الشرعية والتراخيص ←", "Sources & licenses ←")) }
-            OutlinedButton(onClick = { Contact.email(ctx) }) {
-                Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("تواصل معنا", "Contact us") + ": " + Contact.EMAIL)
+            OutlinedButton(onClick = { nav.go("contact") }) {
+                Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("تواصل معنا", "Contact us"))
             }
             Spacer(Modifier.height(6.dp))
-            Text("زاد المسلم – الإصدار 1.2.0\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("زاد المسلم – الإصدار 1.2.1\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

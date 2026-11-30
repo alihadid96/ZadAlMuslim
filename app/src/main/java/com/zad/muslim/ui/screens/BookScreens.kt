@@ -54,7 +54,7 @@ fun BooksScreen(nav: Nav, category: String) {
         else LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(vertical = 12.dp)) {
             item {
                 NoticeCard(
-                    if (category == "seerah") "نصوص كاملة لكتب السيرة منقولة حرفياً عن طبعاتها المحققة (المكتبة الشاملة عبر مشروع OpenITI)، مقسمة على عناوين الكتب الأصلية مع رقم الصفحة. لم يُضف «الرحيق المختوم» ولا «اللؤلؤ المكنون» لعدم توفر نص رقمي كامل موثوق لهما مرخّص للنشر."
+                    if (category == "seerah") "نصوص كاملة لكتب السيرة منقولة حرفياً عن طبعاتها المحققة، مقسمة على عناوين الكتب الأصلية مع رقم الصفحة."
                     else "النص منقول حرفياً عن طبعته المحققة مع الإحالة إلى الصفحة.",
                     Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
