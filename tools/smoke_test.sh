@@ -13,7 +13,7 @@ open_route() { adb shell am start -S -W -n $PKG/.ui.MainActivity --es open "rout
 adb shell am start -W -n $PKG/.ui.MainActivity > /dev/null; shot 00_first_launch 12
 i=1
 for r in home quran "reader/1" "reader/2?ayah=255" "reader/114" azkar azkar/1 azkar/9 azkar/25 hadith hadith/1 hadith/60 "hadith/list/nawawi" \
-         topics/fiqh topics/aqeedah topics/newmuslim topic/27 asma asma/1 calendar search favorites tasbeeh zakat tasks stats settings sources more location; do
+         topics/fiqh topics/aqeedah topics/newmuslim topic/27 topic/35 topic/42 topic/46 topic/53 asma asma/1 calendar search favorites tasbeeh tasks stats settings sources more location; do
   open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?=' '___')" 5; i=$((i+1))
 done
 
@@ -22,6 +22,24 @@ open_route lib; shot "${i}_lib_first_open" 25; i=$((i+1))
 for r in lib "lib/coll/bukhari" "lib/book/2?abwab=1" "lib/coll/abudawud" "lib/h/1" "lib/h/15154" "lib/h/20427" "lib/cmp/20427/8124" "lib/search?q=بالنيات" "lib/report"; do
   open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?= ' '____')" 7; i=$((i+1))
 done
+
+# الكتب: التوحيد مع شرحه، وكتب السيرة (أول فتح يفك القاعدة)
+open_route "books/seerah"; shot "${i}_books_seerah_first_open" 15; i=$((i+1))
+for r in "book/tawhid" "book/tawhid/2" "book/tawhid/15" "book/msira" "book/msira/100" "book/fusul/5" "book/zad" "book/zad/200" "book/zad/631"; do
+  open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?= ' '____')" 6; i=$((i+1))
+done
+
+tap_text() {  # $1 = النص الظاهر على الزر
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+  local B; B=$(python3 - "$OUT/ui.xml" "$1" <<'P'
+import re,sys
+x=open(sys.argv[1],encoding='utf-8').read(); t=re.escape(sys.argv[2])
+m=re.search(r'text="'+t+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+print(f"{(int(m[1])+int(m[3]))//2} {(int(m[2])+int(m[4]))//2}" if m else "")
+P
+)
+  if [ -n "$B" ]; then adb shell input tap $B; sleep 2; echo "tapped '$1' at $B"; else echo "'$1' not found"; fi
+}
 
 # اختيار مدينة دمشق من شاشة الموقع ثم فتح المواقيت والقبلة والرئيسية
 open_route location; sleep 5
@@ -35,6 +53,17 @@ P
 )
 if [ -n "$B" ]; then adb shell input tap $B; sleep 3; echo "tapped Damascus at $B"; else echo "city not found in UI dump"; fi
 for r in prayer prayer/month qibla home; do open_route "$r"; n=$(printf "%02d" $i); shot "${n}_${r//\//_}_with_location" 6; i=$((i+1)); done
+
+# الإعدادات: الأذان بالصوت + تذكير خروج الوقت + نظام 12 ساعة، ثم الواجهة الإنكليزية
+open_route settings; sleep 5
+tap_text "الأذان بالصوت"; shot "${i}_settings_adhan_sound" 3; i=$((i+1))
+adb shell input swipe 500 1500 500 700 300; sleep 1
+tap_text "نظام 12 ساعة"; shot "${i}_settings_12h" 3; i=$((i+1))
+open_route settings; sleep 5
+tap_text "English"; sleep 2
+for r in home more prayer "reader/2?ayah=255" quran settings "topics/fiqh"; do open_route "$r"; n=$(printf "%02d" $i); shot "${n}_en_$(echo "$r" | tr '/?=' '___')" 6; i=$((i+1)); done
+open_route settings; sleep 5; tap_text "العربية"; sleep 2
+open_route home; shot "${i}_home_back_to_arabic_12h" 6; i=$((i+1))
 
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true

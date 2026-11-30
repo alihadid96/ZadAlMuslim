@@ -35,6 +35,7 @@ import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.LocalZadText
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
+import com.zad.muslim.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -48,13 +49,13 @@ fun QuranIndexScreen(nav: Nav) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf("") }
     var showGoto by remember { mutableStateOf(false) }
-    ZadScaffold("القرآن الكريم", nav, showBack = false, actions = {
+    ZadScaffold(tr("القرآن الكريم", "The Holy Quran"), nav, showBack = false, actions = {
         IconButton(onClick = { showGoto = true }) { Icon(Icons.Filled.Directions, "انتقال إلى آية") }
         IconButton(onClick = { nav.go("search") }) { Icon(Icons.Filled.Search, "بحث") }
     }) { pad ->
         Column(Modifier.padding(pad)) {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                listOf("السور", "الأجزاء", "الأحزاب", "العلامات").forEachIndexed { i, t ->
+                listOf(tr("السور", "Surahs"), tr("الأجزاء", "Juz"), tr("الأحزاب", "Hizb"), tr("العلامات", "Bookmarks")).forEachIndexed { i, t ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
                 }
             }
@@ -66,7 +67,7 @@ fun QuranIndexScreen(nav: Nav) {
                     LazyColumn {
                         items(repo.surahs.filter { nf.isEmpty() || Arabic.normalize(it.name).contains(nf) || it.id.toString() == filter.trim() }) { s ->
                             ListRow(
-                                title = "سورة ${s.name}",
+                                title = tr("سورة ${s.name}", "${s.id}. ${s.nameEn} – ${s.name}"),
                                 subtitle = "${s.revelation} • ${Arabic.digits(s.ayahCount)} آية • الجزء ${Arabic.digits(s.firstJuz)} • ص ${Arabic.digits(s.firstPage)}",
                                 leading = { NumberBadge(Arabic.digits(s.id)) },
                                 onClick = { nav.reader(s.id) },
@@ -79,19 +80,20 @@ fun QuranIndexScreen(nav: Nav) {
                     val starts = remember { repo.juzStarts() }
                     LazyColumn {
                         itemsIndexed(starts) { i, a ->
-                            ListRow("الجزء ${Arabic.digits(i + 1)}", "يبدأ من سورة ${repo.surah(a.surah).name} – الآية ${Arabic.digits(a.ayah)}",
+                            ListRow(tr("الجزء ${Arabic.digits(i + 1)}", "Juz ${i + 1}"), "يبدأ من سورة ${repo.surah(a.surah).name} – الآية ${Arabic.digits(a.ayah)}",
                                 leading = { NumberBadge(Arabic.digits(i + 1)) }, onClick = { nav.reader(a.surah, a.ayah) })
                         }
                     }
                 }
                 2 -> {
-                    val starts = remember { repo.hizbStarts() }
+                    // كل حزب مستقل (٦٠ حزباً) على طريقة الأجزاء
+                    val starts = remember { repo.hizbStarts().filter { (it.rub - 1) % 4 == 0 } }
                     LazyColumn {
                         items(starts) { a ->
-                            val q = (a.rub - 1) % 4
-                            val label = listOf("", "ربع ", "نصف ", "ثلاثة أرباع ")[q] + "الحزب ${Arabic.digits(a.hizb)}"
-                            ListRow(label, "سورة ${repo.surah(a.surah).name} – الآية ${Arabic.digits(a.ayah)} • الجزء ${Arabic.digits(a.juz)}",
-                                onClick = { nav.reader(a.surah, a.ayah) })
+                            ListRow(tr("الحزب ${Arabic.digits(a.hizb)}", "Hizb ${a.hizb}"),
+                                tr("يبدأ من سورة ${repo.surah(a.surah).name} – الآية ${Arabic.digits(a.ayah)} • الجزء ${Arabic.digits(a.juz)}",
+                                    "Starts at ${repo.surah(a.surah).name} ${a.surah}:${a.ayah} • Juz ${a.juz}"),
+                                leading = { NumberBadge(Arabic.digits(a.hizb)) }, onClick = { nav.reader(a.surah, a.ayah) })
                         }
                     }
                 }
@@ -148,6 +150,8 @@ fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
     var selected by remember { mutableStateOf<Ayah?>(null) }
     var marks by remember { mutableStateOf(user.bookmarks().map { it.first }.toSet()) }
     val qSize = LocalZadText.current.quranSize
+    val showEn = com.zad.muslim.util.L.en || app.prefs.showTranslation
+    val en = remember(surahId, showEn) { if (showEn) repo.translation(surahId) else emptyMap() }
 
     val firstVisible by remember { derivedStateOf { ayat.getOrNull((state.firstVisibleItemIndex - offset).coerceAtLeast(0)) } }
     LaunchedEffect(surahId) {
@@ -162,7 +166,7 @@ fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
     DisposableEffect(Unit) { onDispose { app.refresh() } }
 
     val fv = firstVisible
-    ZadScaffold("سورة ${surah.name}", nav, actions = {
+    ZadScaffold(tr("سورة ${surah.name}", "Surah ${surah.nameEn}"), nav, actions = {
         if (fv != null) Text("ج${Arabic.digits(fv.juz)} • ح${Arabic.digits(fv.hizb)} • ص${Arabic.digits(fv.page)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(end = 8.dp))
     }) { pad ->
         LazyColumn(state = state, modifier = Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -196,14 +200,21 @@ fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
                         style = TextStyle(fontFamily = QuranFont, fontSize = qSize.sp, lineHeight = (qSize * 2.05f).sp, textAlign = TextAlign.Justify),
                         color = MaterialTheme.colorScheme.onBackground,
                     )
+                    en[a.ayah]?.let { t ->
+                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                            Text("(${a.ayah}) $t", Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
+                        }
+                    }
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    if (surahId > 1) OutlinedButton(onClick = { nav.c.popBackStack(); nav.reader(surahId - 1) }) { Text("السورة السابقة") } else Spacer(Modifier)
-                    if (surahId < 114) Button(onClick = { nav.c.popBackStack(); nav.reader(surahId + 1) }) { Text("السورة التالية") }
+                    if (surahId > 1) OutlinedButton(onClick = { nav.c.popBackStack(); nav.reader(surahId - 1) }) { Text(tr("السورة السابقة", "Previous surah")) } else Spacer(Modifier)
+                    if (surahId < 114) Button(onClick = { nav.c.popBackStack(); nav.reader(surahId + 1) }) { Text(tr("السورة التالية", "Next surah")) }
                 }
                 SourceLine("النص: مصحف المدينة النبوية برواية حفص – مجمع الملك فهد لطباعة المصحف الشريف")
+                if (en.isNotEmpty()) SourceLine("English: Saheeh International (Tanzil.net) – translation of the meanings")
             }
         }
     }
@@ -235,6 +246,13 @@ fun AyahSheet(a: Ayah, onDismiss: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 28.dp)) {
             Text(a.text + " ﴿${Arabic.digits(a.ayah)}﴾", style = TextStyle(fontFamily = QuranFont, fontSize = qSize.sp, lineHeight = (qSize * 2f).sp))
             Text(ref + " • الجزء ${Arabic.digits(a.juz)} • الصفحة ${Arabic.digits(a.page)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            val enText = remember(a.id) { repo.translation(a.surah)[a.ayah] }
+            if (enText != null && (com.zad.muslim.util.L.en || app.prefs.showTranslation)) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    Text(enText, Modifier.fillMaxWidth().padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start)
+                }
+                SourceLine("Saheeh International (Tanzil.net)")
+            }
             Row {
                 IconButton(onClick = { bookmarked = user.toggleBookmark(a.id, ref) }) {
                     Icon(if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, "علامة", tint = if (bookmarked) Gold else MaterialTheme.colorScheme.onSurfaceVariant)

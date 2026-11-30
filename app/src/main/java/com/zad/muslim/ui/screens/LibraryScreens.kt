@@ -78,7 +78,7 @@ fun GradeBadge(cat: String) {
 // ------------------------------------------------------------------ الصفحة الرئيسية للمكتبة
 @Composable
 fun LibraryHomeScreen(nav: Nav) {
-    ZadScaffold("المكتبة الحديثية – الكتب الستة", nav, actions = {
+    ZadScaffold(com.zad.muslim.util.tr("المكتبة الحديثية – الكتب الستة", "Hadith library – The Six Books"), nav, actions = {
         IconButton(onClick = { nav.go("lib/search") }) { Icon(Icons.Filled.Search, "بحث") }
         IconButton(onClick = { nav.go("lib/report") }) { Icon(Icons.Filled.Info, "تقرير المكتبة") }
     }) { pad ->
@@ -210,7 +210,7 @@ fun HadithRow(nav: Nav, h: LibHadith) {
 @Composable
 fun LibraryHadithScreen(nav: Nav, id: Int) {
     val ctx = LocalContext.current
-    ZadScaffold("حديث", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("حديث", "Hadith"), nav) { pad ->
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
             val h = remember(id) { lib.hadith(id) } ?: run { EmptyState("غير موجود"); return@Box }
@@ -331,7 +331,7 @@ private fun RefRow(nav: Nav, base: LibHadith, r: LibRef) {
 // ------------------------------------------------------------------ مقارنة الألفاظ
 @Composable
 fun LibraryCompareScreen(nav: Nav, a: Int, b: Int) {
-    ZadScaffold("مقارنة ألفاظ الروايتين", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("مقارنة ألفاظ الروايتين", "Compare wordings"), nav) { pad ->
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
             val ha = remember { lib.hadith(a) }; val hb = remember { lib.hadith(b) }
@@ -361,7 +361,7 @@ fun LibraryCompareScreen(nav: Nav, a: Int, b: Int) {
 // ------------------------------------------------------------------ البحث الحديثي الشامل
 @Composable
 fun LibrarySearchScreen(nav: Nav, initial: String?, initialColl: String?) {
-    ZadScaffold("البحث في الكتب الستة", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("البحث في الكتب الستة", "Search the Six Books"), nav) { pad ->
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
             var text by rememberSaveable { mutableStateOf(initial ?: "") }
@@ -445,7 +445,7 @@ fun LibrarySearchScreen(nav: Nav, initial: String?, initialColl: String?) {
 // ------------------------------------------------------------------ تقرير المكتبة
 @Composable
 fun LibraryReportScreen(nav: Nav) {
-    ZadScaffold("تقرير اكتمال المكتبة", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("تقرير اكتمال المكتبة", "Library completeness report"), nav) { pad ->
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
             val log = remember { lib.buildLog() }
@@ -471,7 +471,7 @@ fun LibraryReportScreen(nav: Nav) {
 
 @Composable
 fun LibraryUidScreen(nav: Nav, uid: String) {
-    ZadScaffold("حديث", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("حديث", "Hadith"), nav) { pad ->
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
             val h = remember { lib.byUid(uid) }

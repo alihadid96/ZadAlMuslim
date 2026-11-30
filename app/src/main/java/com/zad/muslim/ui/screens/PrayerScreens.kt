@@ -53,6 +53,7 @@ import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.Green900
 import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.Hijri
+import com.zad.muslim.util.tr
 import com.zad.muslim.widget.ZadWidget
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -78,7 +79,7 @@ fun PrayerScreen(nav: Nav) {
     var showSettings by remember { mutableStateOf(false) }
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { afterChange(ctx, app) }
 
-    ZadScaffold("مواقيت الصلاة", nav, actions = {
+    ZadScaffold(tr("مواقيت الصلاة", "Prayer times"), nav, actions = {
         IconButton(onClick = { nav.go("prayer/month") }) { Icon(Icons.Filled.DateRange, "جدول شهري") }
         IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Tune, "طريقة الحساب") }
     }) { pad ->
@@ -87,11 +88,16 @@ fun PrayerScreen(nav: Nav) {
                 Text(p.locName, style = MaterialTheme.typography.titleMedium, color = com.zad.muslim.ui.theme.Ivory)
                 Text("${Hijri.of(now.toLocalDate(), p.hijriAdjust).format()} • ${Hijri.gregFormat(now.toLocalDate())}", style = MaterialTheme.typography.bodySmall, color = com.zad.muslim.ui.theme.GoldSoft)
                 Spacer(Modifier.height(10.dp))
-                Text("${next.first.ar} بعد", style = MaterialTheme.typography.labelLarge, color = com.zad.muslim.ui.theme.GoldSoft)
+                Text("${tr("${next.first.ar} بعد", "${next.first.en} in")}", style = MaterialTheme.typography.labelLarge, color = com.zad.muslim.ui.theme.GoldSoft)
                 Text(fmtDuration(Duration.between(now, next.second)), style = MaterialTheme.typography.displaySmall, color = Gold)
                 Text("${Methods.byId(p.calcMethod).name} • العصر: ${if (p.asrHanafi) "الحنفية" else "الجمهور"}", style = MaterialTheme.typography.labelSmall, color = com.zad.muslim.ui.theme.Ivory.copy(alpha = .8f))
             }
             Spacer(Modifier.height(12.dp))
+            if (p.adhanMode == "off") {
+                NoticeCard(tr("تنبيهات الأذان متوقفة. يمكنك تفعيل الإشعار أو الأذان بالصوت من الإعدادات، ثم اختيار الصلوات بأيقونة الجرس.",
+                    "Adhan alerts are off. Enable a notification or the adhan sound in Settings, then choose prayers with the bell icon."))
+                TextButton(onClick = { nav.go("settings") }) { Text(tr("فتح الإعدادات", "Open settings")) }
+            }
             Prayer.values().forEach { pr ->
                 val t = today[pr]
                 val isNext = pr == next.first && next.second == t
@@ -100,7 +106,7 @@ fun PrayerScreen(nav: Nav) {
                     color = if (isNext) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                     border = androidx.compose.foundation.BorderStroke(1.dp, if (isNext) Gold else MaterialTheme.colorScheme.outline.copy(alpha = .35f))) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(pr.ar, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), fontWeight = if (isNext) FontWeight.Bold else FontWeight.SemiBold)
+                        Text(pr.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), fontWeight = if (isNext) FontWeight.Bold else FontWeight.SemiBold)
                         Text(fmtTime(t), style = MaterialTheme.typography.titleLarge)
                         IconButton(onClick = {
                             on = !on; p.setPrayerAlert(pr.key, on)
@@ -118,8 +124,8 @@ fun PrayerScreen(nav: Nav) {
                 }) { Text("فتح الإعداد") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { nav.go("location") }, Modifier.weight(1f)) { Icon(Icons.Filled.LocationOn, null); Spacer(Modifier.width(4.dp)); Text("تغيير الموقع") }
-                OutlinedButton(onClick = { nav.go("qibla") }, Modifier.weight(1f)) { Icon(Icons.Filled.Explore, null); Spacer(Modifier.width(4.dp)); Text("القبلة") }
+                OutlinedButton(onClick = { nav.go("location") }, Modifier.weight(1f)) { Icon(Icons.Filled.LocationOn, null); Spacer(Modifier.width(4.dp)); Text(tr("تغيير الموقع", "Change location")) }
+                OutlinedButton(onClick = { nav.go("qibla") }, Modifier.weight(1f)) { Icon(Icons.Filled.Explore, null); Spacer(Modifier.width(4.dp)); Text(tr("القبلة", "Qibla")) }
             }
             Spacer(Modifier.height(8.dp))
             NoticeCard("تُحسب المواقيت فلكياً على الجهاز دون إنترنت. قد تختلف دقيقة أو دقيقتين عن التقويم الرسمي في بلدك؛ اختر طريقة الحساب المعتمدة محلياً، ويمكنك ضبط كل صلاة بالدقائق.")
@@ -164,7 +170,7 @@ fun PrayerSettingsSheet(onDismiss: () -> Unit) {
             Text("ضبط يدوي بالدقائق", style = MaterialTheme.typography.titleMedium)
             Prayer.values().forEach { pr ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(pr.ar, Modifier.weight(1f))
+                    Text(pr.label, Modifier.weight(1f))
                     IconButton(onClick = { offsets[pr.key] = (offsets[pr.key] ?: 0) - 1 }) { Icon(Icons.Filled.Remove, "-") }
                     Text(Arabic.digits(offsets[pr.key] ?: 0), Modifier.width(36.dp), textAlign = TextAlign.Center)
                     IconButton(onClick = { offsets[pr.key] = (offsets[pr.key] ?: 0) + 1 }) { Icon(Icons.Filled.Add, "+") }
@@ -180,14 +186,14 @@ fun PrayerMonthScreen(nav: Nav) {
     val app = LocalApp.current
     var ym by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
     val days = remember(ym, app.tick) { PrayerRepo.month(ctx, ym.year, ym.monthValue) }
-    ZadScaffold("الجدول الشهري", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("الجدول الشهري", "Monthly timetable"), nav) { pad ->
         Column(Modifier.padding(pad)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { ym = ym.minusMonths(1) }) { Icon(Icons.Filled.ChevronRight, "السابق") }
                 Text("${Hijri.gregMonths[ym.monthValue - 1]} ${Arabic.digits(ym.year)}", Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = { ym = ym.plusMonths(1) }) { Icon(Icons.Filled.ChevronLeft, "التالي") }
             }
-            val cols = listOf("اليوم") + Prayer.values().map { it.ar }
+            val cols = listOf(tr("اليوم", "Day")) + Prayer.values().map { it.label }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { cols.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.secondary) } }
             LazyColumn {
                 items(days) { d ->
@@ -250,7 +256,7 @@ fun LocationScreen(nav: Nav) {
         } else status = "لم تُمنح صلاحية الموقع. يمكنك اختيار المدينة يدوياً."
     }
 
-    ZadScaffold("تحديد الموقع", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("تحديد الموقع", "Location"), nav) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
             item {
                 NoticeCard("يُستخدم الموقع على جهازك فقط لحساب المواقيت والقبلة، ولا يُرسل إلى أي جهة.")
@@ -281,8 +287,8 @@ fun LocationScreen(nav: Nav) {
                 Spacer(Modifier.height(6.dp))
             }
             val nq = Arabic.normalize(query)
-            items(Cities.all.filter { nq.isEmpty() || Arabic.normalize(it.name + " " + it.country).contains(nq) }) { c ->
-                ListRow(c.name, c.country, onClick = { apply(c.name, c.lat, c.lng, c.tz, "city", c.method); nav.back() })
+            items(Cities.all.filter { nq.isEmpty() || Arabic.normalize(it.name + " " + it.country + " " + it.region).contains(nq) || it.region.contains(query.trim(), ignoreCase = true) }) { c ->
+                ListRow(c.name, if (c.region.isBlank()) c.country else "${c.country} – ${c.region}", onClick = { apply(c.name, c.lat, c.lng, c.tz, "city", c.method); nav.back() })
             }
         }
     }
@@ -317,7 +323,7 @@ fun QiblaScreen(nav: Nav) {
     val diff = (((qibla - heading + 540) % 360) - 180).toFloat()
     val aligned = abs(diff) < 4
     val dialRot by animateFloatAsState(-heading, label = "dial")
-    ZadScaffold("اتجاه القبلة", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("اتجاه القبلة", "Qibla direction"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(p.locName, style = MaterialTheme.typography.titleMedium)
             Text("القبلة: ${Arabic.digits("%.1f".format(qibla))}° من الشمال الجغرافي • المسافة إلى الكعبة ${Arabic.digits("%,d".format(Qibla.distanceKm(p.lat, p.lng).roundToInt()))} كم",
@@ -372,7 +378,7 @@ fun CalendarScreen(nav: Nav) {
     var month by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
     var adj by remember { mutableIntStateOf(p.hijriAdjust) }
     val today = LocalDate.now()
-    ZadScaffold("التقويم الهجري", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("التقويم الهجري", "Hijri calendar"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(12.dp)) {
             val h = Hijri.of(today, adj)
             HeroCard {

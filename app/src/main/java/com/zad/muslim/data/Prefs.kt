@@ -44,6 +44,17 @@ class Prefs(ctx: Context) {
     fun offset(p: String) = int("off_$p", 0)
     fun setOffset(p: String, v: Int) = put("off_$p", v)
 
+    // اللغة والوقت
+    var lang: String get() = str("lang", "ar"); set(v) = put("lang", v) // ar | en
+    var use12h: Boolean get() = bool("use_12h", false); set(v) = put("use_12h", v)
+    var showTranslation: Boolean get() = bool("show_translation", false); set(v) = put("show_translation", v)
+
+    // الأذان والتنبيهات (كلها متوقفة افتراضياً وتُفعَّل من الإعدادات)
+    /** off | notify | sound */
+    var adhanMode: String get() = str("adhan_mode", "off"); set(v) = put("adhan_mode", v)
+    var adhanVoice: Int get() = int("adhan_voice", 0); set(v) = put("adhan_voice", v)
+    var endReminder: Boolean get() = bool("end_reminder", false); set(v) = put("end_reminder", v)
+
     // التنبيهات
     fun prayerAlert(p: String) = bool("alert_$p", p != "sunrise")
     fun setPrayerAlert(p: String, v: Boolean) = put("alert_$p", v)

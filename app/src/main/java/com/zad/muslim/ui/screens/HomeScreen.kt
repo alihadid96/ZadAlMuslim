@@ -25,17 +25,16 @@ import com.zad.muslim.ui.theme.GoldSoft
 import com.zad.muslim.ui.theme.Ivory
 import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.Hijri
+import com.zad.muslim.util.TimeFmt
+import com.zad.muslim.util.tr
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
-fun fmtTime(t: ZonedDateTime): String = Arabic.digits(t.format(DateTimeFormatter.ofPattern("HH:mm")))
-fun fmtDuration(d: Duration): String {
-    val s = d.seconds.coerceAtLeast(0)
-    return Arabic.digits("%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60))
-}
+fun fmtTime(t: ZonedDateTime): String = TimeFmt.time(t)
+fun fmtDuration(d: Duration): String = TimeFmt.duration(d)
 
 @Composable
 fun HomeScreen(nav: Nav) {
@@ -54,9 +53,9 @@ fun HomeScreen(nav: Nav) {
     val pagesToday = remember(app.tick) { user.pagesRead() }
     val groupsDone = remember(app.tick) { user.groupsDone() }
 
-    ZadScaffold("زاد المسلم", nav, showBack = false, actions = {
-        IconButton(onClick = { nav.go("search") }) { Icon(Icons.Filled.Search, "بحث") }
-        IconButton(onClick = { nav.go("settings") }) { Icon(Icons.Filled.Settings, "الإعدادات") }
+    ZadScaffold(tr("زاد المسلم", "Zad Al-Muslim"), nav, showBack = false, actions = {
+        IconButton(onClick = { nav.go("search") }) { Icon(Icons.Filled.Search, tr("بحث", "Search")) }
+        IconButton(onClick = { nav.go("settings") }) { Icon(Icons.Filled.Settings, tr("الإعدادات", "Settings")) }
     }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             HeroCard {
@@ -72,35 +71,38 @@ fun HomeScreen(nav: Nav) {
                 }
                 Spacer(Modifier.height(16.dp))
                 if (next != null) {
-                    Text("الصلاة القادمة", style = MaterialTheme.typography.labelMedium, color = GoldSoft)
+                    Text(tr("الصلاة القادمة", "Next prayer"), style = MaterialTheme.typography.labelMedium, color = GoldSoft)
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(next.first.ar, style = MaterialTheme.typography.displaySmall, color = Ivory)
+                        Text(next.first.label, style = MaterialTheme.typography.displaySmall, color = Ivory)
                         Spacer(Modifier.width(12.dp))
                         Text(fmtTime(next.second), style = MaterialTheme.typography.headlineSmall, color = Gold)
                     }
-                    Text("بعد ${fmtDuration(Duration.between(now, next.second))} • ${prefs.locName}", style = MaterialTheme.typography.bodyMedium, color = Ivory.copy(alpha = 0.85f))
+                    Text(tr("بعد", "in") + " ${fmtDuration(Duration.between(now, next.second))} • ${prefs.locName}", style = MaterialTheme.typography.bodyMedium, color = Ivory.copy(alpha = 0.85f))
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { nav.go("prayer") }) { Icon(Icons.Filled.Schedule, null); Spacer(Modifier.width(6.dp)); Text("المواقيت") }
-                        FilledTonalButton(onClick = { nav.go("qibla") }) { Icon(Icons.Filled.Explore, null); Spacer(Modifier.width(6.dp)); Text("القبلة") }
+                        FilledTonalButton(onClick = { nav.go("prayer") }) { Icon(Icons.Filled.Schedule, null); Spacer(Modifier.width(6.dp)); Text(tr("المواقيت", "Prayer times")) }
+                        FilledTonalButton(onClick = { nav.go("qibla") }) { Icon(Icons.Filled.Explore, null); Spacer(Modifier.width(6.dp)); Text(tr("القبلة", "Qibla")) }
                     }
                 } else {
-                    Text("حدّد موقعك لعرض مواقيت الصلاة واتجاه القبلة دون إنترنت", style = MaterialTheme.typography.bodyMedium, color = Ivory)
+                    Text(tr("حدّد موقعك لعرض مواقيت الصلاة واتجاه القبلة دون إنترنت", "Set your location to show prayer times and Qibla offline"), style = MaterialTheme.typography.bodyMedium, color = Ivory)
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { nav.go("location") }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = MaterialTheme.colorScheme.onSecondary)) {
-                        Icon(Icons.Filled.MyLocation, null); Spacer(Modifier.width(6.dp)); Text("تحديد الموقع")
+                        Icon(Icons.Filled.MyLocation, null); Spacer(Modifier.width(6.dp)); Text(tr("تحديد الموقع", "Set location"))
                     }
                 }
             }
 
             Spacer(Modifier.height(16.dp))
             val tiles = listOf(
-                Triple("القرآن الكريم", Icons.Filled.AutoStories, "quran"),
-                Triple("الأذكار", Icons.Filled.Spa, "azkar"),
-                Triple("الكتب الستة", Icons.AutoMirrored.Filled.MenuBook, "lib"),
-                Triple("فقه العبادات", Icons.Filled.LocalLibrary, "topics/fiqh"),
-                Triple("العقيدة", Icons.Filled.Lightbulb, "topics/aqeedah"),
-                Triple("أسماء الله الحسنى", Icons.Filled.Star, "asma"),
+                Triple(tr("القرآن الكريم", "Holy Quran"), Icons.Filled.AutoStories, "quran"),
+                Triple(tr("الأذكار", "Adhkar"), Icons.Filled.Spa, "azkar"),
+                Triple(tr("الكتب الستة", "The Six Books"), Icons.AutoMirrored.Filled.MenuBook, "lib"),
+                Triple(tr("فقه العبادات", "Fiqh of worship"), Icons.Filled.LocalLibrary, "topics/fiqh"),
+                Triple(tr("العقيدة", "Aqeedah"), Icons.Filled.Lightbulb, "topics/aqeedah"),
+                Triple(tr("كتاب التوحيد وشرحه", "Kitab at-Tawhid"), Icons.Filled.Book, "book/tawhid"),
+                Triple(tr("السيرة النبوية", "Seerah"), Icons.Filled.HistoryEdu, "books/seerah"),
+                Triple(tr("أسماء الله الحسنى", "Names of Allah"), Icons.Filled.Star, "asma"),
+                Triple(tr("مواقيت الصلاة", "Prayer times"), Icons.Filled.Schedule, "prayer"),
             )
             tiles.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
@@ -112,8 +114,8 @@ fun HomeScreen(nav: Nav) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("الورد القرآني اليوم", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Text("${Arabic.digits(pagesToday)} / ${Arabic.digits(prefs.dailyPagesGoal)} صفحات", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                        Text(tr("الورد القرآني اليوم", "Today's Quran reading"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(tr("${Arabic.digits(pagesToday)} / ${Arabic.digits(prefs.dailyPagesGoal)} صفحات", "$pagesToday / ${prefs.dailyPagesGoal} pages"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                     }
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { (pagesToday.toFloat() / prefs.dailyPagesGoal.coerceAtLeast(1)).coerceAtMost(1f) },
@@ -121,7 +123,7 @@ fun HomeScreen(nav: Nav) {
                     Spacer(Modifier.height(10.dp))
                     val s = repo.surah(prefs.lastSurah)
                     OutlinedButton(onClick = { nav.reader(prefs.lastSurah, prefs.lastAyah) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("متابعة القراءة: سورة ${s.name} – الآية ${Arabic.digits(prefs.lastAyah)}")
+                        Text(tr("متابعة القراءة: سورة ${s.name} – الآية ${Arabic.digits(prefs.lastAyah)}", "Continue: ${s.nameEn} ${s.id}:${prefs.lastAyah}"))
                     }
                 }
             }
@@ -130,12 +132,14 @@ fun HomeScreen(nav: Nav) {
             // الأذكار اليومية
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("متابعة الأذكار اليومية", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("متابعة الأذكار اليومية", "Daily adhkar"), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(1 to "الصباح", 2 to "المساء", 3 to "النوم", 8 to "بعد الصلاة").forEach { (id, t) ->
-                            FilterChip(selected = id in groupsDone, onClick = { nav.go("azkar/$id") }, label = { Text(t) },
-                                leadingIcon = { Icon(if (id in groupsDone) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, Modifier.size(16.dp)) })
+                    // أربعة أزرار متساوية العرض؛ يصغر الخط عند الحاجة بدل أن يتمدد الزر
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1 to tr("الصباح", "Morning"), 2 to tr("المساء", "Evening"), 3 to tr("النوم", "Sleep"), 8 to tr("بعد الصلاة", "After prayer")).forEach { (id, t) ->
+                            FilterChip(selected = id in groupsDone, onClick = { nav.go("azkar/$id") }, modifier = Modifier.weight(1f),
+                                label = { AutoSizeText(t, MaterialTheme.typography.labelLarge, Modifier.fillMaxWidth(), maxLines = 1) },
+                                leadingIcon = { Icon(if (id in groupsDone) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, Modifier.size(14.dp)) })
                         }
                     }
                 }
@@ -144,7 +148,7 @@ fun HomeScreen(nav: Nav) {
             Spacer(Modifier.height(12.dp))
             if (zikr != null) Card(onClick = { nav.go("zikr/${zikr.id}") }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { StarOrnament(16.dp); Spacer(Modifier.width(6.dp)); Text("ذكر اليوم", style = MaterialTheme.typography.titleSmall) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { StarOrnament(16.dp); Spacer(Modifier.width(6.dp)); Text(tr("ذكر اليوم", "Dhikr of the day"), style = MaterialTheme.typography.titleSmall) }
                     Spacer(Modifier.height(8.dp))
                     Text(zikr.text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start)
                     SourceLine(zikr.reference.take(140))
@@ -157,32 +161,46 @@ fun HomeScreen(nav: Nav) {
 
 @Composable
 fun MoreScreen(nav: Nav) {
+    val ctx = LocalContext.current
     val items = listOf(
-        Triple("مواقيت الصلاة", Icons.Filled.Schedule, "prayer"),
-        Triple("اتجاه القبلة", Icons.Filled.Explore, "qibla"),
-        Triple("التقويم الهجري", Icons.Filled.DateRange, "calendar"),
-        Triple("فقه العبادات", Icons.Filled.LocalLibrary, "topics/fiqh"),
-        Triple("العقيدة الإسلامية", Icons.Filled.Lightbulb, "topics/aqeedah"),
-        Triple("تعليم المسلم الجديد", Icons.Filled.School, "topics/newmuslim"),
-        Triple("أسماء الله الحسنى", Icons.Filled.Star, "asma"),
-        Triple("المكتبة الحديثية", Icons.Filled.LocalLibrary, "lib"),
-        Triple("المسبحة", Icons.Filled.TouchApp, "tasbeeh"),
-        Triple("حاسبة الزكاة", Icons.Filled.Calculate, "zakat"),
-        Triple("المهام العبادية", Icons.Filled.CheckBox, "tasks"),
-        Triple("الإحصائيات", Icons.Filled.BarChart, "stats"),
-        Triple("المفضلة والملاحظات", Icons.Filled.Favorite, "favorites"),
-        Triple("البحث الشامل", Icons.Filled.Search, "search"),
-        Triple("المصادر والتراخيص", Icons.Filled.Info, "sources"),
-        Triple("الإعدادات", Icons.Filled.Settings, "settings"),
+        Triple(tr("مواقيت الصلاة", "Prayer times"), Icons.Filled.Schedule, "prayer"),
+        Triple(tr("اتجاه القبلة", "Qibla"), Icons.Filled.Explore, "qibla"),
+        Triple(tr("التقويم الهجري", "Hijri calendar"), Icons.Filled.DateRange, "calendar"),
+        Triple(tr("فقه العبادات", "Fiqh of worship"), Icons.Filled.LocalLibrary, "topics/fiqh"),
+        Triple(tr("العقيدة الإسلامية", "Islamic creed"), Icons.Filled.Lightbulb, "topics/aqeedah"),
+        Triple(tr("كتاب التوحيد وشرحه", "Kitab at-Tawhid"), Icons.Filled.Book, "book/tawhid"),
+        Triple(tr("السيرة النبوية", "Seerah"), Icons.Filled.HistoryEdu, "books/seerah"),
+        Triple(tr("تعليم المسلم الجديد", "New Muslim guide"), Icons.Filled.School, "topics/newmuslim"),
+        Triple(tr("أسماء الله الحسنى", "Names of Allah"), Icons.Filled.Star, "asma"),
+        Triple(tr("المكتبة الحديثية", "Hadith library"), Icons.Filled.LocalLibrary, "lib"),
+        Triple(tr("المسبحة", "Tasbeeh"), Icons.Filled.TouchApp, "tasbeeh"),
+        Triple(tr("المهام العبادية", "Worship tasks"), Icons.Filled.CheckBox, "tasks"),
+        Triple(tr("الإحصائيات", "Statistics"), Icons.Filled.BarChart, "stats"),
+        Triple(tr("المفضلة والملاحظات", "Favorites & notes"), Icons.Filled.Favorite, "favorites"),
+        Triple(tr("البحث الشامل", "Search"), Icons.Filled.Search, "search"),
+        Triple(tr("المصادر والتراخيص", "Sources & licenses"), Icons.Filled.Info, "sources"),
+        Triple(tr("الإعدادات", "Settings"), Icons.Filled.Settings, "settings"),
+        Triple(tr("تواصل معنا", "Contact us"), Icons.Filled.Email, "contact"),
     )
-    ZadScaffold("المزيد", nav, showBack = false) { pad ->
+    ZadScaffold(tr("المزيد", "More"), nav, showBack = false) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
             items.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                    row.forEach { (t, ic, r) -> SectionTile(t, ic, Modifier.weight(1f)) { nav.go(r) } }
+                    row.forEach { (t, ic, r) -> SectionTile(t, ic, Modifier.weight(1f)) { if (r == "contact") Contact.email(ctx) else nav.go(r) } }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
+    }
+}
+
+object Contact {
+    const val EMAIL = "eng.alihadid@gmail.com"
+
+    fun email(ctx: android.content.Context) {
+        val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:$EMAIL"))
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, "زاد المسلم – Zad Al-Muslim")
+        runCatching { ctx.startActivity(android.content.Intent.createChooser(i, tr("تواصل معنا", "Contact us")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { android.widget.Toast.makeText(ctx, EMAIL, android.widget.Toast.LENGTH_LONG).show() }
     }
 }

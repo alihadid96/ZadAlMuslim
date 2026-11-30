@@ -26,7 +26,7 @@ import com.zad.muslim.util.Arabic
 fun HadithHomeScreen(nav: Nav) {
     val repo = LocalRepo.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    ZadScaffold("الأحاديث النبوية", nav, showBack = false, actions = { IconButton(onClick = { nav.go("lib/search") }) { Icon(Icons.Filled.Search, "بحث") } }) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("الأحاديث النبوية", "Hadith"), nav, showBack = false, actions = { IconButton(onClick = { nav.go("lib/search") }) { Icon(Icons.Filled.Search, "بحث") } }) { pad ->
         Column(Modifier.padding(pad)) {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                 Tab(tab == 0, { tab = 0 }, text = { Text("الكتب الستة") })

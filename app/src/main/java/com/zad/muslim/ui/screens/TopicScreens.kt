@@ -26,9 +26,9 @@ import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
 
 private fun sectionTitle(s: String) = when (s) {
-    "aqeedah" -> "العقيدة الإسلامية"
-    "fiqh" -> "فقه العبادات – ما لا يسع المسلم جهله"
-    else -> "تعليم المسلم الجديد"
+    "aqeedah" -> com.zad.muslim.util.tr("العقيدة الإسلامية", "Islamic creed")
+    "fiqh" -> com.zad.muslim.util.tr("فقه العبادات – ما لا يسع المسلم جهله", "Fiqh of worship")
+    else -> com.zad.muslim.util.tr("تعليم المسلم الجديد", "New Muslim guide")
 }
 
 @Composable
@@ -40,7 +40,20 @@ fun TopicsScreen(nav: Nav, section: String) {
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Column(Modifier.padding(16.dp)) {
-                    NoticeCard("هذا القسم يعرض النصوص الأصلية (آيات وأحاديث صحيحة وأذكار مخرّجة) لكل باب، دون أحكام مؤلَّفة. الشروح التفصيلية وأقوال المذاهب الأربعة لم تُدرج بعد حتى تتوفر من مرجع فقهي موثق ومراجَع شرعياً.")
+                    NoticeCard("هذا القسم يعرض النصوص الأصلية (آيات وأحاديث وأذكار مخرّجة) لكل باب، وفي بعض الأبواب فتاوى منقولة حرفياً عن أهل العلم بإحالتها، دون أحكام مؤلَّفة من التطبيق. أقوال المذاهب الأربعة التفصيلية لم تُدرج بعد.")
+                    if (section == "aqeedah" || section == "fiqh") {
+                        Spacer(Modifier.height(10.dp))
+                        Card(onClick = { nav.go("book/tawhid") }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Book, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("كتاب التوحيد مع شرحه", style = MaterialTheme.typography.titleMedium)
+                                    Text("متن شيخ الإسلام محمد بن عبد الوهاب بآياته وأحاديثه ومسائله، مع شرح «القول المفيد» للشيخ ابن عثيمين لكل باب", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
                     if (section == "fiqh") {
                         Spacer(Modifier.height(8.dp))
                         val m = when (app.prefs.madhab) { "hanafi" -> "الحنفي"; "maliki" -> "المالكي"; "shafii" -> "الشافعي"; "hanbali" -> "الحنبلي"; else -> "لم يُحدَّد" }
@@ -73,7 +86,12 @@ fun TopicDetailScreen(nav: Nav, id: Int) {
             items(entries, key = { it.id }) {
                 Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(16.dp)) {
-                        Pill(when (it.kind) { "quran" -> "قرآن كريم"; "hadith" -> "حديث صحيح"; else -> "ذكر" })
+                        Pill(when (it.kind) {
+                            "quran" -> "قرآن كريم"
+                            "hadith" -> if (it.sourceId in setOf("bukhari", "muslim", "nawawi")) "حديث صحيح" else "حديث – انظر الحكم في الإحالة"
+                            "fatwa" -> "فتوى منقولة"
+                            else -> "ذكر"
+                        })
                         Spacer(Modifier.height(8.dp))
                         if (it.kind == "quran") Text(it.text, style = TextStyle(fontFamily = QuranFont, fontSize = q.sp, lineHeight = (q * 2).sp))
                         else Text(it.text, style = MaterialTheme.typography.bodyLarge)
@@ -90,7 +108,7 @@ fun TopicDetailScreen(nav: Nav, id: Int) {
 fun AsmaScreen(nav: Nav) {
     val repo = LocalRepo.current
     val list = remember { repo.asma() }
-    ZadScaffold("أسماء الله الحسنى", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("أسماء الله الحسنى", "Names of Allah"), nav) { pad ->
         LazyVerticalGrid(GridCells.Adaptive(110.dp), Modifier.padding(pad), contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list, key = { it.id }) { a ->
@@ -110,7 +128,7 @@ fun AsmaDetailScreen(nav: Nav, id: Int) {
     val repo = LocalRepo.current
     val a = remember { repo.asma().firstOrNull { it.id == id } }
     val q = LocalZadText.current.quranSize
-    ZadScaffold("أسماء الله الحسنى", nav, actions = { if (a != null) FavButton("asma", "$id", a.name) }) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("أسماء الله الحسنى", "Names of Allah"), nav, actions = { if (a != null) FavButton("asma", "$id", a.name) }) { pad ->
         if (a == null) return@ZadScaffold
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
             HeroCard {

@@ -49,6 +49,11 @@ class Repo(private val ctx: Context) {
 
     fun ayat(surah: Int): List<Ayah> = list("SELECT $ayahCols FROM ayah WHERE surah=? ORDER BY ayah", arrayOf("$surah"), ::mapAyah)
     fun ayah(id: Int): Ayah? = list("SELECT $ayahCols FROM ayah WHERE id=?", arrayOf("$id"), ::mapAyah).firstOrNull()
+    /** ترجمة معاني القرآن إلى الإنكليزية (Saheeh International) لسورة كاملة. */
+    fun translation(surah: Int): Map<Int, String> = runCatching {
+        db.rawQuery("SELECT ayah,text FROM ayah_en WHERE surah=?", arrayOf("$surah")).use { c -> buildMap { while (c.moveToNext()) put(c.getInt(0), c.getString(1)) } }
+    }.getOrDefault(emptyMap())
+
     fun ayahRange(surah: Int, from: Int, to: Int) = list("SELECT $ayahCols FROM ayah WHERE surah=? AND ayah BETWEEN ? AND ? ORDER BY ayah", arrayOf("$surah", "$from", "$to"), ::mapAyah)
     /** أول آية في كل جزء. */
     fun juzStarts(): List<Ayah> = list("SELECT $ayahCols FROM ayah WHERE id IN (SELECT min(id) FROM ayah GROUP BY juz) ORDER BY id", null, ::mapAyah)

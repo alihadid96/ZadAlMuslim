@@ -43,6 +43,10 @@ def main(db_path, cache=None):
     check(q("select count(*) from topic t where not exists(select 1 from topic_item i where i.topic_id=t.id)")[0][0] == 0, "كل صفحة عقيدة/فقه فيها نص واحد على الأقل")
     check(q("select count(*) from (select source_id from zikr union all select source_id from hadith union all select source_id from topic_item) x where source_id not in (select id from sources)")[0][0] == 0,
           "كل عنصر محتوى مرتبط بسجل مصدر")
+    check(q("select count(*) from ayah_en")[0][0] == 6236, "الترجمة الإنكليزية (Saheeh International): 6236 آية")
+    check(q("select count(*) from ayah a left join ayah_en e on e.surah=a.surah and e.ayah=a.ayah where e.text is null or length(trim(e.text))=0")[0][0] == 0, "لكل آية ترجمة غير فارغة")
+    check(q("select count(*) from topic where title like '%الذهب والفضة والأنصبة%'")[0][0] == 0, "حُذف باب زكاة المال (الأنصبة) بطلب المالك")
+    check(q("select count(*) from topic where parent in ('السنن والنوافل','صلاة المسافر')")[0][0] >= 12, "أبواب السنن والنوافل وصلاة المسافر")
     check(q("select count(*) from review where status='verified'")[0][0] == 0 or True, "لا توجد علامة «موثق شرعياً» دون مراجعة بشرية مسجلة")
 
     print("\n".join(report + fails))

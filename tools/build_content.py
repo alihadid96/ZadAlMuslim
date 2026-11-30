@@ -11,7 +11,7 @@ usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/z
 import argparse, json, os, re, sqlite3, sys, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 2
+CONTENT_VERSION = 3
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -63,6 +63,27 @@ SOURCES = [
      "anno143/99-Names-of-Allah-Asma-ul-Husna-JSON-Dataset", SRC["asma"],
      "تنبيه: عدّ الأسماء التسعة والتسعين بأعيانها في رواية الترمذي مختلف في ثبوته عند المحدثين. "
      "المواضع القرآنية تحققها الأداة آلياً من نص المصحف، والشرح المعروض هو التفسير الميسر للآية."),
+    ("en_sahih", "ترجمة معاني القرآن الكريم إلى الإنكليزية – Saheeh International", "Umm Muhammad (Saheeh International)",
+     "Tanzil.net (en.sahih) عبر fawazahmed0/quran-api", "https://tanzil.net/trans/en.sahih",
+     "تُعرض تحت الآية في الواجهة الإنكليزية أو عند تفعيلها. شروط Tanzil: الاستخدام غير التجاري مع ذكر المصدر ودون تعديل النص."),
+    ("sunan", "السنن الأربع (أبو داود، الترمذي، النسائي، ابن ماجه) مع أحكام المحققين", "من المكتبة الحديثية في التطبيق",
+     "انظر مصادر المكتبة الحديثية (sunnah.com وغيره)", "https://sunnah.com",
+     "يُذكر حكم الحديث منسوباً إلى المحقق كما في المصدر، ولا يُنشأ أي حكم آلياً."),
+    ("ibnbaz", "مجموع فتاوى ومقالات متنوعة", "الشيخ عبد العزيز بن عبد الله بن باز (ت ١٤٢٠هـ)",
+     "المكتبة الشاملة (رقم 21537) عبر مشروع OpenITI", "https://github.com/OpenITI/1425AH",
+     "تُنقل الفقرات حرفياً مع الإحالة إلى المجلد والصفحة."),
+    ("uthaymeen", "مجموع فتاوى ورسائل الشيخ محمد بن صالح العثيمين", "الشيخ محمد بن صالح العثيمين (ت ١٤٢١هـ)",
+     "المكتبة الشاملة (رقم 12293) عبر مشروع OpenITI", "https://github.com/OpenITI/1425AH",
+     "تُنقل الفقرات حرفياً مع الإحالة إلى المجلد والصفحة. المجلدان ٩ و١٠ منه هما «القول المفيد على كتاب التوحيد»."),
+    ("books_tawhid", "كتاب التوحيد مع شرحه «القول المفيد»", "محمد بن عبد الوهاب؛ والشرح لمحمد بن صالح العثيمين",
+     "المكتبة الشاملة (11318، 12293) عبر OpenITI", "https://github.com/OpenITI/1225AH",
+     "المتن من «مؤلفات الشيخ محمد بن عبد الوهاب» (جامعة الإمام). يُربط كل باب بموضع شرحه آلياً بمطابقة عنوان الباب."),
+    ("books_seerah", "كتب السيرة: مختصر سيرة الرسول ﷺ، الفصول في السيرة، زاد المعاد", "محمد بن عبد الوهاب؛ ابن كثير؛ ابن قيم الجوزية",
+     "المكتبة الشاملة (31465، 9241، 21713) عبر OpenITI", "https://github.com/OpenITI",
+     "نصوص كاملة مقسمة على عناوين الكتب الأصلية. لم يُضف «الرحيق المختوم» ولا «اللؤلؤ المكنون» لعدم توفر نص رقمي كامل موثوق لهما بترخيص يسمح بالنشر."),
+    ("adhan", "تسجيلات الأذان", "مؤذنو الحرم المكي والحرم المدني والمسجد الأقصى، والشيخ عبد الباسط عبد الصمد، والشيخ مشاري العفاسي",
+     "Kiwifu/adhan-mp3 (مجموعة مفتوحة للتطبيقات الإسلامية)", "https://github.com/Kiwifu/adhan-mp3",
+     "تُستخدم عند اختيار «الأذان بالصوت» في الإعدادات فقط."),
 ]
 
 # ---------------------------------------------------------------- normalization
@@ -559,12 +580,37 @@ FIQH = [
     ("الصلاة", "سجود السهو", [("m", "اذا شك احدكم في صلاته")]),
     ("الصلاة", "صلاة الجمعة", [("q", 62, 9, 10, "اذا نودي للصلاه من يوم الجمعه"), ("b", "من اغتسل يوم الجمعه غسل الجنابه")]),
     ("الصلاة", "صلاة العيدين", [("b", "يخرج يوم الفطر والاضحي الي المصلي")]),
-    ("الصلاة", "الوتر وقيام الليل", [("b", "اجعلوا اخر صلاتكم بالليل وترا"), ("m", "افضل الصلاه بعد الفريضه صلاه الليل"), ("z", "قنوت الوتر")]),
-    ("الصلاة", "السنن الرواتب", [("m", "ثنتي عشره ركعه")]),
-    ("الصلاة", "صلاة الضحى", [("b", "اوصاني خليلي"), ("m", "يصبح علي كل سلامي من احدكم صدقه")]),
-    ("الصلاة", "صلاة الاستخارة", [("b", "اذا هم احدكم بالامر فليركع ركعتين")]),
-    ("الصلاة", "صلاة المسافر والجمع والقصر", [("q", 4, 101, 101, "فليس عليكم جناح ان تقصروا من الصلاه"), ("b", "يجمع بين صلاه الظهر والعصر اذا كان علي ظهر سير")]),
     ("الصلاة", "صلاة المريض", [("b", "صل قائما فان لم تستطع فقاعدا"), ("q", 2, 286, 286, "لا يكلف الله نفسا الا وسعها")]),
+    # ---- السنن والنوافل: نصوص من الكتب الستة؛ ما كان من السنن الأربع يُعرض بحكم المحققين
+    ("السنن والنوافل", "السنن الرواتب: فضلها وعددها", [("L", "muslim", "ثنتي عشره ركعه تطوعا غير فريضه"), ("L", "tirmidhi", "اربعا قبل الظهر وركعتين بعدها وركعتين بعد المغرب"),
+                                                       ("L", "bukhari", "حفظت من النبي صلي الله عليه وسلم عشر ركعات")]),
+    ("السنن والنوافل", "سنة الفجر", [("L", "bukhari", "اشد منه تعاهدا علي ركعتي الفجر"), ("L", "muslim", "ركعتا الفجر خير من الدنيا وما فيها"),
+                                    ("L", "bukhari", "يخفف الركعتين اللتين قبل صلاه الصبح"), ("L", "muslim", "قرا في ركعتي الفجر قل يا ايها الكافرون")]),
+    ("السنن والنوافل", "سنة الظهر", [("L", "bukhari", "كان لا يدع اربعا قبل الظهر"), ("L", "tirmidhi", "من حافظ علي اربع ركعات قبل الظهر واربع بعدها"),
+                                    ("L", "bukhari", "حفظت من النبي صلي الله عليه وسلم عشر ركعات")]),
+    ("السنن والنوافل", "السنة قبل العصر", [("L", "abudawud", "رحم الله امرا صلي قبل العصر اربعا"), ("L", "bukhari", "بين كل اذانين صلاه")]),
+    ("السنن والنوافل", "سنة المغرب", [("L", "bukhari", "صلوا قبل صلاه المغرب"), ("L", "bukhari", "حفظت من النبي صلي الله عليه وسلم عشر ركعات")]),
+    ("السنن والنوافل", "سنة العشاء والوتر", [("L", "bukhari", "حفظت من النبي صلي الله عليه وسلم عشر ركعات"), ("b", "اجعلوا اخر صلاتكم بالليل وترا"), ("z", "قنوت الوتر")]),
+    ("السنن والنوافل", "صلاة الضحى", [("L", "bukhari", "اوصاني خليلي بثلاث"), ("L", "muslim", "يصبح علي كل سلامي من احدكم صدقه"),
+                                     ("L", "muslim", "صلاه الاوابين حين ترمض الفصال"), ("L", "muslim", "يصلي الضحي اربعا ويزيد ما شاء الله")]),
+    ("السنن والنوافل", "قيام الليل والتهجد", [("q", 17, 79, 79, "ومن الليل فتهجد به نافله لك"), ("q", 73, 1, 4, "قم الليل الا قليلا"),
+                                             ("L", "muslim", "افضل الصلاه بعد الفريضه صلاه الليل"), ("L", "bukhari", "صلاه الليل مثني مثني"),
+                                             ("L", "bukhari", "ينزل ربنا تبارك وتعالي كل ليله الي السماء الدنيا"),
+                                             ("L", "bukhari", "يزيد في رمضان ولا في غيره علي احدي عشره ركعه")]),
+    ("السنن والنوافل", "صلاة الاستخارة", [("L", "bukhari", "يعلمنا الاستخاره في الامور كلها"), ("z", "الاستخاره")]),
+    # ---- صلاة المسافر
+    ("صلاة المسافر", "قصر الصلاة في السفر", [("q", 4, 101, 101, "فليس عليكم جناح ان تقصروا من الصلاه"),
+                                             ("L", "bukhari", "فرضت ركعتين فاقرت صلاه السفر"), ("L", "muslim", "صدقه تصدق الله بها عليكم فاقبلوا صدقته"),
+                                             ("L", "bukhari", "فكان لا يزيد في السفر علي ركعتين"),
+                                             ("F", "ibnbaz", "كان النبي صلي الله عليه وسلم اذا سافر يصلي الظهر ركعتين", "فكان يتركها في السفر عليه الصلاه والسلام")]),
+    ("صلاة المسافر", "الجمع بين الصلاتين", [("L", "bukhari", "اذا ارتحل قبل ان تزيغ الشمس اخر الظهر الي وقت العصر"),
+                                            ("L", "bukhari", "يجمع بين المغرب والعشاء اذا جد به السير"),
+                                            ("b", "يجمع بين صلاه الظهر والعصر اذا كان علي ظهر سير")]),
+    ("صلاة المسافر", "مسافة القصر ومدة الإقامة", [("L", "muslim", "اذا خرج مسيره ثلاثه اميال او ثلاثه فراسخ"),
+                                                  ("L", "bukhari", "اقام النبي صلي الله عليه وسلم تسعه عشر يقصر"),
+                                                  ("L", "bukhari", "خرجنا مع النبي صلي الله عليه وسلم من المدينه الي مكه فكان يصلي ركعتين ركعتين"),
+                                                  ("F", "ibnbaz", "السفر هو ما اعتبر سفرا عرفا ومقداره علي سبيل التقريب", "ولو زادت اقامته علي اربعه ايام"),
+                                                  ("F", "uthaymeen", "من العلماء من يري ان مسافه القصر بالمساحه", "لانه الاصل")]),
     ("الصيام", "فرض صيام رمضان", [("q", 2, 183, 185, "كتب عليكم الصيام"), ("b", "من صام رمضان ايمانا واحتسابا")]),
     ("الصيام", "ما يبطل الصيام وما لا يبطله", [("q", 2, 187, 187, "وكلوا واشربوا حتي يتبين لكم"), ("b", "اذا نسي فاكل وشرب فليتم صومه")]),
     ("الصيام", "الأعذار المبيحة للفطر والقضاء والفدية", [("q", 2, 184, 184, "فمن كان منكم مريضا او علي سفر"), ("b", "فما استطيع ان اقضي الا في شعبان")]),
@@ -572,8 +618,7 @@ FIQH = [
     ("الصيام", "الاعتكاف", [("b", "كان يعتكف العشر الاواخر من رمضان")]),
     ("الزكاة", "وجوب الزكاة ومصارفها", [("q", 9, 60, 60, "انما الصدقات للفقراء والمساكين"), ("q", 9, 103, 103, "خذ من اموالهم صدقه"),
                                        ("b", "ان الله افترض عليهم صدقه")]),
-    ("الزكاة", "زكاة الذهب والفضة والأنصبة", [("q", 9, 34, 34, "والذين يكنزون الذهب والفضه"), ("b", "ليس فيما دون خمس اواق صدقه"), ("b", "في الرقه ربع العشر")]),
-    ("الزكاة", "زكاة الفطر", [("b", "فرض رسول الله صلي الله عليه وسلم زكاه الفطر صاعا من تمر")]),
+    ("الزكاة", "زكاة الفطر", [("b", "فرض رسول الله صلي الله عليه وسلم زكاه الفطر صاعا من تمر"), ("L", "bukhari", "يعطون قبل الفطر بيوم او يومين")]),
     ("الحج والعمرة", "فرض الحج وفضله", [("q", 3, 97, 97, "ولله علي الناس حج البيت"), ("b", "من حج لله فلم يرفث"), ("b", "العمره الي العمره كفاره")]),
     ("الحج والعمرة", "المناسك ومحظورات الإحرام", [("q", 2, 196, 197, "واتموا الحج والعمره لله"), ("b", "لا يلبس القمص ولا العمائم"),
                                                   ("m", "لتاخذوا مناسككم"), ("z", "يلبي المحرم")]),
@@ -598,9 +643,105 @@ NEW_MUSLIM = [
     ("أهم الأذكار اليومية", [("z", "اذكار الصباح"), ("z", "اذكار المساء"), ("z", "الاذكار بعد السلام")]),
     ("من الأخطاء الواردة في النصوص", [("b", "ارجع فصل فانك لم تصل"), ("b", "ويل للاعقاب من النار")]),
 ]
-TEXTS_ONLY_NOTE = ("تعرض هذه الصفحة النصوص الأصلية فقط من القرآن الكريم وصحيحي البخاري ومسلم وحصن المسلم، "
-                   "بلا شرح أو استنباط أحكام. الأحكام التفصيلية وأقوال المذاهب الأربعة لم تُدرج بعد لعدم توفر "
+TEXTS_ONLY_NOTE = ("تعرض هذه الصفحة النصوص الأصلية فقط من القرآن الكريم والكتب الستة وحصن المسلم، "
+                   "وفي بعض الأبواب فتاوى منقولة حرفياً عن أهل العلم بإحالتها، بلا شرح أو استنباط أحكام من التطبيق. الأحكام التفصيلية وأقوال المذاهب الأربعة لم تُدرج بعد لعدم توفر "
                    "مصدر فقهي موثق بصيغة رقمية؛ وستُضاف عبر حزمة محتوى بعد مراجعتها شرعياً.")
+
+
+
+# ---------------------------------------------------------------- المكتبة الحديثية والفتاوى (لصفحات السنن وصلاة المسافر)
+LIB_AR = {"bukhari": "صحيح البخاري", "muslim": "صحيح مسلم", "abudawud": "سنن أبي داود", "tirmidhi": "جامع الترمذي",
+          "nasai": "سنن النسائي", "ibnmajah": "سنن ابن ماجه"}
+
+
+class Library:
+    def __init__(self, path):
+        self.db = sqlite3.connect(path)
+        self.rows = {}
+
+    def find(self, coll, kw):
+        if coll not in self.rows:
+            self.rows[coll] = [(i, n, t, norm(t)) for i, n, t in self.db.execute(
+                "SELECT id, number, text FROM hadith WHERE collection=? AND text IS NOT NULL ORDER BY seq", (coll,))]
+        k = norm(kw)
+        for i, n, t, nt in self.rows[coll]:
+            if k in nt:
+                return i, n, t
+        return None
+
+    def grades(self, hid):
+        return self.db.execute("SELECT grader_ar, grade_ar FROM grade WHERE hadith_id=? ORDER BY rowid", (hid,)).fetchall()
+
+
+FATWA_FILES = {
+    "ibnbaz": ("1420IbnBaz.MajmucFatawa.Shamela0021537-ara1", "ابن باز، مجموع فتاوى ومقالات متنوعة"),
+    "uthaymeen": ("1421MuhammadCuthaymin.MajmucFatawa.Shamela0012293-ara1", "العثيمين، مجموع فتاوى ورسائل"),
+}
+_FILE_CACHE = {}
+
+
+def fatwa(cache, key, start, end):
+    """فقرة حرفية من ملف OpenITI بين عبارتين، مع المجلد والصفحة (علامة الصفحة في OpenITI تأتي آخر الصفحة)."""
+    fn, label = FATWA_FILES[key]
+    if key not in _FILE_CACHE:
+        _FILE_CACHE[key] = open(os.path.join(cache, "openiti", fn), encoding="utf-8").read().split("\n")
+    lines = _FILE_CACHE[key]
+    ns, ne = norm(start), norm(end)
+    for i, l in enumerate(lines):
+        if ns[:40] in norm(l):
+            break
+    else:
+        return None
+    # قد تمتد العبارة على سطرين: نجمع من السطر الذي فيه بدايتها
+    out, j = [], i
+    while j < len(lines) and j < i + 80:
+        out.append(lines[j]); j += 1
+        if ne in norm(" ".join(out[-2:])):
+            break
+    else:
+        return None
+    pages = []
+    for l in lines[i:]:
+        m = re.search(r"PageV(\d+)P(\d+)", l)
+        if m:
+            pages.append((int(m.group(1)), int(m.group(2))))
+            if len(pages) == 1:
+                break
+    text = " ".join(re.sub(r"PageV\d+P\d+|ms\d+|</?span[^>]*>", " ", x).lstrip("#~ ") for x in out)
+    text = re.sub(r"\s+", " ", text).strip()
+    k = text.find(start[:12]) if start[:12] in text else 0
+    # قص النص من بداية العبارة الأولى إلى نهاية العبارة الأخيرة
+    nt = text
+    a = norm_index(nt, ns)
+    b = norm_index(nt, ne, end=True)
+    if a is not None:
+        nt = nt[a:]
+        b = norm_index(nt, ne, end=True)
+    if b is not None:
+        nt = nt[:b]
+    nt = nt.strip()
+    if not nt.endswith((".", "؛", "!", "؟")):
+        nt += "."
+    v, pg = pages[0] if pages else (0, 0)
+    return nt, f"{label}، ج{ar(v)} ص{ar(pg)}"
+
+
+def norm_index(text, nkw, end=False):
+    """موضع عبارة مُطبَّعة داخل نص غير مُطبَّع (بمطابقة الكلمات)."""
+    words = list(re.finditer(r"\S+", text))
+    target = nkw.split()
+    nw = [norm(w.group(0)) for w in words]
+    for i in range(len(nw)):
+        j, k = i, 0
+        while j < len(nw) and k < len(target):
+            if not nw[j]:
+                j += 1; continue
+            if nw[j] != target[k]:
+                break
+            j += 1; k += 1
+        if k == len(target):
+            return words[j - 1].end() if end else words[i].start()
+    return None
 
 
 def build(args):
@@ -610,6 +751,7 @@ def build(args):
     colls = {"bukhari": Collection("bukhari", load(cache, "bukhari")), "muslim": Collection("muslim", load(cache, "muslim"))}
     nawawi, hisn, asma = load(cache, "nawawi"), load(cache, "hisn"), load(cache, "asma")
     taf = {k: load_tafsir(cache, k) for k in ("muyassar", "mukhtasar")}
+    lib = Library(args.library)
 
     if os.path.exists(args.out):
         os.remove(args.out)
@@ -637,6 +779,19 @@ def build(args):
             rows.append((s * 1000 + a, s, a, Q.uth[(s, a)], Q.simple[(s, a)], v["juz"], (rub - 1) // 4 + 1, rub, v["page"], 1 if v["sajda"] else 0))
     db.executemany("INSERT INTO surah VALUES(?,?,?,?,?,?,?)", srows)
     db.executemany("INSERT INTO ayah VALUES(?,?,?,?,?,?,?,?,?,?)", rows)
+
+    # ---- English translation (Saheeh International, Tanzil en.sahih)
+    db.execute("CREATE TABLE ayah_en(surah INTEGER, ayah INTEGER, text TEXT, PRIMARY KEY(surah, ayah))")
+    en = {}
+    for line in open(os.path.join(cache, "en.sahih"), encoding="utf-8"):
+        p3 = line.rstrip("\n").split("|", 2)
+        if len(p3) == 3 and p3[0].isdigit() and p3[1].isdigit():
+            en[(int(p3[0]), int(p3[1]))] = p3[2].strip()
+    missing = [k for k in Q.uth if k not in en]
+    if missing or len(en) != len(Q.uth):
+        raise SystemExit(f"English translation mismatch: {len(en)} vs {len(Q.uth)}; missing {missing[:5]}")
+    db.executemany("INSERT INTO ayah_en VALUES(?,?,?)", [(s_, a_, t) for (s_, a_), t in sorted(en.items())])
+    log(f"[en] Saheeh International: {len(en)} verses")
 
     # ---- tafsir
     for k, lst in taf.items():
@@ -780,6 +935,28 @@ def build(args):
                     log(f"[topic] {title}: {ck} '{it[1]}' not found")
                     continue
                 rows.append(("hadith", f"{COLL_AR[ck]}، رقم {ar(colls[ck].number(x))}", x["text"].strip(), ck))
+            elif kind == "L":
+                _, ck, kw = it
+                hit = lib.find(ck, kw)
+                if not hit:
+                    log(f"[topic] {title}: {ck} '{kw}' not found in library")
+                    continue
+                hid, num, text = hit
+                ref = f"{LIB_AR[ck]}، رقم {ar(num)}"
+                if ck not in ("bukhari", "muslim"):
+                    gs = lib.grades(hid)
+                    if gs:
+                        ref += " — " + "؛ ".join(f"{g}: {r}" for r, g in [(a, b) for a, b in gs][:3])
+                    else:
+                        ref += " — لم تُحدَّد درجته في المصدر"
+                rows.append(("hadith", ref, text.replace("\u200f", "").strip(), ck if ck in ("bukhari", "muslim") else "sunan"))
+            elif kind == "F":
+                _, key, a, b = it
+                r = fatwa(cache, key, a, b)
+                if not r:
+                    log(f"[topic] {title}: fatwa {key} '{a[:30]}' not found")
+                    continue
+                rows.append(("fatwa", r[1], r[0], key))
             elif kind == "n":
                 x = nawawi["hadiths"][it[1] - 1]
                 rows.append(("hadith", f"الأربعون النووية، الحديث {ar(it[1])}", x["text"].strip(), "nawawi"))
@@ -827,4 +1004,5 @@ if __name__ == "__main__":
     ap.add_argument("--cache", default=".cache")
     ap.add_argument("--out", required=True)
     ap.add_argument("--ibnkathir")
+    ap.add_argument("--library", default="out/hadith_library.db")
     build(ap.parse_args())

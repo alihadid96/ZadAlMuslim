@@ -29,6 +29,9 @@ import com.zad.muslim.data.Prefs
 import com.zad.muslim.data.Repo
 import com.zad.muslim.ui.screens.*
 import com.zad.muslim.ui.theme.ZadTheme
+import com.zad.muslim.util.L
+import com.zad.muslim.util.TimeFmt
+import com.zad.muslim.util.tr
 import kotlin.concurrent.thread
 
 /** حالة عامة بسيطة تُحدّث الواجهة عند تغيير الإعدادات. */
@@ -37,7 +40,9 @@ class AppState(val prefs: Prefs) {
     var textScale by mutableFloatStateOf(prefs.textScale)
     var quranSize by mutableIntStateOf(prefs.quranFont)
     var tick by mutableIntStateOf(0)
-    fun refresh() { theme = prefs.theme; textScale = prefs.textScale; quranSize = prefs.quranFont; tick++ }
+    init { syncGlobals() }
+    private fun syncGlobals() { L.en = prefs.lang == "en"; TimeFmt.h12 = prefs.use12h }
+    fun refresh() { theme = prefs.theme; textScale = prefs.textScale; quranSize = prefs.quranFont; syncGlobals(); tick++ }
 }
 
 val LocalApp = staticCompositionLocalOf<AppState> { error("no app state") }
@@ -68,7 +73,7 @@ class MainActivity : ComponentActivity() {
         val state = AppState(prefs)
         setContent {
             ZadTheme(state.theme, state.textScale, state.quranSize) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalApp provides state, LocalRepo provides remember { Repo(applicationContext) }) {
+                CompositionLocalProvider(LocalLayoutDirection provides (if (L.en) LayoutDirection.Ltr else LayoutDirection.Rtl), LocalApp provides state, LocalRepo provides remember { Repo(applicationContext) }) {
                     ZadRoot(pendingOpen) { pendingOpen = null }
                 }
             }
@@ -81,18 +86,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class Tab(val route: String, val ar: String, val en: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    val label get() = tr(ar, en)
+}
 
 private val tabs = listOf(
-    Tab("home", "الرئيسية", Icons.Filled.Home),
-    Tab("quran", "القرآن", Icons.Filled.AutoStories),
-    Tab("azkar", "الأذكار", Icons.Filled.Spa),
-    Tab("hadith", "الحديث", Icons.AutoMirrored.Filled.MenuBook),
-    Tab("more", "المزيد", Icons.Filled.GridView),
+    Tab("home", "الرئيسية", "Home", Icons.Filled.Home),
+    Tab("quran", "القرآن", "Quran", Icons.Filled.AutoStories),
+    Tab("azkar", "الأذكار", "Adhkar", Icons.Filled.Spa),
+    Tab("hadith", "الحديث", "Hadith", Icons.AutoMirrored.Filled.MenuBook),
+    Tab("more", "المزيد", "More", Icons.Filled.GridView),
 )
 
 private val allowedPrefixes = listOf("home", "quran", "reader", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
-    "qibla", "calendar", "search", "favorites", "tasbeeh", "zakat", "tasks", "stats", "settings", "sources", "more", "lib")
+    "qibla", "calendar", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -154,7 +161,6 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             composable("search") { SearchScreen(nav) }
             composable("favorites") { FavoritesScreen(nav) }
             composable("tasbeeh") { TasbeehScreen(nav) }
-            composable("zakat") { ZakatScreen(nav) }
             composable("tasks") { TasksScreen(nav) }
             composable("stats") { StatsScreen(nav) }
             composable("settings") { SettingsScreen(nav) }
@@ -176,6 +182,12 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
                 navArgument("coll") { type = NavType.StringType; nullable = true; defaultValue = null },
             )) { e -> LibrarySearchScreen(nav, e.arguments!!.getString("q"), e.arguments!!.getString("coll")) }
             composable("lib/report") { LibraryReportScreen(nav) }
+            composable("books/{cat}", arguments = listOf(navArgument("cat") { type = NavType.StringType })) { e -> BooksScreen(nav, e.arguments!!.getString("cat")!!) }
+            composable("book/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> BookTocScreen(nav, e.arguments!!.getString("id")!!) }
+            composable("book/{id}/{idx}?q={q}", arguments = listOf(
+                navArgument("id") { type = NavType.StringType }, navArgument("idx") { type = NavType.IntType },
+                navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null },
+            )) { e -> BookSectionScreen(nav, e.arguments!!.getString("id")!!, e.arguments!!.getInt("idx"), e.arguments!!.getString("q")) }
         }
     }
 }

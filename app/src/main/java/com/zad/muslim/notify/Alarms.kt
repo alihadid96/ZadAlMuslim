@@ -18,6 +18,7 @@ import com.zad.muslim.data.Prefs
 import com.zad.muslim.prayer.Prayer
 import com.zad.muslim.prayer.PrayerRepo
 import com.zad.muslim.ui.MainActivity
+import com.zad.muslim.util.Hijri
 import com.zad.muslim.widget.ZadWidget
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -29,6 +30,7 @@ import java.time.ZonedDateTime
 object Alarms {
     const val CH_PRAYER = "prayer"
     const val CH_AZKAR = "azkar"
+    const val CH_REMIND = "remind"
     private const val EXTRA_KIND = "kind"
     private const val EXTRA_KEY = "key"
 
@@ -36,6 +38,8 @@ object Alarms {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_PRAYER, "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH).apply { description = "تنبيه عند دخول وقت الصلاة أو قبله" })
         nm.createNotificationChannel(NotificationChannel(CH_AZKAR, "تذكير الأذكار", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "أذكار الصباح والمساء" })
+        nm.createNotificationChannel(NotificationChannel(CH_REMIND, "التذكيرات", NotificationManager.IMPORTANCE_HIGH).apply { description = "التذكير قبل خروج وقت الصلاة، وتذكير زكاة الفطر" })
+        AdhanService.ensureChannel(ctx)
     }
 
     private fun pi(ctx: Context, req: Int, kind: String, key: String): PendingIntent {
@@ -54,59 +58,108 @@ object Alarms {
     fun canExact(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
+    /** نهاية وقت كل صلاة: الفجر إلى الشروق، والظهر إلى العصر، والعصر إلى المغرب، والمغرب إلى العشاء، والعشاء إلى منتصف الليل. */
+    private fun endOf(pr: Prayer, d: com.zad.muslim.prayer.DayTimes, next: com.zad.muslim.prayer.DayTimes): ZonedDateTime? = when (pr) {
+        Prayer.FAJR -> d[Prayer.SUNRISE]
+        Prayer.DHUHR -> d[Prayer.ASR]
+        Prayer.ASR -> d[Prayer.MAGHRIB]
+        Prayer.MAGHRIB -> d[Prayer.ISHA]
+        Prayer.ISHA -> d[Prayer.MAGHRIB].plusSeconds(java.time.Duration.between(d[Prayer.MAGHRIB], next[Prayer.FAJR]).seconds / 2)
+        Prayer.SUNRISE -> null
+    }
+
+    /** موعد تذكير زكاة الفطر: قبل عيد الفطر بيومين (الساعة العاشرة صباحاً) بحسب التقويم الهجري في التطبيق. */
+    fun zakatFitrAt(p: Prefs, zone: java.time.ZoneId, now: ZonedDateTime = ZonedDateTime.now(zone)): ZonedDateTime {
+        val h = Hijri.of(now.toLocalDate(), p.hijriAdjust)
+        var y = h.year
+        while (true) {
+            val eid = Hijri.toGregorian(y, 10, 1, p.hijriAdjust)
+            val at = eid.minusDays(2).atTime(10, 0).atZone(zone)
+            if (at.isAfter(now)) return at
+            y++
+        }
+    }
+
     fun scheduleAll(ctx: Context) {
         val p = Prefs(ctx)
         val am = ctx.getSystemService(AlarmManager::class.java)
         // إلغاء القديم
         Prayer.values().forEachIndexed { i, pr ->
-            am.cancel(pi(ctx, 100 + i, "prayer", pr.key)); am.cancel(pi(ctx, 200 + i, "pre", pr.key))
+            am.cancel(pi(ctx, 100 + i, "prayer", pr.key)); am.cancel(pi(ctx, 200 + i, "pre", pr.key)); am.cancel(pi(ctx, 500 + i, "end", pr.key))
         }
         am.cancel(pi(ctx, 300, "azkar", "morning")); am.cancel(pi(ctx, 301, "azkar", "evening"))
-        am.cancel(pi(ctx, 400, "widget", "tick"))
+        am.cancel(pi(ctx, 400, "widget", "tick")); am.cancel(pi(ctx, 600, "zakat_fitr", "fitr"))
 
+        val zone = PrayerRepo.zone(p)
+        val now = ZonedDateTime.now(zone)
         if (PrayerRepo.hasLocation(ctx)) {
-            val zone = PrayerRepo.zone(p)
-            val now = ZonedDateTime.now(zone)
             val today = PrayerRepo.day(ctx, now.toLocalDate())
             val tomorrow = PrayerRepo.day(ctx, now.toLocalDate().plusDays(1))
+            val after = PrayerRepo.day(ctx, now.toLocalDate().plusDays(2))
+            val alertsOn = p.adhanMode != "off"
             Prayer.values().forEachIndexed { i, pr ->
-                if (!p.prayerAlert(pr.key)) return@forEachIndexed
-                val t = today[pr].let { if (it.isAfter(now)) it else tomorrow[pr] }
-                set(ctx, t, pi(ctx, 100 + i, "prayer", pr.key))
-                if (p.preAlertMin > 0 && pr != Prayer.SUNRISE) {
-                    val pre = t.minusMinutes(p.preAlertMin.toLong()).let { if (it.isAfter(now)) it else tomorrow[pr].minusMinutes(p.preAlertMin.toLong()) }
-                    set(ctx, pre, pi(ctx, 200 + i, "pre", pr.key))
+                if (alertsOn && p.prayerAlert(pr.key)) {
+                    val t = today[pr].let { if (it.isAfter(now)) it else tomorrow[pr] }
+                    set(ctx, t, pi(ctx, 100 + i, "prayer", pr.key))
+                    if (p.preAlertMin > 0 && pr != Prayer.SUNRISE) {
+                        val pre = t.minusMinutes(p.preAlertMin.toLong()).let { if (it.isAfter(now)) it else tomorrow[pr].minusMinutes(p.preAlertMin.toLong()) }
+                        set(ctx, pre, pi(ctx, 200 + i, "pre", pr.key))
+                    }
+                }
+                // تذكير قبل خروج الوقت بنصف ساعة (مستقل عن الأذان، متوقف افتراضياً)
+                if (p.endReminder && pr != Prayer.SUNRISE) {
+                    val r1 = endOf(pr, today, tomorrow)?.minusMinutes(30)
+                    val r2 = endOf(pr, tomorrow, after)?.minusMinutes(30)
+                    val r = when {
+                        r1 != null && r1.isAfter(now) && r1.isAfter(today[pr]) -> r1
+                        r2 != null && r2.isAfter(tomorrow[pr]) -> r2
+                        else -> null
+                    }
+                    if (r != null) set(ctx, r, pi(ctx, 500 + i, "end", pr.key))
                 }
             }
             // تحديث الويدجت عند كل صلاة
             val (_, nextAt) = PrayerRepo.next(ctx)
             set(ctx, nextAt.plusSeconds(5), pi(ctx, 400, "widget", "tick"))
         }
-        val zone = PrayerRepo.zone(p)
-        val now = ZonedDateTime.now(zone)
         fun daily(min: Int): ZonedDateTime {
             val t = LocalDate.now(zone).atStartOfDay(zone).plusMinutes(min.toLong())
             return if (t.isAfter(now)) t else t.plusDays(1)
         }
         if (p.azkarMorningOn) set(ctx, daily(p.azkarMorningMin), pi(ctx, 300, "azkar", "morning"))
         if (p.azkarEveningOn) set(ctx, daily(p.azkarEveningMin), pi(ctx, 301, "azkar", "evening"))
+        // تذكير زكاة الفطر: دائم (لا يُعطَّل من الإعدادات)، بلا مقادير لأنها تتبع بلد المستخدم
+        runCatching { set(ctx, zakatFitrAt(p, zone, now), pi(ctx, 600, "zakat_fitr", "fitr")) }
     }
 
     fun handle(ctx: Context, kind: String, key: String) {
         val p = Prefs(ctx)
+        val en = p.lang == "en"
+        fun t(ar: String, e: String) = if (en) e else ar
         when (kind) {
             "prayer" -> {
                 val pr = Prayer.values().firstOrNull { it.key == key } ?: return
-                val title = if (pr == Prayer.SUNRISE) "وقت الشروق" else "حان الآن وقت صلاة ${pr.ar}"
-                notify(ctx, 10 + pr.ordinal, CH_PRAYER, title, p.locName, "prayer")
+                val title = if (pr == Prayer.SUNRISE) t("وقت الشروق", "Sunrise") else t("حان الآن وقت صلاة ${pr.ar}", "It is time for ${pr.en} prayer")
+                val playing = p.adhanMode == "sound" && pr != Prayer.SUNRISE && AdhanService.start(ctx, title, p.locName)
+                if (!playing) notify(ctx, 10 + pr.ordinal, CH_PRAYER, title, p.locName, "prayer")
             }
             "pre" -> {
                 val pr = Prayer.values().firstOrNull { it.key == key } ?: return
-                notify(ctx, 20 + pr.ordinal, CH_PRAYER, "بقي ${p.preAlertMin} دقيقة على صلاة ${pr.ar}", p.locName, "prayer")
+                notify(ctx, 20 + pr.ordinal, CH_PRAYER, t("بقي ${p.preAlertMin} دقيقة على صلاة ${pr.ar}", "${p.preAlertMin} minutes until ${pr.en}"), p.locName, "prayer")
             }
+            "end" -> {
+                val pr = Prayer.values().firstOrNull { it.key == key } ?: return
+                notify(ctx, 40 + pr.ordinal, CH_REMIND, t("تذكير: بقي نصف ساعة على خروج وقت صلاة ${pr.ar}", "Reminder: 30 minutes left for ${pr.en} prayer"),
+                    t("إن لم تكن صليت بعد", "If you have not prayed yet"), "prayer")
+            }
+            "zakat_fitr" -> notify(ctx, 60, CH_REMIND, t("تذكير بزكاة الفطر", "Zakat al-Fitr reminder"),
+                t("عيد الفطر بعد يومين بإذن الله. «وكانوا يعطون قبل الفطر بيوم أو يومين» (صحيح البخاري ١٥١١). مقدارها وما يُخرج منها بحسب ما تحدده الجهة الشرعية في بلدك.",
+                    "Eid al-Fitr is in two days, in sha Allah. Pay Zakat al-Fitr before the Eid prayer; the amount follows the religious authority in your country."),
+                "route:topics/fiqh")
             "azkar" -> {
                 val morning = key == "morning"
-                notify(ctx, if (morning) 31 else 32, CH_AZKAR, if (morning) "أذكار الصباح" else "أذكار المساء", "اضغط لفتح الأذكار مع العدّاد", if (morning) "azkar_morning" else "azkar_evening")
+                notify(ctx, if (morning) 31 else 32, CH_AZKAR, if (morning) t("أذكار الصباح", "Morning adhkar") else t("أذكار المساء", "Evening adhkar"),
+                    t("اضغط لفتح الأذكار مع العدّاد", "Tap to open the adhkar with counter"), if (morning) "azkar_morning" else "azkar_evening")
             }
         }
         ZadWidget.updateAll(ctx)
@@ -120,6 +173,7 @@ object Alarms {
         val n = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_stat_zad)
             .setContentTitle(title).setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setColor(0xFF0E3B2E.toInt())
             .setAutoCancel(true).setContentIntent(open)
             .setCategory(if (channel == CH_PRAYER) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)

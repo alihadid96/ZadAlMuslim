@@ -38,8 +38,9 @@ class ZadWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_hijri, Hijri.of(today, p.hijriAdjust).format())
             if (PrayerRepo.hasLocation(ctx)) {
                 val (pr, at) = PrayerRepo.next(ctx)
-                val t = Arabic.digits(at.format(DateTimeFormatter.ofPattern("HH:mm")))
-                v.setTextViewText(R.id.w_next, "${pr.ar} $t")
+                val p0 = com.zad.muslim.data.Prefs(ctx)
+                val t = com.zad.muslim.util.TimeFmt.hm(at.hour, at.minute, p0.use12h, p0.lang == "en")
+                v.setTextViewText(R.id.w_next, "${if (p0.lang == "en") pr.en else pr.ar} $t")
             } else v.setTextViewText(R.id.w_next, "حدّد موقعك لعرض المواقيت")
             val z = runCatching { Repo(ctx).dailyZikr(today.dayOfYear) }.getOrNull()
             v.setTextViewText(R.id.w_zikr, z?.text?.replace("\n", " ") ?: "")

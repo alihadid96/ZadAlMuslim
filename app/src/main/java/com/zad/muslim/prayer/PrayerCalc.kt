@@ -10,9 +10,11 @@ import kotlin.math.*
  * حساب مواقيت الصلاة محلياً (خوارزمية فلكية قياسية مبنية على معادلات PrayTimes.org).
  * لا يحتاج إلى إنترنت. الدقة عادةً ضمن دقيقة إلى دقيقتين؛ وقد تختلف عن التقويم الرسمي المحلي.
  */
-enum class Prayer(val key: String, val ar: String) {
-    FAJR("fajr", "الفجر"), SUNRISE("sunrise", "الشروق"), DHUHR("dhuhr", "الظهر"),
-    ASR("asr", "العصر"), MAGHRIB("maghrib", "المغرب"), ISHA("isha", "العشاء");
+enum class Prayer(val key: String, val ar: String, val en: String) {
+    FAJR("fajr", "الفجر", "Fajr"), SUNRISE("sunrise", "الشروق", "Sunrise"), DHUHR("dhuhr", "الظهر", "Dhuhr"),
+    ASR("asr", "العصر", "Asr"), MAGHRIB("maghrib", "المغرب", "Maghrib"), ISHA("isha", "العشاء", "Isha");
+
+    val label: String get() = com.zad.muslim.util.tr(ar, en)
 }
 
 data class Method(val id: String, val name: String, val fajr: Double, val isha: Double?, val ishaMinutes: Int? = null, val maghribAngle: Double? = null)

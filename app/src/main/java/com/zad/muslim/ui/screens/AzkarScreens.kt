@@ -35,7 +35,7 @@ fun AzkarGroupsScreen(nav: Nav) {
     val app = LocalApp.current
     val groups = remember { repo.zikrGroups() }
     val done = remember(app.tick) { UserDb.get(ctx).groupsDone() }
-    ZadScaffold("الأذكار والأدعية", nav, showBack = false, actions = {
+    ZadScaffold(com.zad.muslim.util.tr("الأذكار والأدعية", "Adhkar & duas"), nav, showBack = false, actions = {
         IconButton(onClick = { nav.go("tasbeeh") }) { Icon(Icons.Filled.TouchApp, "المسبحة") }
     }) { pad ->
         LazyColumn(Modifier.padding(pad)) {
@@ -133,7 +133,7 @@ fun ZikrSingleScreen(nav: Nav, id: Int) {
     val repo = LocalRepo.current
     val z = remember { repo.zikr(id) }
     var c by remember { mutableIntStateOf(0) }
-    ZadScaffold("ذكر", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("ذكر", "Dhikr"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState())) {
             if (z == null) EmptyState("غير موجود") else {
                 ZikrCard(z, c) { c = it }

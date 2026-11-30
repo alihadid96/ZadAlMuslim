@@ -23,6 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -113,22 +115,52 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     }
 }
 
+/**
+ * نص يصغر خطه تلقائياً ليتسع في مساحته بدل أن يكبر الإطار، حتى تبقى المربعات متساوية مهما طال العنوان.
+ */
+@Composable
+fun AutoSizeText(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 2,
+    minScale: Float = 0.6f,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign = TextAlign.Center,
+) {
+    var scale by remember(text, style) { mutableFloatStateOf(1f) }
+    var ready by remember(text, style) { mutableStateOf(false) }
+    val base = style.fontSize
+    Text(
+        text, modifier.drawWithContent { if (ready) drawContent() },
+        style = style.copy(fontSize = base * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
+        color = color, textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis, softWrap = true,
+        onTextLayout = { r ->
+            if ((r.hasVisualOverflow || r.lineCount > maxLines) && scale > minScale) scale = (scale - 0.06f).coerceAtLeast(minScale)
+            else ready = true
+        },
+    )
+}
+
+/** مربع قسم بحجم ثابت: كل المربعات في الصف متساوية، والخط يصغر عند طول العنوان. */
 @Composable
 fun SectionTile(title: String, icon: ImageVector, modifier: Modifier = Modifier, subtitle: String? = null, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.height(if (subtitle != null) 124.dp else 112.dp),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
     ) {
-        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(Modifier.height(8.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                AutoSizeText(title, MaterialTheme.typography.titleSmall, Modifier.fillMaxWidth(), maxLines = 2)
+            }
+            if (subtitle != null) AutoSizeText(subtitle, MaterialTheme.typography.labelSmall, Modifier.fillMaxWidth(), maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

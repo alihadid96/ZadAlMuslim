@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +29,7 @@ import com.zad.muslim.notify.Alarms
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
+import com.zad.muslim.util.tr
 import com.zad.muslim.widget.ZadWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,7 +52,7 @@ private fun SwitchRow(title: String, sub: String? = null, checked: Boolean, onCh
     }
 }
 
-private fun hm(min: Int) = Arabic.digits("%02d:%02d".format(min / 60, min % 60))
+private fun hm(min: Int) = com.zad.muslim.util.TimeFmt.minutes(min)
 
 @Composable
 fun SettingsScreen(nav: Nav) {
@@ -73,6 +76,14 @@ fun SettingsScreen(nav: Nav) {
     var updateMsg by remember { mutableStateOf<String?>(null) }
     var updateProgress by remember { mutableStateOf<Float?>(null) }
     val user = remember { UserDb.get(ctx) }
+    var lang by remember { mutableStateOf(p.lang) }
+    var h12 by remember { mutableStateOf(p.use12h) }
+    var adhanMode by remember { mutableStateOf(p.adhanMode) }
+    var voice by remember { mutableIntStateOf(p.adhanVoice) }
+    var playing by remember { mutableStateOf<Int?>(null) }
+    var endRem by remember { mutableStateOf(p.endReminder) }
+    var showEn by remember { mutableStateOf(p.showTranslation) }
+    DisposableEffect(Unit) { onDispose { com.zad.muslim.notify.Adhan.stopPreview() } }
 
     fun reschedule() { Alarms.scheduleAll(ctx); ZadWidget.updateAll(ctx) }
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { reschedule() }
@@ -90,11 +101,64 @@ fun SettingsScreen(nav: Nav) {
         }.onFailure { Toast.makeText(ctx, "ملف غير صالح: ${it.message}", Toast.LENGTH_LONG).show() }
     }
 
-    ZadScaffold("الإعدادات", nav) { pad ->
+    fun askNotif() { if (Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else reschedule() }
+
+    ZadScaffold(tr("الإعدادات", "Settings"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 32.dp)) {
-            SectionTitle("المظهر")
+            SectionTitle(tr("اللغة", "Language"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("system" to "حسب النظام", "light" to "نهاري", "dark" to "ليلي").forEach { (k, t) ->
+                listOf("ar" to "العربية", "en" to "English").forEach { (k, t) ->
+                    FilterChip(lang == k, { lang = k; p.lang = k; app.refresh(); reschedule() }, label = { Text(t) })
+                }
+            }
+            Text(tr("تُترجم القوائم والأزرار، وتظهر ترجمة معاني القرآن (Saheeh International) تحت الآيات. تبقى النصوص الشرعية بالعربية.",
+                "Menus and buttons are translated, and the Saheeh International translation of the meanings appears under each verse. Religious texts stay in Arabic."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            SectionTitle(tr("الوقت", "Time"))
+            SwitchRow(tr("نظام 12 ساعة", "12-hour clock"), tr("عند الإيقاف تُعرض الأوقات بنظام 24 ساعة", "When off, times use the 24-hour clock"), h12) {
+                h12 = it; p.use12h = it; app.refresh(); ZadWidget.updateAll(ctx)
+            }
+
+            SectionTitle(tr("الأذان وتنبيهات الصلاة", "Adhan & prayer alerts"))
+            listOf("off" to tr("متوقف", "Off"), "notify" to tr("إشعار فقط عند دخول الوقت", "Notification only"), "sound" to tr("الأذان بالصوت", "Play the adhan")).forEach { (k, t) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(adhanMode == k, {
+                        adhanMode = k; p.adhanMode = k
+                        if (k != "off") askNotif() else reschedule()
+                    })
+                    Text(t, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (adhanMode == "sound") {
+                Text(tr("صوت الأذان", "Adhan voice"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                com.zad.muslim.notify.Adhan.voices.forEachIndexed { i, v ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(voice == i, { voice = i; p.adhanVoice = i })
+                        Text(tr(v.ar, v.en), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        IconButton(onClick = {
+                            if (playing == i) { com.zad.muslim.notify.Adhan.stopPreview(); playing = null }
+                            else { com.zad.muslim.notify.Adhan.playPreview(ctx, i); playing = i }
+                        }) { Icon(if (playing == i) Icons.Filled.Stop else Icons.Filled.PlayArrow, tr("معاينة", "Preview")) }
+                    }
+                }
+                Text(tr("يُشغَّل الأذان كاملاً عند دخول الوقت ويمكن إيقافه من الإشعار. لا يُشغَّل إذا كان الهاتف على الوضع الصامت أو الاهتزاز (يظهر إشعار فقط).",
+                    "The full adhan plays at prayer time and can be stopped from the notification. In silent/vibrate mode only a notification is shown."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (adhanMode != "off") TextButton(onClick = { nav.go("prayer") }) { Text(tr("اختيار الصلوات التي يُنبَّه لها ←", "Choose which prayers to alert ←")) }
+            SwitchRow(tr("تذكير قبل خروج وقت الصلاة بـ٣٠ دقيقة", "Reminder 30 minutes before a prayer time ends"),
+                tr("الفجر قبل الشروق، والظهر قبل العصر، والعصر قبل المغرب، والمغرب قبل العشاء، والعشاء قبل منتصف الليل", "Fajr before sunrise, Dhuhr before Asr, Asr before Maghrib, Maghrib before Isha, Isha before midnight"), endRem) {
+                endRem = it; p.endReminder = it
+                if (it) askNotif() else reschedule()
+            }
+            Text(tr("تذكير زكاة الفطر يصل تلقائياً قبل عيد الفطر بيومين (دون مقادير، فهي بحسب ما تحدده الجهة الشرعية في بلدك).",
+                "A Zakat al-Fitr reminder is sent automatically two days before Eid al-Fitr (no amounts: they follow your country's religious authority)."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            SectionTitle(tr("المظهر", "Appearance"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to tr("حسب النظام", "System"), "light" to tr("نهاري", "Light"), "dark" to tr("ليلي", "Dark")).forEach { (k, t) ->
                     FilterChip(theme == k, { theme = k; p.theme = k; app.refresh() }, label = { Text(t) })
                 }
             }
@@ -104,7 +168,7 @@ fun SettingsScreen(nav: Nav) {
             Slider(qsize.toFloat(), { qsize = it.roundToInt() }, valueRange = 18f..44f, onValueChangeFinished = { p.quranFont = qsize; app.refresh() })
             Text("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", style = TextStyle(fontFamily = QuranFont, fontSize = qsize.sp))
 
-            SectionTitle("المذهب الفقهي")
+            SectionTitle(tr("المذهب الفقهي", "Madhhab"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("none" to "بلا تحديد", "hanafi" to "الحنفي", "maliki" to "المالكي", "shafii" to "الشافعي", "hanbali" to "الحنبلي").forEach { (k, t) ->
                     FilterChip(madhab == k, {
@@ -116,20 +180,23 @@ fun SettingsScreen(nav: Nav) {
             }
             Text("يضبط طريقة حساب العصر تلقائياً، وسيُستخدم لعرض أحكام المذهب ومقارنتها بالمذاهب الأخرى عند إضافة حزمة الفقه الموثقة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            SectionTitle("التنبيهات")
+            SectionTitle(tr("تذكير الأذكار", "Adhkar reminders"))
             if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("منح إذن الإشعارات") }
             SwitchRow("تذكير أذكار الصباح", "الساعة ${hm(mMin)} – اضغط على الوقت لتغييره", mOn) { mOn = it; p.azkarMorningOn = it; reschedule() }
             TextButton(onClick = { picking = "m" }) { Text("تغيير وقت أذكار الصباح (${hm(mMin)})") }
             SwitchRow("تذكير أذكار المساء", "الساعة ${hm(eMin)}", eOn) { eOn = it; p.azkarEveningOn = it; reschedule() }
             TextButton(onClick = { picking = "e" }) { Text("تغيير وقت أذكار المساء (${hm(eMin)})") }
-            TextButton(onClick = { nav.go("prayer") }) { Text("تنبيهات الصلوات وطريقة الحساب ←") }
+            TextButton(onClick = { nav.go("prayer") }) { Text(tr("طريقة حساب المواقيت ←", "Prayer time calculation ←")) }
             SwitchRow("الاهتزاز مع العدّاد", checked = vibrate) { vibrate = it; p.vibrate = it }
 
-            SectionTitle("القرآن")
+            SectionTitle(tr("القرآن", "Quran"))
+            SwitchRow(tr("إظهار الترجمة الإنكليزية تحت الآيات", "Show English translation under verses"), "Saheeh International", showEn || lang == "en") {
+                showEn = it; p.showTranslation = it; app.refresh()
+            }
             Text("هدف الورد اليومي: ${Arabic.digits(goal)} صفحات", style = MaterialTheme.typography.bodyMedium)
             Slider(goal.toFloat(), { goal = it.roundToInt() }, valueRange = 1f..40f, onValueChangeFinished = { p.dailyPagesGoal = goal; app.refresh() })
 
-            SectionTitle("المحتوى")
+            SectionTitle(tr("المحتوى", "Content"))
             Text("تفسير ابن كثير: ${if (ikReady) "مفعّل (≈٩٠ م.ب)" else "غير مفعّل"}", style = MaterialTheme.typography.bodyMedium)
             val ip = ikProgress
             if (ip != null) LinearProgressIndicator(progress = { ip }, Modifier.fillMaxWidth())
@@ -162,22 +229,26 @@ fun SettingsScreen(nav: Nav) {
             }) { Text("التحقق من تحديث المحتوى (يتطلب إنترنت)") }
             updateMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
-            SectionTitle("النسخ الاحتياطي")
+            SectionTitle(tr("النسخ الاحتياطي", "Backup"))
             Text("يشمل المفضلة والعلامات والملاحظات وتقدم الأذكار والقراءة والمهام والإعدادات. يُحفظ في ملف على جهازك فقط.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { exporter.launch("zad-backup-${java.time.LocalDate.now()}.json") }) { Text("تصدير") }
                 OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("استعادة") }
             }
 
-            SectionTitle("حول التطبيق")
-            TextButton(onClick = { nav.go("sources") }) { Text("المصادر الشرعية والتراخيص ←") }
-            Text("زاد المسلم – الإصدار 1.1.0\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionTitle(tr("حول التطبيق", "About"))
+            TextButton(onClick = { nav.go("sources") }) { Text(tr("المصادر الشرعية والتراخيص ←", "Sources & licenses ←")) }
+            OutlinedButton(onClick = { Contact.email(ctx) }) {
+                Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("تواصل معنا", "Contact us") + ": " + Contact.EMAIL)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("زاد المسلم – الإصدار 1.2.0\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
     picking?.let { which ->
         val init = if (which == "m") mMin else eMin
-        val st = rememberTimePickerState(init / 60, init % 60, true)
+        val st = rememberTimePickerState(init / 60, init % 60, !p.use12h)
         AlertDialog(onDismissRequest = { picking = null }, confirmButton = {
             TextButton(onClick = {
                 val v = st.hour * 60 + st.minute
@@ -191,7 +262,7 @@ fun SettingsScreen(nav: Nav) {
 @Composable
 fun SourcesScreen(nav: Nav) {
     val repo = LocalRepo.current
-    ZadScaffold("المصادر والتراخيص", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("المصادر والتراخيص", "Sources & licenses"), nav) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
             item {
                 NoticeCard("كل نص شرعي في التطبيق منقول حرفياً من مصدر منشور ومسجَّل أدناه، ولا يحتوي التطبيق على أي نص شرعي مولَّد آلياً. لم توضع علامة «مراجَع شرعياً» على أي محتوى لعدم إجراء مراجعة بشرية بعد؛ ويُنصح بمراجعة المحتوى من طالب علم مختص قبل النشر العام.")

@@ -50,7 +50,7 @@ fun SearchScreen(nav: Nav) {
         hits = withContext(Dispatchers.IO) { repo.search(q, scopes.toSet()) }
         busy = false
     }
-    ZadScaffold("البحث الشامل", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("البحث الشامل", "Search"), nav) { pad ->
         Column(Modifier.padding(pad)) {
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), placeholder = { Text("اكتب كلمة أو عبارة (يتجاهل التشكيل والهمزات)") },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp),
@@ -88,7 +88,7 @@ fun FavoritesScreen(nav: Nav) {
     val favs = remember { user.favorites() }
     val history = remember { user.history() }
     var tab by remember { mutableIntStateOf(0) }
-    ZadScaffold("المفضلة وسجل القراءة", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("المفضلة وسجل القراءة", "Favorites & history"), nav) { pad ->
         Column(Modifier.padding(pad)) {
             TabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
                 Tab(tab == 0, { tab = 0 }, text = { Text("المفضلة") }); Tab(tab == 1, { tab = 1 }, text = { Text("آخر ما قرأت") })
@@ -126,7 +126,7 @@ fun TasbeehScreen(nav: Nav) {
     var target by remember { mutableIntStateOf(p.tasbeehTarget) }
     var total by remember { mutableLongStateOf(p.tasbeehTotal) }
     val vib = remember { ctx.getSystemService(Vibrator::class.java) }
-    ZadScaffold("المسبحة", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("المسبحة", "Tasbeeh"), nav) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 phrases.forEachIndexed { i, t -> FilterChip(phrase == i, { phrase = i; count = 0 }, label = { Text(Arabic.stripTashkeel(t)) }) }
@@ -157,73 +157,6 @@ fun TasbeehScreen(nav: Nav) {
     }
 }
 
-// ------------------------------------------------------------------ حاسبة الزكاة
-@Composable
-fun ZakatScreen(nav: Nav) {
-    var cash by remember { mutableStateOf("") }
-    var goldG by remember { mutableStateOf("") }
-    var silverG by remember { mutableStateOf("") }
-    var trade by remember { mutableStateOf("") }
-    var receivable by remember { mutableStateOf("") }
-    var debts by remember { mutableStateOf("") }
-    var goldPrice by remember { mutableStateOf("") }
-    var silverPrice by remember { mutableStateOf("") }
-    var nisabGoldG by remember { mutableStateOf("85") }
-    var nisabSilverG by remember { mutableStateOf("595") }
-    var basis by remember { mutableStateOf("gold") }
-    fun d(s: String) = s.replace(',', '.').toDoubleOrNull() ?: 0.0
-    val gp = d(goldPrice); val sp = d(silverPrice)
-    val totalWealth = d(cash) + d(goldG) * gp + d(silverG) * sp + d(trade) + d(receivable) - d(debts)
-    val nisab = if (basis == "gold") d(nisabGoldG) * gp else d(nisabSilverG) * sp
-    val due = nisab > 0 && totalWealth >= nisab
-    val zakat = if (due) totalWealth * 0.025 else 0.0
-    ZadScaffold("حاسبة الزكاة", nav) { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            NoticeCard("أدخل الأموال التي حال عليها الحول (سنة هجرية كاملة) وبلغت النصاب، بالعملة نفسها. الحاسبة أداة مساعدة لا تغني عن سؤال أهل العلم في الحالات الخاصة (الديون، الأسهم، المال المستفاد أثناء الحول…).")
-            Spacer(Modifier.height(10.dp))
-            Text("الأموال", style = MaterialTheme.typography.titleMedium)
-            ZField("النقود والأرصدة", cash) { cash = it }
-            ZField("الذهب (بالغرام، عيار 24 أو ما يعادله)", goldG) { goldG = it }
-            ZField("الفضة (بالغرام)", silverG) { silverG = it }
-            ZField("قيمة عروض التجارة (بسعر البيع الحالي)", trade) { trade = it }
-            ZField("ديون لك مرجوّة السداد", receivable) { receivable = it }
-            ZField("ديون عليك حالّة (تُخصم)", debts) { debts = it }
-            OrnamentDivider()
-            Text("الأسعار والنصاب", style = MaterialTheme.typography.titleMedium)
-            ZField("سعر غرام الذهب اليوم", goldPrice) { goldPrice = it }
-            ZField("سعر غرام الفضة اليوم", silverPrice) { silverPrice = it }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(basis == "gold", { basis = "gold" }); Text("النصاب بالذهب")
-                Spacer(Modifier.width(12.dp))
-                RadioButton(basis == "silver", { basis = "silver" }); Text("النصاب بالفضة")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(nisabGoldG, { nisabGoldG = it }, Modifier.weight(1f), label = { Text("نصاب الذهب (غ)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(nisabSilverG, { nisabSilverG = it }, Modifier.weight(1f), label = { Text("نصاب الفضة (غ)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            }
-            Text("القيم الافتراضية (85 غ ذهب، 595 غ فضة) هي التقدير المعاصر الشائع لعشرين مثقالاً ومئتي درهم، وقد تختلف قليلاً بحسب المرجع؛ يمكنك تعديلها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            HeroCard {
-                Text("صافي المال الزكوي: ${Arabic.digits("%,.2f".format(totalWealth))}", color = com.zad.muslim.ui.theme.Ivory, style = MaterialTheme.typography.titleMedium)
-                Text("النصاب: ${if (nisab > 0) Arabic.digits("%,.2f".format(nisab)) else "أدخل سعر ${if (basis == "gold") "الذهب" else "الفضة"}"}", color = com.zad.muslim.ui.theme.GoldSoft, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(8.dp))
-                Text(if (nisab <= 0) "—" else if (due) "الزكاة الواجبة: ${Arabic.digits("%,.2f".format(zakat))}" else "لم يبلغ المال النصاب، فلا زكاة فيه",
-                    color = Gold, style = MaterialTheme.typography.headlineSmall)
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("طريقة الحساب", style = MaterialTheme.typography.titleMedium)
-            Text("١) يُجمع النقد وقيمة الذهب والفضة وعروض التجارة والديون المرجوّة، وتُطرح الديون الحالّة.\n٢) يُقارن الناتج بالنصاب (قيمة الذهب أو الفضة المحددة).\n٣) إن بلغ النصاب وحال عليه الحول وجب إخراج ربع العشر (2.5%).",
-                style = MaterialTheme.typography.bodyMedium)
-            SourceLine("ربع العشر: صحيح البخاري (1454) «وفي الرقة ربع العشر». النصاب: صحيح البخاري (1405) «ليس فيما دون خمس أواق صدقة». مصارف الزكاة: سورة التوبة 60.")
-        }
-    }
-}
-
-@Composable
-private fun ZField(label: String, v: String, set: (String) -> Unit) {
-    OutlinedTextField(v, set, Modifier.fillMaxWidth().padding(vertical = 3.dp), label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-}
-
 // ------------------------------------------------------------------ المهام العبادية
 @Composable
 fun TasksScreen(nav: Nav) {
@@ -231,7 +164,7 @@ fun TasksScreen(nav: Nav) {
     val user = remember { UserDb.get(ctx) }
     var tasks by remember { mutableStateOf(user.tasks()) }
     var adding by remember { mutableStateOf("") }
-    ZadScaffold("المهام العبادية اليومية", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("المهام العبادية اليومية", "Daily worship tasks"), nav) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 val done = tasks.count { it.done }
@@ -267,7 +200,7 @@ fun StatsScreen(nav: Nav) {
     val az = remember { user.azkarHistory(7) }
     val pages = remember { user.pagesHistory(7) }
     val groupsTotal = remember { repo.zikrGroups().size }
-    ZadScaffold("الإحصائيات", nav) { pad ->
+    ZadScaffold(com.zad.muslim.util.tr("الإحصائيات", "Statistics"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text("أقسام الأذكار المكتملة (آخر ٧ أيام)", style = MaterialTheme.typography.titleMedium)
             Bars(az.map { Hijri7(it.first) to it.second }, max = az.maxOf { it.second }.coerceAtLeast(4))
