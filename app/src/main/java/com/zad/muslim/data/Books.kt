@@ -7,7 +7,7 @@ import java.util.zip.GZIPInputStream
 
 /** حزمة الكتب: كتاب التوحيد مع «القول المفيد»، وكتب السيرة. قاعدة مستقلة للقراءة فقط. */
 object BooksDb {
-    const val BUNDLED_VERSION = 1
+    const val BUNDLED_VERSION = 2
     private const val ASSET = "books.db"
     @Volatile private var db: SQLiteDatabase? = null
 

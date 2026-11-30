@@ -11,7 +11,7 @@ usage: python3 tools/build_books.py --src /path/to/openiti --out app/src/main/as
 """
 import argparse, os, re, sqlite3, sys
 
-BOOKS_VERSION = 1
+BOOKS_VERSION = 2
 
 F_TAWHID = "1225AH/data/1206IbnCabdWahhab/1206IbnCabdWahhab.Tawhid/1206IbnCabdWahhab.Tawhid.Shamela0011318-ara1"
 F_QAWL = "1425AH/data/1421MuhammadCuthaymin/1421MuhammadCuthaymin.MajmucFatawa/1421MuhammadCuthaymin.MajmucFatawa.Shamela0012293-ara1"
