@@ -56,7 +56,7 @@ fun QuranIndexScreen(nav: Nav) {
         Column(Modifier.padding(pad)) {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                 listOf(tr("السور", "Surahs"), tr("الأجزاء", "Juz"), tr("الأحزاب", "Hizb"), tr("العلامات", "Bookmarks")).forEachIndexed { i, t ->
-                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
+                    Tab(selected = tab == i, onClick = { tab = i }, text = { AutoSizeText(t, MaterialTheme.typography.titleSmall, Modifier.fillMaxWidth(), maxLines = 1) })
                 }
             }
             when (tab) {

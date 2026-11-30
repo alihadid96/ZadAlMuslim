@@ -7,6 +7,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,7 +44,7 @@ private fun SectionTitle(t: String) {
 
 @Composable
 private fun SwitchRow(title: String, sub: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -122,18 +123,19 @@ fun SettingsScreen(nav: Nav) {
 
             SectionTitle(tr("الأذان وتنبيهات الصلاة", "Adhan & prayer alerts"))
             listOf("off" to tr("متوقف", "Off"), "notify" to tr("إشعار فقط عند دخول الوقت", "Notification only"), "sound" to tr("الأذان بالصوت", "Play the adhan")).forEach { (k, t) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(adhanMode == k, {
-                        adhanMode = k; p.adhanMode = k
-                        if (k != "off") askNotif() else reschedule()
-                    })
+                val pick = {
+                    adhanMode = k; p.adhanMode = k
+                    if (k != "off") askNotif() else reschedule()
+                }
+                Row(Modifier.fillMaxWidth().clickable { pick() }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(adhanMode == k, { pick() })
                     Text(t, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (adhanMode == "sound") {
                 Text(tr("صوت الأذان", "Adhan voice"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                 com.zad.muslim.notify.Adhan.voices.forEachIndexed { i, v ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { voice = i; p.adhanVoice = i }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(voice == i, { voice = i; p.adhanVoice = i })
                         Text(tr(v.ar, v.en), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         IconButton(onClick = {

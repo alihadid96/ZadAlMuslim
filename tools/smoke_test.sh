@@ -57,7 +57,6 @@ for r in prayer prayer/month qibla home; do open_route "$r"; n=$(printf "%02d" $
 # الإعدادات: الأذان بالصوت + تذكير خروج الوقت + نظام 12 ساعة، ثم الواجهة الإنكليزية
 open_route settings; sleep 5
 tap_text "الأذان بالصوت"; shot "${i}_settings_adhan_sound" 3; i=$((i+1))
-adb shell input swipe 500 1500 500 700 300; sleep 1
 tap_text "نظام 12 ساعة"; shot "${i}_settings_12h" 3; i=$((i+1))
 open_route settings; sleep 5
 tap_text "English"; sleep 2

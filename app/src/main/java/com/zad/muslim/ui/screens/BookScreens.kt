@@ -102,7 +102,9 @@ fun BookTocScreen(nav: Nav, bookId: String) {
             } else items(toc, key = { it.first }) { (idx, t, hasText) ->
                 if (!hasText) Text(t, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
-                else ListRow(t, leading = { NumberBadge(Arabic.digits(idx)) }, onClick = { nav.go("book/$bookId/$idx") })
+                // في كتاب التوحيد يطابق الرقمُ رقمَ الباب (القسم الأول هو الترجمة «كتاب التوحيد»)
+                else ListRow(t, leading = { if (bookId == "tawhid" && idx == 1) StarOrnament(30.dp) else NumberBadge(Arabic.digits(if (bookId == "tawhid") idx - 1 else idx)) },
+                    onClick = { nav.go("book/$bookId/$idx") })
             }
         }
     }
