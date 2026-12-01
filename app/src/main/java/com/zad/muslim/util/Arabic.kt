@@ -2,6 +2,12 @@ package com.zad.muslim.util
 
 /** مطابِق تماماً لدالة norm() في tools/build_content.py حتى يتطابق البحث مع الفهرس. */
 object Arabic {
+    /**
+     * نص المجمع يرمز التنوين المتتابع بحروف خاصة بخطه (U+0656 و U+0657 و U+065E).
+     * عند النسخ والمشاركة خارج التطبيق تُحوَّل إلى رموزها القياسية في يونيكود (U+08F0–U+08F2) لتظهر صحيحة في أي خط.
+     */
+    fun quranForExport(t: String): String = t.replace('\u0657', '\u08F0').replace('\u065E', '\u08F1').replace('\u0656', '\u08F2')
+
     private val diacritics = Regex("[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ‌-‏]")
     private val nonLetter = Regex("[^ء-ي0-9a-zA-Z]+")
 

@@ -196,7 +196,7 @@ fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
                         }
                     }
                     Text(
-                        a.text + " ﴿${Arabic.digits(a.ayah)}﴾" + if (a.sajda) " ۩" else "",
+                        a.text + "\u00A0" + Arabic.digits(a.ayah),
                         style = TextStyle(fontFamily = QuranFont, fontSize = qSize.sp, lineHeight = (qSize * 2.05f).sp, textAlign = TextAlign.Justify),
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -244,7 +244,7 @@ fun AyahSheet(a: Ayah, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = { if (editing) user.setNote(a.id, note); onDismiss() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 28.dp)) {
-            Text(a.text + " ﴿${Arabic.digits(a.ayah)}﴾", style = TextStyle(fontFamily = QuranFont, fontSize = qSize.sp, lineHeight = (qSize * 2f).sp))
+            Text(a.text + "\u00A0" + Arabic.digits(a.ayah), style = TextStyle(fontFamily = QuranFont, fontSize = qSize.sp, lineHeight = (qSize * 2f).sp))
             Text(ref + " • الجزء ${Arabic.digits(a.juz)} • الصفحة ${Arabic.digits(a.page)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             val enText = remember(a.id) { repo.translation(a.surah)[a.ayah] }
             if (enText != null && (com.zad.muslim.util.L.en || app.prefs.showTranslation)) {
@@ -259,7 +259,7 @@ fun AyahSheet(a: Ayah, onDismiss: () -> Unit) {
                 }
                 FavButton("ayah", "${a.id}", ref)
                 IconButton(onClick = { editing = !editing; if (!editing) user.setNote(a.id, note) }) { Icon(Icons.Filled.Edit, "ملاحظة") }
-                ShareCopyButtons("﴿${a.text}﴾\n[$ref]")
+                ShareCopyButtons("﴿${Arabic.quranForExport(a.text)}﴾\n[$ref]")
             }
             if (editing || note.isNotBlank()) {
                 OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("ملاحظتي الشخصية") }, enabled = editing, minLines = 2)

@@ -27,6 +27,13 @@ for r in lib "lib/coll/bukhari" "lib/book/2?abwab=1" "lib/coll/abudawud" "lib/h/
   open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?= ' '____')" 7; i=$((i+1))
 done
 
+# المصحف بالصفحات: الفاتحة، أول البقرة، الأحقاف (٥٠٢)، آخر صفحة، والقائمة مع الترجمة
+for r in "mushaf/1" "mushaf/2" "reader/46?ayah=1" "mushaf/604" "reader/18?ayah=1" "reader_list/2?ayah=255"; do
+  open_route "$r"; n=$(printf "%02d" $i); shot "${n}_$(echo "$r" | tr '/?=' '___')" 7; i=$((i+1))
+done
+open_route "mushaf/300"; sleep 6; adb shell input tap 540 1200; shot "${i}_mushaf_toolbar" 2; i=$((i+1))
+adb shell input swipe 200 1200 900 1200 250; shot "${i}_mushaf_swiped_next" 3; i=$((i+1))
+
 # الكتب: التوحيد مع شرحه، وكتب السيرة (أول فتح يفك القاعدة)
 open_route "books/seerah"; shot "${i}_books_seerah_first_open" 15; i=$((i+1))
 for r in "book/tawhid" "book/tawhid/2" "book/tawhid/15" "book/msira" "book/msira/100" "book/fusul/5" "book/zad" "book/zad/200" "book/zad/631"; do

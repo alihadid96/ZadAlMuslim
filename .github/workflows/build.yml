@@ -91,7 +91,7 @@ jobs:
         if: success()
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ManhalAlMuslim-v1.3.0-release.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/ManhalAlMuslim-v1.4.0-release.apk
           CV=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/zad.db').execute(\"select value from meta where key='content_version'\").fetchone()[0])")
           cp app/src/main/assets/zad.db.gz dist/zad-content-v$CV.db.gz
           SHA=$(sha256sum dist/zad-content-v$CV.db.gz | cut -d' ' -f1)
@@ -103,12 +103,12 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0-build${{ github.run_number }}
-          name: منهل المسلم 1.3.0 (build ${{ github.run_number }})
+          tag_name: v1.4.0-build${{ github.run_number }}
+          name: منهل المسلم 1.4.0 (build ${{ github.run_number }})
           make_latest: true
           body_path: RELEASE_NOTES.md
           files: |
-            dist/ManhalAlMuslim-v1.3.0-release.apk
+            dist/ManhalAlMuslim-v1.4.0-release.apk
             dist/zad-content-v*.db.gz
             dist/content.json
             dist/SHA256SUMS.txt

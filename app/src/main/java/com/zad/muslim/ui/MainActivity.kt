@@ -105,7 +105,7 @@ private val tabs = listOf(
     Tab("more", "المزيد", "More", Icons.Filled.GridView),
 )
 
-private val allowedPrefixes = listOf("home", "quran", "reader", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
+private val allowedPrefixes = listOf("home", "quran", "reader", "reader_list", "mushaf", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
     "qibla", "calendar", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
 
 @Composable
@@ -146,7 +146,17 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             composable("reader/{surah}?ayah={ayah}", arguments = listOf(
                 navArgument("surah") { type = NavType.IntType },
                 navArgument("ayah") { type = NavType.IntType; defaultValue = 1 },
+            )) { e ->
+                // المصحف بصفحاته: يفتح على صفحة الآية المطلوبة مع تمييزها
+                val s = e.arguments!!.getInt("surah"); val a = e.arguments!!.getInt("ayah")
+                val r = LocalRepo.current
+                MushafScreen(nav, remember(s, a) { r.pageOf(s, a) }, s, if (a > 1) a else 0)
+            }
+            composable("reader_list/{surah}?ayah={ayah}", arguments = listOf(
+                navArgument("surah") { type = NavType.IntType },
+                navArgument("ayah") { type = NavType.IntType; defaultValue = 1 },
             )) { e -> ReaderScreen(nav, e.arguments!!.getInt("surah"), e.arguments!!.getInt("ayah")) }
+            composable("mushaf/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) { e -> MushafScreen(nav, e.arguments!!.getInt("page")) }
             composable("azkar") { AzkarGroupsScreen(nav) }
             composable("azkar/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> AzkarScreen(nav, e.arguments!!.getInt("id")) }
             composable("zikr/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> ZikrSingleScreen(nav, e.arguments!!.getInt("id")) }

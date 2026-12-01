@@ -6,6 +6,8 @@ import com.zad.muslim.util.Arabic
 import org.json.JSONArray
 
 data class Surah(val id: Int, val name: String, val nameEn: String, val revelation: String, val ayahCount: Int, val firstPage: Int, val firstJuz: Int)
+data class MushafSeg(val surah: Int, val ayah: Int, val text: String, val ends: Boolean)
+data class MushafLine(val line: Int, val type: String, val surah: Int, val segs: List<MushafSeg>)
 data class Ayah(val id: Int, val surah: Int, val ayah: Int, val text: String, val juz: Int, val hizb: Int, val rub: Int, val page: Int, val sajda: Boolean)
 data class Source(val id: String, val title: String, val author: String, val origin: String, val url: String, val notes: String)
 data class ZikrGroup(val id: Int, val title: String, val icon: String, val note: String?, val count: Int)
@@ -53,6 +55,23 @@ class Repo(private val ctx: Context) {
     fun translation(surah: Int): Map<Int, String> = runCatching {
         db.rawQuery("SELECT ayah,text FROM ayah_en WHERE surah=?", arrayOf("$surah")).use { c -> buildMap { while (c.moveToNext()) put(c.getInt(0), c.getString(1)) } }
     }.getOrDefault(emptyMap())
+
+    // ---- صفحات المصحف (تخطيط مصحف المدينة: ٦٠٤ صفحات × ١٥ سطراً)
+    fun mushafPage(page: Int): List<MushafLine> {
+        val segs = HashMap<Int, MutableList<MushafSeg>>()
+        db.rawQuery("SELECT line,surah,ayah,text,ends FROM mushaf_seg WHERE page=? ORDER BY line,seq", arrayOf("$page")).use { c ->
+            while (c.moveToNext()) segs.getOrPut(c.getInt(0)) { mutableListOf() }.add(MushafSeg(c.getInt(1), c.getInt(2), c.getString(3), c.getInt(4) == 1))
+        }
+        return db.rawQuery("SELECT line,type,surah FROM mushaf_line WHERE page=? ORDER BY line", arrayOf("$page")).use { c ->
+            buildList { while (c.moveToNext()) add(MushafLine(c.getInt(0), c.getString(1), if (c.isNull(2)) 0 else c.getInt(2), segs[c.getInt(0)] ?: emptyList())) }
+        }
+    }
+
+    fun pageOf(surah: Int, ayah: Int): Int =
+        db.rawQuery("SELECT page FROM ayah WHERE surah=? AND ayah=?", arrayOf("$surah", "$ayah")).use { c -> if (c.moveToFirst()) c.getInt(0) else 1 }
+
+    /** أول آية في الصفحة (للعناوين وآخر موضع قراءة). */
+    fun firstAyahOfPage(page: Int): Ayah? = list("SELECT $ayahCols FROM ayah WHERE page=? ORDER BY id LIMIT 1", arrayOf("$page"), ::mapAyah).firstOrNull()
 
     fun ayahRange(surah: Int, from: Int, to: Int) = list("SELECT $ayahCols FROM ayah WHERE surah=? AND ayah BETWEEN ? AND ? ORDER BY ayah", arrayOf("$surah", "$from", "$to"), ::mapAyah)
     /** أول آية في كل جزء. */

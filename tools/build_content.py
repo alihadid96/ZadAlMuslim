@@ -8,10 +8,10 @@
 
 usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/zad.db [--ibnkathir out/ibnkathir.db]
 """
-import argparse, json, os, re, sqlite3, sys, urllib.request, concurrent.futures as cf
+import argparse, hashlib, json, os, re, sqlite3, sys, unicodedata, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 4
+CONTENT_VERSION = 5
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -30,10 +30,12 @@ TAFSIR = {  # key: (spa5k slug, source id)
 }
 
 SOURCES = [
-    ("quran", "القرآن الكريم – رواية حفص عن عاصم، الرسم العثماني",
-     "مجمع الملك فهد لطباعة المصحف الشريف (نص KFGQPC Hafs)",
-     "fawazahmed0/quran-api (edition: ara-quranuthmanihaf)", SRC["quran_uthmani"],
-     "النص مأخوذ حرفياً من إصدار مجمع الملك فهد الرقمي؛ الاستخدام وفق شروط المجمع (عدم التعديل). المستودع الوسيط: Unlicense."),
+    ("quran", "القرآن الكريم – رواية حفص عن عاصم، الرسم العثماني (مصحف المدينة النبوية)",
+     "مجمع الملك فهد لطباعة المصحف الشريف – بيانات «حفص العثماني» الإصدار 18 وخطه الرسمي",
+     "KFGQPC Uthmanic Hafs v18 (hafsData_v18.json) عبر thetruetruth/quran-data-kfgqpc", "https://qurancomplex.gov.sa",
+     "النص والأسماء وأرقام الصفحات منقولة حرفياً من ملف المجمع (يُتحقق من بصمته SHA-256 عند البناء)، ويُعرض بخط المجمع نفسه. "
+     "تحقق مستقل: حروف كل الآيات مطابقة لنص Tanzil العثماني، عدا العنكبوت ٨ «جَٰهَدَاكَ» حيث يُعتمد رسم المجمع. "
+     "تخطيط الأسطر (١٥ سطراً لكل صفحة) من بيانات مصحف المدينة QPC V2."),
     ("quran_simple", "نص قرآني إملائي (للبحث فقط)", "Tanzil – Quran Simple",
      "fawazahmed0/quran-api (edition: ara-quransimple)", SRC["quran_simple"],
      "يستخدم فقط لفهرسة البحث، ولا يُعرض للمستخدم بديلاً عن الرسم العثماني."),
@@ -152,9 +154,42 @@ def log(msg):
 SURAH_AR = None  # filled later
 
 
+KFGQPC_SHA256 = "5d8bb91726e482839d0057633cb1973031e4d706fa9604eea5e08892f20ba140"  # hafsData_v18.json الرسمي
+# الآيات التي يختلف فيها رسم مجمع الملك فهد عن رسم Tanzil في الحروف (الإحالة المعتمدة: مجمع الملك فهد)
+KNOWN_RASM_DIFF = {(29, 8)}  # «جَٰهَدَاكَ» بالألف في مصحف المدينة
+# بداية الجزء الرابع في مصحف المدينة عند «۞ كُلُّ ٱلطَّعَامِ» (آل عمران ٩٣) كما في علامة الربع في نص المجمع
+JUZ_STARTS = [(1, 1), (2, 142), (2, 253), (3, 93), (4, 24), (4, 148), (5, 82), (6, 111), (7, 88), (8, 41), (9, 93), (11, 6), (12, 53),
+              (15, 1), (17, 1), (18, 75), (21, 1), (23, 1), (25, 21), (27, 56), (29, 46), (33, 31), (36, 28), (39, 32), (41, 47), (46, 1),
+              (51, 31), (58, 1), (67, 1), (78, 1)]
+
+
+def kfgqpc_load(cache):
+    """النص الرسمي لمجمع الملك فهد لطباعة المصحف الشريف (Uthmanic Hafs v18) مع التحقق من بصمة الملف."""
+    raw = open(os.path.join(cache, "kfgqpc", "hafsData_v18.json"), "rb").read()
+    if hashlib.sha256(raw).hexdigest() != KFGQPC_SHA256:
+        raise SystemExit("KFGQPC data file hash mismatch – refusing to build")
+    return json.loads(raw.decode("utf-8"))
+
+
+def kfgqpc_text(t):
+    return re.sub(r"\xa0[\u0660-\u0669]+$", "", t)
+
+
+def surah_name(n):
+    """اسم السورة كما في مصحف المدينة، بلا تشكيل (مع إبقاء الهمزة والمد)."""
+    d = unicodedata.normalize("NFD", n)
+    d = "".join(c for c in d if not ("\u064B" <= c <= "\u0652" or c == "\u0670"))
+    return unicodedata.normalize("NFC", d)
+
+
+def letters(t):
+    d = unicodedata.normalize("NFD", t).replace("\u06CC", "\u064A").replace("\u06A9", "\u0643")
+    return "".join(c for c in d if unicodedata.category(c) == "Lo" and c != "\u0621")
+
+
 class Quran:
-    def __init__(self, uth, simple, info):
-        self.uth = {(v["chapter"], v["verse"]): v["text"] for v in uth["quran"]}
+    def __init__(self, kf, simple, info):
+        self.uth = {(v["sora"], v["aya_no"]): kfgqpc_text(v["aya_text"]) for v in kf}
         bas = norm("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
         self.simple = {}
         for v in simple["quran"]:
@@ -170,7 +205,8 @@ class Quran:
         return bool(txt) and norm(kw) in txt
 
     def text(self, s, a1, a2):
-        return " ".join(f"{self.uth[(s, a)]} ﴿{ar(a)}﴾" for a in range(a1, a2 + 1))
+        # رقم الآية بصيغة المجمع: مسافة غير منكسرة ثم الرقم، ويرسمه خط المصحف داخل زخرفة الآية
+        return " ".join(f"{self.uth[(s, a)]}\xa0{ar(a)}" for a in range(a1, a2 + 1))
 
 
 class Collection:
@@ -743,10 +779,69 @@ def norm_index(text, nkw, end=False):
     return None
 
 
+def kf_tokens(t):
+    tk = [x for x in t.replace("\xa0", " ").split(" ") if x]
+    out = []
+    for x in tk:
+        if out and out[-1] == "۞":
+            out[-1] += "\xa0" + x
+        else:
+            out.append(x)
+    return out
+
+
+def build_mushaf(db, cache, Q):
+    """يوزّع كلمات كل آية (من نص المجمع) على أسطر صفحات المصحف بحسب مواضع الكلمات في تخطيط QPC V2."""
+    import collections
+    db.executescript("""
+CREATE TABLE mushaf_line(page INTEGER, line INTEGER, type TEXT, surah INTEGER, PRIMARY KEY(page, line));
+CREATE TABLE mushaf_seg(page INTEGER, line INTEGER, seq INTEGER, surah INTEGER, ayah INTEGER, text TEXT, ends INTEGER);
+CREATE INDEX mushaf_seg_p ON mushaf_seg(page);
+""")
+    where = collections.defaultdict(list)
+    lines = []
+    for p in range(1, 605):
+        P = json.load(open(os.path.join(cache, "mushaf_qpc2", f"page-{p:03d}.json"), encoding="utf-8"))
+        for ln in P["lines"]:
+            t = ln["type"]
+            lines.append((p, ln["line"], {"surah-header": "header", "basmala": "basmala", "text": "text"}[t], int(ln["surah"]) if t == "surah-header" else None))
+            for w in ln.get("words", []):
+                s_, a_, wi = map(int, w["location"].split(":"))
+                if re.fullmatch(r"[٠-٩]+", w["word"].strip()):
+                    continue  # رقم الآية منفصلاً في سطر تالٍ
+                where[(s_, a_)].append((p, ln["line"]))
+    db.executemany("INSERT INTO mushaf_line VALUES(?,?,?,?)", lines)
+    segs = collections.defaultdict(list)
+    approx = []
+    for k in sorted(Q.uth):
+        toks = kf_tokens(Q.uth[k])
+        pos = where[k]
+        if len(toks) != len(pos):
+            approx.append(k)
+            pos = [pos[min(len(pos) - 1, i * len(pos) // len(toks))] for i in range(len(toks))]
+        for tok, pl in zip(toks, pos):
+            lst = segs[pl]
+            if lst and lst[-1][0] == k:
+                lst[-1][1].append(tok)
+            else:
+                lst.append([k, [tok], 0])
+        last = segs[pos[-1]][-1]
+        last[1][-1] = last[1][-1] + "\xa0" + ar(k[1])
+        last[2] = 1
+    out = []
+    for (p, l), lst in segs.items():
+        for seq, (k, toks, ends) in enumerate(lst):
+            out.append((p, l, seq, k[0], k[1], " ".join(toks), ends))
+    db.executemany("INSERT INTO mushaf_seg VALUES(?,?,?,?,?,?,?)", out)
+    if len(approx) > 10:
+        raise SystemExit(f"too many word-boundary differences: {approx}")
+    log(f"[mushaf] 604 pages, {len(lines)} lines, {len(out)} segments; word boundaries differ in {len(approx)} verses {approx} (distributed within the verse)")
+
+
 def build(args):
     cache = args.cache
-    uth, simple, info = load(cache, "quran_uthmani"), load(cache, "quran_simple"), load(cache, "quran_info")
-    Q = Quran(uth, simple, info)
+    kf, simple, info = kfgqpc_load(cache), load(cache, "quran_simple"), load(cache, "quran_info")
+    Q = Quran(kf, simple, info)
     colls = {"bukhari": Collection("bukhari", load(cache, "bukhari")), "muslim": Collection("muslim", load(cache, "muslim"))}
     nawawi, hisn, asma = load(cache, "nawawi"), load(cache, "hisn"), load(cache, "asma")
     taf = {k: load_tafsir(cache, k) for k in ("muyassar", "mukhtasar")}
@@ -759,25 +854,48 @@ def build(args):
     db.execute("INSERT INTO meta VALUES('content_version',?)", (str(CONTENT_VERSION),))
     db.executemany("INSERT INTO sources VALUES(?,?,?,?,?,?)", SOURCES)
 
-    # ---- Quran
-    rub_of = {}
-    for r in info["maqras"]["references"]:
-        s0, a0, s1, a1 = r["start"]["chapter"], r["start"]["verse"], r["end"]["chapter"], r["end"]["verse"]
-        for (s, a) in Q.uth:
-            if (s0, a0) <= (s, a) <= (s1, a1):
-                rub_of[(s, a)] = r["maqra"]
+    # ---- Quran: النص والأسماء والصفحات من مجمع الملك فهد؛ الأرباع من علامات «۞» في نصه
+    assert len(Q.uth) == 6236
+    # تحقق مستقل: هيكل الحروف مطابق لنص Tanzil العثماني في كل الآيات (عدا ما يُعرف اختلاف رسمه)
+    tz = {(v["chapter"], v["verse"]): v["text"] for v in json.load(open(os.path.join(cache, "tanzil_uthmani.json"), encoding="utf-8"))["quran"]}
+    rasm_diff = {k for k in Q.uth if letters(Q.uth[k]) != letters(tz[k])}
+    if rasm_diff != KNOWN_RASM_DIFF:
+        raise SystemExit(f"Quran letters differ from Tanzil in unexpected verses: {sorted(rasm_diff ^ KNOWN_RASM_DIFF)[:10]}")
+    log(f"[quran] KFGQPC Hafs v18: 6236 verses; letters identical to Tanzil Uthmani except documented {sorted(KNOWN_RASM_DIFF)}")
+    sajda = {(ch["chapter"], v["verse"]) for ch in info["chapters"] for v in ch["verses"] if v["sajda"]}
+    marks = {k for k in Q.uth if Q.uth[k].startswith("۞")}
+    starts = {(r["start"]["chapter"], r["start"]["verse"]) for r in info["maqras"]["references"]}
+    rub_starts = sorted(marks | {k for k in starts if k[1] == 1})
+    if len(rub_starts) != 240:
+        raise SystemExit(f"rub count {len(rub_starts)}")
+    order = sorted(Q.uth)
+    rub_of, rub = {}, 0
+    for k in order:
+        if rub < 240 and k == rub_starts[rub]:
+            rub += 1
+        rub_of[k] = rub
+    juz_of = {k: (rub_of[k] - 1) // 8 + 1 for k in order}
+    got_juz = [next(k for k in order if juz_of[k] == j) for j in range(1, 31)]
+    if got_juz != JUZ_STARTS:
+        raise SystemExit(f"juz starts mismatch: {[(a, b) for a, b in zip(got_juz, JUZ_STARTS) if a != b]}")
     rows, srows = [], []
-    for ch in info["chapters"]:
-        s = ch["chapter"]
-        vs = ch["verses"]
-        srows.append((s, ch["arabicname"].replace("سُوْرَةُ ", "").strip(), ch["name"], "مكية" if ch["revelation"] == "Mecca" else "مدنية",
-                      len(vs), vs[0]["page"], vs[0]["juz"]))
+    by = {(v["sora"], v["aya_no"]): v for v in kf}
+    for sn in range(1, 115):
+        vs = [by[k] for k in order if k[0] == sn]
+        nm = surah_name(vs[0]["sora_name_ar"])
+        if sn == 42 and nm.endswith("ي"):
+            nm = nm[:-1] + "ى"  # «الشورى»: الألف المقصورة مكتوبة في ملف المجمع بحرف الياء لأجل خطه
+        srows.append((sn, nm, info["chapters"][sn - 1]["name"],
+                      "مكية" if info["chapters"][sn - 1]["revelation"] == "Mecca" else "مدنية", len(vs), vs[0]["page"], juz_of[(sn, 1)]))
         for v in vs:
-            a = v["verse"]
-            rub = rub_of[(s, a)]
-            rows.append((s * 1000 + a, s, a, Q.uth[(s, a)], Q.simple[(s, a)], v["juz"], (rub - 1) // 4 + 1, rub, v["page"], 1 if v["sajda"] else 0))
+            k = (sn, v["aya_no"])
+            rows.append((sn * 1000 + v["aya_no"], sn, v["aya_no"], Q.uth[k], Q.simple[k], juz_of[k], (rub_of[k] - 1) // 4 + 1, rub_of[k], v["page"], 1 if k in sajda else 0))
+    log(f"[quran] names 39-47: {', '.join(r_[1] for r_ in srows[38:47])}")
     db.executemany("INSERT INTO surah VALUES(?,?,?,?,?,?,?)", srows)
     db.executemany("INSERT INTO ayah VALUES(?,?,?,?,?,?,?,?,?,?)", rows)
+
+    # ---- صفحات المصحف: ٦٠٤ صفحات × ١٥ سطراً على تخطيط مصحف المدينة (QPC V2) وبنص مجمع الملك فهد
+    build_mushaf(db, cache, Q)
 
     # ---- English translation (Saheeh International, Tanzil en.sahih)
     db.execute("CREATE TABLE ayah_en(surah INTEGER, ayah INTEGER, text TEXT, PRIMARY KEY(surah, ayah))")

@@ -256,7 +256,7 @@ fun SettingsScreen(nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
-                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.3.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.4.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",

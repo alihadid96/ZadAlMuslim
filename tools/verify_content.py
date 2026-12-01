@@ -43,6 +43,16 @@ def main(db_path, cache=None):
     check(q("select count(*) from topic t where not exists(select 1 from topic_item i where i.topic_id=t.id)")[0][0] == 0, "كل صفحة عقيدة/فقه فيها نص واحد على الأقل")
     check(q("select count(*) from (select source_id from zikr union all select source_id from hadith union all select source_id from topic_item) x where source_id not in (select id from sources)")[0][0] == 0,
           "كل عنصر محتوى مرتبط بسجل مصدر")
+    # القرآن: مطابقة حرفية لنص مجمع الملك فهد (بصمة SHA-256 لكل الآيات مرتبة، دون أرقام الآيات)
+    import hashlib
+    qh = hashlib.sha256("\n".join(t for (t,) in q("select text from ayah order by surah, ayah")).encode()).hexdigest()
+    check(qh == "a20f359432112bd007fbf1aa3b371aba959b54be683883e39fa5773fe711459a", "نص القرآن مطابق حرفياً لملف مجمع الملك فهد hafsData_v18 (6236 آية)")
+    check([r[0] for r in q("select name_ar from surah where id in (40, 42, 46) order by id")] == ["غافر", "الشورى", "الأحقاف"], "أسماء السور كما في مصحف المدينة")
+    check(q("select count(distinct page) from mushaf_line")[0][0] == 604, "٦٠٤ صفحات")
+    check(q("select count(*) from (select page, count(*) c from mushaf_line group by page having (page > 2 and c != 15) or (page <= 2 and c != 8))")[0][0] == 0, "١٥ سطراً لكل صفحة (٨ في الصفحتين الأوليين)")
+    check(q("select count(*) from (select surah, ayah from mushaf_seg where ends = 1 group by surah, ayah)")[0][0] == 6236, "كل آية لها موضع نهاية في صفحات المصحف")
+    check(q("select count(*) from mushaf_line where type = 'header'")[0][0] == 114, "١١٤ ترويسة سورة")
+    check(q("select count(*) from ayah a join (select surah s, ayah y, min(page) p from mushaf_seg group by surah, ayah) m on m.s = a.surah and m.y = a.ayah where m.p != a.page")[0][0] == 0, "صفحة كل آية في التخطيط = صفحتها عند المجمع")
     check(q("select count(*) from ayah_en")[0][0] == 6236, "الترجمة الإنكليزية (Saheeh International): 6236 آية")
     check(q("select count(*) from ayah a left join ayah_en e on e.surah=a.surah and e.ayah=a.ayah where e.text is null or length(trim(e.text))=0")[0][0] == 0, "لكل آية ترجمة غير فارغة")
     check(q("select count(*) from topic where title like '%الذهب والفضة والأنصبة%'")[0][0] == 0, "حُذف باب زكاة المال (الأنصبة) بطلب المالك")

@@ -33,7 +33,8 @@ val Cairo = FontFamily(
     Font(R.font.cairo_bold, FontWeight.Bold),
 )
 val Naskh = FontFamily(Font(R.font.naskh_regular, FontWeight.Normal), Font(R.font.naskh_bold, FontWeight.Bold))
-val QuranFont = FontFamily(Font(R.font.amiri_quran, FontWeight.Normal))
+/** خط مصحف المدينة الرسمي من مجمع الملك فهد (Uthmanic Hafs v18): يرسم النص وأرقام الآيات كما في المصحف المطبوع. */
+val QuranFont = FontFamily(Font(R.font.hafs, FontWeight.Normal))
 
 private val LightColors = lightColorScheme(
     primary = Green900, onPrimary = Ivory, primaryContainer = Color(0xFFDCEBE2), onPrimaryContainer = Green900,

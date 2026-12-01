@@ -253,13 +253,13 @@ fun FavButton(kind: String, id: String, title: String) {
 
 object Share {
     fun text(ctx: Context, body: String) {
-        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$body\n\n— من تطبيق منهل المسلم")
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${com.zad.muslim.util.Arabic.quranForExport(body)}\n\n— من تطبيق منهل المسلم")
         ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun copy(ctx: Context, body: String) {
         val cm = ctx.getSystemService(ClipboardManager::class.java)
-        cm.setPrimaryClip(ClipData.newPlainText("منهل المسلم", body))
+        cm.setPrimaryClip(ClipData.newPlainText("منهل المسلم", com.zad.muslim.util.Arabic.quranForExport(body)))
         Toast.makeText(ctx, "تم النسخ مع المصدر", Toast.LENGTH_SHORT).show()
     }
 }
