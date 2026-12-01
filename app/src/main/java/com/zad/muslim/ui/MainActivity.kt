@@ -133,7 +133,7 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
         },
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
-        NavHost(controller, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
+        NavHost(controller, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(PaddingValues(bottom = pad.calculateBottomPadding()))) {
             composable("home") { HomeScreen(nav) }
             composable("quran") { QuranIndexScreen(nav) }
             composable("reader/{surah}?ayah={ayah}", arguments = listOf(

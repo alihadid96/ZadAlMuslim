@@ -62,6 +62,8 @@ fun ZadScaffold(
         },
         floatingActionButton = floating,
         containerColor = MaterialTheme.colorScheme.background,
+        // عند ظهور لوحة المفاتيح تتقلص المساحة فيبقى المحتوى قابلاً للتمرير ولا يختفي حقل الكتابة خلفها
+        modifier = Modifier.imePadding(),
         content = content,
     )
 }

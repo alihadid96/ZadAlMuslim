@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 
 package com.zad.muslim.ui.screens
 
@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -257,7 +258,10 @@ fun LocationScreen(nav: Nav) {
     }
 
     ZadScaffold(com.zad.muslim.util.tr("تحديد الموقع", "Location"), nav) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        // عند الكتابة في البحث: يُثبَّت حقل البحث أعلى الشاشة وتظهر النتائج تحته
+        LaunchedEffect(query.isNotEmpty()) { if (query.isNotEmpty()) listState.scrollToItem(1) }
+        LazyColumn(Modifier.padding(pad), state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             item {
                 NoticeCard("يُستخدم الموقع على جهازك فقط لحساب المواقيت والقبلة، ولا يُرسل إلى أي جهة.")
                 Spacer(Modifier.height(10.dp))
@@ -282,9 +286,14 @@ fun LocationScreen(nav: Nav) {
                 val la = manualLat.toDoubleOrNull(); val lo = manualLng.toDoubleOrNull()
                 TextButton(enabled = la != null && lo != null && abs(la) <= 90 && abs(lo) <= 180, onClick = { apply("إحداثيات يدوية", la!!, lo!!, "", "manual", null) }) { Text("حفظ الإحداثيات (بتوقيت الجهاز)") }
                 OrnamentDivider()
-                Text("اختيار المدينة", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("ابحث باسم المدينة أو الدولة") }, singleLine = true, leadingIcon = { Icon(Icons.Filled.Search, null) })
-                Spacer(Modifier.height(6.dp))
+            }
+            stickyHeader {
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 6.dp)) {
+                    Text("اختيار المدينة", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("ابحث باسم المدينة أو الدولة أو المقاطعة") }, singleLine = true,
+                        leadingIcon = { Icon(Icons.Filled.Search, null) },
+                        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "مسح") } })
+                }
             }
             val nq = Arabic.normalize(query)
             items(Cities.all.filter { nq.isEmpty() || Arabic.normalize(it.name + " " + it.country + " " + it.region).contains(nq) || it.region.contains(query.trim(), ignoreCase = true) }) { c ->
