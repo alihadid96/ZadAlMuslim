@@ -70,9 +70,6 @@ class Repo(private val ctx: Context) {
     fun pageOf(surah: Int, ayah: Int): Int =
         db.rawQuery("SELECT page FROM ayah WHERE surah=? AND ayah=?", arrayOf("$surah", "$ayah")).use { c -> if (c.moveToFirst()) c.getInt(0) else 1 }
 
-    /** أول آية في الصفحة (للعناوين وآخر موضع قراءة). */
-    fun firstAyahOfPage(page: Int): Ayah? = list("SELECT $ayahCols FROM ayah WHERE page=? ORDER BY id LIMIT 1", arrayOf("$page"), ::mapAyah).firstOrNull()
-
     fun ayahRange(surah: Int, from: Int, to: Int) = list("SELECT $ayahCols FROM ayah WHERE surah=? AND ayah BETWEEN ? AND ? ORDER BY ayah", arrayOf("$surah", "$from", "$to"), ::mapAyah)
     /** أول آية في كل جزء. */
     fun juzStarts(): List<Ayah> = list("SELECT $ayahCols FROM ayah WHERE id IN (SELECT min(id) FROM ayah GROUP BY juz) ORDER BY id", null, ::mapAyah)
