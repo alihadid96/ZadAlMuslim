@@ -171,6 +171,11 @@ def kfgqpc_load(cache):
     return json.loads(raw.decode("utf-8"))
 
 
+def ayah_mark(n):
+    """علامة نهاية الآية برقمها كما يرسمها خط المجمع (حرف واحد لكل رقم، U+FC00 + رقم الآية − ١، كما في ملف HTML الرسمي)."""
+    return "\xa0" + chr(0xFC00 + n - 1)
+
+
 def kfgqpc_text(t):
     return re.sub(r"\xa0[\u0660-\u0669]+$", "", t)
 
@@ -206,7 +211,7 @@ class Quran:
 
     def text(self, s, a1, a2):
         # رقم الآية بصيغة المجمع: مسافة غير منكسرة ثم الرقم، ويرسمه خط المصحف داخل زخرفة الآية
-        return " ".join(f"{self.uth[(s, a)]}\xa0{ar(a)}" for a in range(a1, a2 + 1))
+        return " ".join(self.uth[(s, a)] + ayah_mark(a) for a in range(a1, a2 + 1))
 
 
 class Collection:
@@ -826,7 +831,7 @@ CREATE INDEX mushaf_seg_p ON mushaf_seg(page);
             else:
                 lst.append([k, [tok], 0])
         last = segs[pos[-1]][-1]
-        last[1][-1] = last[1][-1] + "\xa0" + ar(k[1])
+        last[1][-1] = last[1][-1] + ayah_mark(k[1])
         last[2] = 1
     out = []
     for (p, l), lst in segs.items():

@@ -189,7 +189,7 @@ private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTa
                 val byHeight = with(density) { (lineHpx * 0.50f).toSp().value }
                 val f = minOf(byWidth, byHeight, 34f)
                 val scale = f / base
-                Fit(f, gap0 * scale, natural.mapValues { (_, w) -> page > 2 && w * scale >= widthPx * 0.80f })
+                Fit(f, gap0 * scale, natural.mapValues { (_, w) -> page > 2 && w * scale >= widthPx * 0.62f })
             }
             Column(Modifier.fillMaxSize(), verticalArrangement = if (page <= 2) Arrangement.Center else Arrangement.Top) {
                 lines.forEach { l ->
