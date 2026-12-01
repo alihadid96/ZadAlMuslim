@@ -229,7 +229,7 @@ fun SettingsScreen(nav: Nav) {
                 Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("تواصل معنا", "Contact us"))
             }
             Spacer(Modifier.height(6.dp))
-            Text("زاد المسلم – الإصدار 1.2.1\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("زاد المسلم – الإصدار 1.2.2\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

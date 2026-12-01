@@ -76,6 +76,7 @@ class AdhanService : Service() {
             .addAction(0, if (en) "Stop" else "إيقاف الأذان", stop)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setLocalOnly(true) // إشعار التحكم بالأذان يبقى على الهاتف؛ الساعة يصلها إشعار الصلاة العادي
             .build()
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         ServiceCompat.startForeground(this, 77, n, type)

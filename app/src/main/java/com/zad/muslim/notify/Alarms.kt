@@ -28,17 +28,29 @@ import java.time.ZonedDateTime
  * وعند تغيير الوقت/المنطقة الزمنية، وعند تغيير الإعدادات.
  */
 object Alarms {
-    const val CH_PRAYER = "prayer"
+    // معرّفات قنوات جديدة لأن إعداد الاهتزاز لا يتغير في القنوات المنشأة سابقاً
+    const val CH_PRAYER = "prayer_v2"
+    /** إشعار صامت يهتز ويُنقل إلى الساعات الذكية عند تشغيل الأذان بالصوت */
+    const val CH_PRAYER_SILENT = "prayer_watch"
+    private val VIBRATION = longArrayOf(0, 600, 250, 600, 250, 900)
     const val CH_AZKAR = "azkar"
-    const val CH_REMIND = "remind"
+    const val CH_REMIND = "remind_v2"
     private const val EXTRA_KIND = "kind"
     private const val EXTRA_KEY = "key"
 
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_PRAYER, "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH).apply { description = "تنبيه عند دخول وقت الصلاة أو قبله" })
+        listOf("prayer", "remind").forEach { runCatching { nm.deleteNotificationChannel(it) } }
+        nm.createNotificationChannel(NotificationChannel(CH_PRAYER, "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "تنبيه عند دخول وقت الصلاة أو قبله"; enableVibration(true); vibrationPattern = VIBRATION
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_PRAYER_SILENT, "تنبيه الصلاة مع الأذان (للساعة الذكية)", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "إشعار بلا صوت يرافق الأذان ليصل إلى الساعة الذكية"; setSound(null, null); enableVibration(true); vibrationPattern = VIBRATION
+        })
         nm.createNotificationChannel(NotificationChannel(CH_AZKAR, "تذكير الأذكار", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "أذكار الصباح والمساء" })
-        nm.createNotificationChannel(NotificationChannel(CH_REMIND, "التذكيرات", NotificationManager.IMPORTANCE_HIGH).apply { description = "التذكير قبل خروج وقت الصلاة، وتذكير زكاة الفطر" })
+        nm.createNotificationChannel(NotificationChannel(CH_REMIND, "التذكيرات", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "التذكير قبل خروج وقت الصلاة، وتذكير زكاة الفطر"; enableVibration(true); vibrationPattern = VIBRATION
+        })
         AdhanService.ensureChannel(ctx)
     }
 
@@ -141,7 +153,8 @@ object Alarms {
                 val pr = Prayer.values().firstOrNull { it.key == key } ?: return
                 val title = if (pr == Prayer.SUNRISE) t("وقت الشروق", "Sunrise") else t("حان الآن وقت صلاة ${pr.ar}", "It is time for ${pr.en} prayer")
                 val playing = p.adhanMode == "sound" && pr != Prayer.SUNRISE && AdhanService.start(ctx, title, p.locName)
-                if (!playing) notify(ctx, 10 + pr.ordinal, CH_PRAYER, title, p.locName, "prayer")
+                // مع الأذان: إشعار عادي صامت يهتز، فتنقله ساعات Samsung وHuawei (إشعار تشغيل الأذان لا تنقله أغلب الساعات)
+                notify(ctx, 10 + pr.ordinal, if (playing) CH_PRAYER_SILENT else CH_PRAYER, title, p.locName, "prayer", stopAdhan = playing)
             }
             "pre" -> {
                 val pr = Prayer.values().firstOrNull { it.key == key } ?: return
@@ -166,7 +179,7 @@ object Alarms {
         scheduleAll(ctx)
     }
 
-    private fun notify(ctx: Context, id: Int, channel: String, title: String, text: String, deeplink: String) {
+    private fun notify(ctx: Context, id: Int, channel: String, title: String, text: String, deeplink: String, stopAdhan: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java).putExtra("open", deeplink).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -176,7 +189,15 @@ object Alarms {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setColor(0xFF0E3B2E.toInt())
             .setAutoCancel(true).setContentIntent(open)
-            .setCategory(if (channel == CH_PRAYER) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .apply {
+                if (stopAdhan) {
+                    // زر يظهر على الهاتف والساعة لإيقاف الأذان
+                    val stop = PendingIntent.getService(ctx, 72, Intent(ctx, AdhanService::class.java).setAction(AdhanService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+                    addAction(0, if (Prefs(ctx).lang == "en") "Stop adhan" else "إيقاف الأذان", stop)
+                    setDeleteIntent(stop)
+                }
+            }
+            .setCategory(if (channel == CH_PRAYER || channel == CH_PRAYER_SILENT) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .build()
         NotificationManagerCompat.from(ctx).notify(id, n)
     }
