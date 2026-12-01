@@ -54,6 +54,15 @@ P
 if [ -n "$B" ]; then adb shell input tap $B; sleep 3; echo "tapped Damascus at $B"; else echo "city not found in UI dump"; fi
 for r in prayer prayer/month qibla home; do open_route "$r"; n=$(printf "%02d" $i); shot "${n}_${r//\//_}_with_location" 6; i=$((i+1)); done
 
+# لوحة المفاتيح: الكتابة في بحث المدن يجب أن تُبقي الحقل ظاهراً والنتائج قابلة للتمرير
+open_route location; sleep 5
+tap_text "ابحث باسم المدينة أو الدولة أو المقاطعة"; sleep 2
+adb shell input text "Nordrhein"; sleep 3
+shot "${i}_location_search_keyboard" 2; i=$((i+1))
+adb shell input swipe 540 1300 540 800 300; sleep 2
+shot "${i}_location_search_keyboard_scrolled" 2; i=$((i+1))
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+
 # الإعدادات: الأذان بالصوت + تذكير خروج الوقت + نظام 12 ساعة، ثم الواجهة الإنكليزية
 open_route settings; sleep 5
 tap_text "الأذان بالصوت"; shot "${i}_settings_adhan_sound" 3; i=$((i+1))
