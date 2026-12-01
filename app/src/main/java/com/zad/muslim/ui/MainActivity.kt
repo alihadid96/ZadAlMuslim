@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -71,10 +72,16 @@ class MainActivity : ComponentActivity() {
         pendingOpen = intent?.getStringExtra("open")
         val prefs = Prefs(this)
         val state = AppState(prefs)
+        // شاشة البداية المتحركة عند الفتح العادي فقط (لا تؤخر الفتح من إشعار أو بعد تدوير الشاشة)
+        val showIntro = savedInstanceState == null && pendingOpen == null
         setContent {
+            var intro by rememberSaveable { mutableStateOf(showIntro) }
             ZadTheme(state.theme, state.textScale, state.quranSize) {
                 CompositionLocalProvider(LocalLayoutDirection provides (if (L.en) LayoutDirection.Ltr else LayoutDirection.Rtl), LocalApp provides state, LocalRepo provides remember { Repo(applicationContext) }) {
-                    ZadRoot(pendingOpen) { pendingOpen = null }
+                    Box(Modifier.fillMaxSize()) {
+                        ZadRoot(pendingOpen) { pendingOpen = null }
+                        if (intro) IntroSplash { intro = false }
+                    }
                 }
             }
         }

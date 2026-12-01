@@ -11,6 +11,10 @@ shot() { sleep "${2:-5}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 open_route() { adb shell am start -S -W -n $PKG/.ui.MainActivity --es open "route:$1" > /dev/null; }
 
 adb shell am start -W -n $PKG/.ui.MainActivity > /dev/null; shot 00_first_launch 12
+# شاشة البداية المتحركة (الفتح العادي)
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity > /dev/null; shot 00b_intro_splash 0.9; shot 00c_intro_end 1.2; sleep 2
+# أيقونة التطبيق واسمه في قائمة التطبيقات
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1800 540 400 300; shot 00d_app_drawer 3
 i=1
 for r in home quran "reader/1" "reader/2?ayah=255" "reader/114" azkar azkar/1 azkar/9 azkar/25 hadith hadith/1 hadith/60 "hadith/list/nawawi" \
          topics/fiqh topics/aqeedah topics/newmuslim topic/27 topic/35 topic/42 topic/46 topic/53 asma asma/1 calendar search favorites tasbeeh tasks stats settings sources more contact location; do

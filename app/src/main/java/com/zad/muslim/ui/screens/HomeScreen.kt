@@ -53,7 +53,7 @@ fun HomeScreen(nav: Nav) {
     val pagesToday = remember(app.tick) { user.pagesRead() }
     val groupsDone = remember(app.tick) { user.groupsDone() }
 
-    ZadScaffold(tr("زاد المسلم", "Zad Al-Muslim"), nav, showBack = false, actions = {
+    ZadScaffold(tr("منهل المسلم", "Manhal Al Muslim"), nav, showBack = false, brand = true, actions = {
         IconButton(onClick = { nav.go("search") }) { Icon(Icons.Filled.Search, tr("بحث", "Search")) }
         IconButton(onClick = { nav.go("settings") }) { Icon(Icons.Filled.Settings, tr("الإعدادات", "Settings")) }
     }) { pad ->
@@ -230,7 +230,7 @@ object Contact {
 
     fun email(ctx: android.content.Context) {
         val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:$EMAIL"))
-            .putExtra(android.content.Intent.EXTRA_SUBJECT, "زاد المسلم – Zad Al-Muslim")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, "منهل المسلم – Manhal Al Muslim")
         runCatching { ctx.startActivity(android.content.Intent.createChooser(i, tr("تواصل معنا", "Contact us")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { android.widget.Toast.makeText(ctx, EMAIL, android.widget.Toast.LENGTH_LONG).show() }
     }

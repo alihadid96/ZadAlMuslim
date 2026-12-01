@@ -7,7 +7,10 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -236,7 +239,7 @@ fun SettingsScreen(nav: Nav) {
             SectionTitle(tr("النسخ الاحتياطي", "Backup"))
             Text("يشمل المفضلة والعلامات والملاحظات وتقدم الأذكار والقراءة والمهام والإعدادات. يُحفظ في ملف على جهازك فقط.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { exporter.launch("zad-backup-${java.time.LocalDate.now()}.json") }) { Text("تصدير") }
+                Button(onClick = { exporter.launch("manhal-backup-${java.time.LocalDate.now()}.json") }) { Text("تصدير") }
                 OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("استعادة") }
             }
 
@@ -246,7 +249,19 @@ fun SettingsScreen(nav: Nav) {
                 Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("تواصل معنا", "Contact us"))
             }
             Spacer(Modifier.height(6.dp))
-            Text("زاد المسلم – الإصدار 1.2.4\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(com.zad.muslim.ui.theme.Green900), contentAlignment = Alignment.Center) {
+                    Icon(androidx.compose.ui.res.painterResource(com.zad.muslim.R.drawable.ic_logo), null, Modifier.size(38.dp), tint = com.zad.muslim.ui.theme.Gold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.3.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",
+                "A pure spring of beneficial knowledge, constant remembrance and informed worship.\nNo ads, no data collection. Works offline."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
     }
 

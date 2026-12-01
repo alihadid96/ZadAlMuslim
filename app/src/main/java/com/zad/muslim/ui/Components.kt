@@ -47,6 +47,7 @@ fun ZadScaffold(
     title: String,
     nav: Nav,
     showBack: Boolean = true,
+    brand: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floating: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -54,7 +55,13 @@ fun ZadScaffold(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    if (brand) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(androidx.compose.ui.res.painterResource(com.zad.muslim.R.drawable.ic_logo), null, Modifier.size(28.dp), tint = Gold)
+                        Spacer(Modifier.width(8.dp))
+                        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 navigationIcon = { if (showBack) IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") } },
                 actions = actions,
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -246,13 +253,13 @@ fun FavButton(kind: String, id: String, title: String) {
 
 object Share {
     fun text(ctx: Context, body: String) {
-        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$body\n\n— من تطبيق زاد المسلم")
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$body\n\n— من تطبيق منهل المسلم")
         ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun copy(ctx: Context, body: String) {
         val cm = ctx.getSystemService(ClipboardManager::class.java)
-        cm.setPrimaryClip(ClipData.newPlainText("زاد المسلم", body))
+        cm.setPrimaryClip(ClipData.newPlainText("منهل المسلم", body))
         Toast.makeText(ctx, "تم النسخ مع المصدر", Toast.LENGTH_SHORT).show()
     }
 }

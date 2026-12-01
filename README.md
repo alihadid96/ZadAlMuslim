@@ -1,10 +1,12 @@
-# زاد المسلم | Muslim Companion
+# منهل المسلم | Manhal Al Muslim
+
+> الاسم السابق: «زاد المسلم». معرّف التطبيق `com.zad.muslim` لم يتغير، فالتحديث يُثبَّت فوق النسخ السابقة.
 
 > علمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.
 
 تطبيق Android أصلي (Kotlin + Jetpack Compose + SQLite) باللغة العربية، يعمل **دون إنترنت بالكامل** بعد التثبيت. بلا إعلانات، وبلا جمع بيانات.
 
-- **التحميل:** من صفحة [Releases](../../releases/latest) ← `ZadAlMuslim-v1.0.0-release.apk`
+- **التحميل:** من صفحة [Releases](../../releases/latest) ← `ManhalAlMuslim-v1.3.0-release.apk`
 - **حالة المحتوى بدقة:** [`docs/CONTENT_STATUS.md`](docs/CONTENT_STATUS.md)
 
 ## المكتبة الحديثية (الكتب الستة كاملة)
