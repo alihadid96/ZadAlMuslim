@@ -65,7 +65,7 @@ adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
 
 # الإعدادات: الأذان بالصوت + تذكير خروج الوقت + نظام 12 ساعة، ثم الواجهة الإنكليزية
 open_route settings; sleep 5
-tap_text "الأذان بالصوت"; shot "${i}_settings_adhan_sound" 3; i=$((i+1))
+tap_text "الأذان بالصوت"; shot "${i}_settings_adhan_ask_silent" 3; i=$((i+1)); tap_text "نعم، يعمل دائماً"; shot "${i}_settings_adhan_sound" 3; i=$((i+1))
 tap_text "نظام 12 ساعة"; shot "${i}_settings_12h" 3; i=$((i+1))
 open_route settings; sleep 5
 tap_text "English"; sleep 2

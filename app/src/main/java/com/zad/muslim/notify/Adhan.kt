@@ -122,7 +122,8 @@ class AdhanService : Service() {
         /** يحاول تشغيل الأذان؛ يعيد false إن منع النظام بدء الخدمة (فيُكتفى بالإشعار). */
         fun start(ctx: Context, title: String, text: String): Boolean {
             val am = ctx.getSystemService(AudioManager::class.java)
-            if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false // احترام الوضع الصامت/الاهتزاز
+            // احترام الوضع الصامت/الاهتزاز إلا إذا اختار المستخدم تشغيل الأذان فيه
+            if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL && !com.zad.muslim.data.Prefs(ctx).adhanInSilent) return false
             return runCatching {
                 val i = Intent(ctx, AdhanService::class.java).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text)
                 androidx.core.content.ContextCompat.startForegroundService(ctx, i)

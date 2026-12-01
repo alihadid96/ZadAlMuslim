@@ -82,6 +82,8 @@ fun SettingsScreen(nav: Nav) {
     var adhanMode by remember { mutableStateOf(p.adhanMode) }
     var voice by remember { mutableIntStateOf(p.adhanVoice) }
     var playing by remember { mutableStateOf<Int?>(null) }
+    var inSilent by remember { mutableStateOf(p.adhanInSilent) }
+    var askSilent by remember { mutableStateOf(false) }
     var endRem by remember { mutableStateOf(p.endReminder) }
     var showEn by remember { mutableStateOf(p.showTranslation) }
     DisposableEffect(Unit) { onDispose { com.zad.muslim.notify.Adhan.stopPreview() } }
@@ -124,6 +126,7 @@ fun SettingsScreen(nav: Nav) {
             SectionTitle(tr("الأذان وتنبيهات الصلاة", "Adhan & prayer alerts"))
             listOf("off" to tr("متوقف", "Off"), "notify" to tr("إشعار فقط عند دخول الوقت", "Notification only"), "sound" to tr("الأذان بالصوت", "Play the adhan")).forEach { (k, t) ->
                 val pick = {
+                    if (k == "sound" && adhanMode != "sound") askSilent = true
                     adhanMode = k; p.adhanMode = k
                     if (k != "off") askNotif() else reschedule()
                 }
@@ -144,9 +147,23 @@ fun SettingsScreen(nav: Nav) {
                         }) { Icon(if (playing == i) Icons.Filled.Stop else Icons.Filled.PlayArrow, tr("معاينة", "Preview")) }
                     }
                 }
-                Text(tr("يُشغَّل الأذان كاملاً عند دخول الوقت ويمكن إيقافه من الإشعار. لا يُشغَّل إذا كان الهاتف على الوضع الصامت أو الاهتزاز (يظهر إشعار فقط).",
-                    "The full adhan plays at prayer time and can be stopped from the notification. In silent/vibrate mode only a notification is shown."),
+                SwitchRow(tr("تشغيل الأذان في الوضع الصامت والاهتزاز", "Play the adhan in silent/vibrate mode"),
+                    tr("عند الإيقاف: إذا كان الهاتف صامتاً أو على الاهتزاز يظهر إشعار فقط", "When off: only a notification is shown if the phone is silent or on vibrate"), inSilent) {
+                    inSilent = it; p.adhanInSilent = it
+                }
+                Text(tr("يُشغَّل الأذان كاملاً عند دخول الوقت على صوت المنبّه، ويمكن إيقافه من الإشعار في الهاتف أو الساعة.",
+                    "The full adhan plays on the alarm volume and can be stopped from the notification on the phone or watch."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (askSilent) {
+                AlertDialog(
+                    onDismissRequest = { askSilent = false },
+                    title = { Text(tr("الأذان في الوضع الصامت", "Adhan in silent mode")) },
+                    text = { Text(tr("هل تريد أن يعمل الأذان بالصوت حتى لو كان الهاتف على الوضع الصامت أو الاهتزاز؟",
+                        "Should the adhan play even when the phone is on silent or vibrate?")) },
+                    confirmButton = { TextButton(onClick = { inSilent = true; p.adhanInSilent = true; askSilent = false }) { Text(tr("نعم، يعمل دائماً", "Yes, always")) } },
+                    dismissButton = { TextButton(onClick = { inSilent = false; p.adhanInSilent = false; askSilent = false }) { Text(tr("لا، احترم الوضع الصامت", "No, respect silent mode")) } },
+                )
             }
             if (adhanMode != "off") TextButton(onClick = { nav.go("prayer") }) { Text(tr("اختيار الصلوات التي يُنبَّه لها ←", "Choose which prayers to alert ←")) }
             SwitchRow(tr("تذكير قبل خروج وقت الصلاة بـ٣٠ دقيقة", "Reminder 30 minutes before a prayer time ends"),
@@ -229,7 +246,7 @@ fun SettingsScreen(nav: Nav) {
                 Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("تواصل معنا", "Contact us"))
             }
             Spacer(Modifier.height(6.dp))
-            Text("زاد المسلم – الإصدار 1.2.3\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("زاد المسلم – الإصدار 1.2.4\nعلمٌ نافع، وذكرٌ دائم، وعبادةٌ على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

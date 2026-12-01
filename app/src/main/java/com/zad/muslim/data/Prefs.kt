@@ -53,6 +53,8 @@ class Prefs(ctx: Context) {
     /** off | notify | sound */
     var adhanMode: String get() = str("adhan_mode", "off"); set(v) = put("adhan_mode", v)
     var adhanVoice: Int get() = int("adhan_voice", 0); set(v) = put("adhan_voice", v)
+    /** تشغيل الأذان حتى لو كان الهاتف على الصامت أو الاهتزاز (يُسأل المستخدم عند اختيار الأذان بالصوت) */
+    var adhanInSilent: Boolean get() = bool("adhan_in_silent", false); set(v) = put("adhan_in_silent", v)
     var endReminder: Boolean get() = bool("end_reminder", false); set(v) = put("end_reminder", v)
 
     // التنبيهات
