@@ -13,14 +13,14 @@ val ksProps = Properties().apply {
 
 android {
     namespace = "com.zad.muslim"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.zad.muslim"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 10
-        versionName = "1.4.0"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "1.4.1"
         resourceConfigurations += listOf("ar", "en")
     }
 
