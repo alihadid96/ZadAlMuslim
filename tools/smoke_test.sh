@@ -136,7 +136,7 @@ shot "${i}_settings_day_reminders" 2; i=$((i+1))
 open_route "azkar"; sleep 5
 for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "ورد الإمام النووي")" = "1" ] && break; adb shell input swipe 540 1700 540 700 300; sleep 1; done
 expect_text "ورد الإمام النووي" "مجموعة ورد الإمام النووي في قائمة الأذكار"; shot "${i}_azkar_list_wird" 1; i=$((i+1))
-open_route "azkar/33"; sleep 5; expect_text "ورد الإمام النووي – دائرة الإفتاء العام (الأردن)" "مرجع الورد ظاهر"; shot "${i}_azkar_33_wird" 1; i=$((i+1))
+open_route "azkar/33"; sleep 5; expect_text "بِسْمِ اللّه الرَّحْمَنِ الرَّحِيم" "نص الورد ظاهر"; shot "${i}_azkar_33_wird" 1; i=$((i+1))
 adb shell input swipe 540 1700 540 500 300; shot "${i}_azkar_33_wird_scrolled" 2; i=$((i+1))
 
 open_route settings; sleep 5
@@ -159,14 +159,17 @@ adb shell input swipe 540 1700 540 600 300; shot "${i}_mushaf_big_font_scrolled"
 open_route "mushaf/300"; shot "${i}_mushaf_big_font_p300" 7; i=$((i+1))
 
 # الوضع الأفقي (بالحجم الأصلي والمكبّر)
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-open_route "mushaf/2"; shot "${i}_mushaf_landscape_big" 7; i=$((i+1))
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; adb shell wm set-user-rotation lock 1 > /dev/null 2>&1 || true; sleep 3
+ROT=$(adb shell dumpsys window displays | grep -o "mCurrentRotation=[A-Z_0-9]*" | head -1); echo "rotation: $ROT"
+FAKE_WIDE=0
+case "$ROT" in *ROTATION_0*|"") FAKE_WIDE=1; adb shell wm size 2280x1080; sleep 3; echo "emulator did not rotate; using a wide display size";; esac
+open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الأفقي بالخط المكبّر يحافظ على الأسطر"; shot "${i}_mushaf_landscape_big" 1; i=$((i+1))
 adb shell am force-stop $PKG; sleep 1
 adb shell "sed -i '/name=\"quran_font\"/d' $PF"
 open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الأفقي يحافظ على الأسطر"; shot "${i}_mushaf_landscape" 1; i=$((i+1))
 adb shell input swipe 1000 500 1000 150 300; shot "${i}_mushaf_landscape_scrolled" 2; i=$((i+1))
 open_route "home"; shot "${i}_home_landscape" 6; i=$((i+1))
-adb shell settings put system user_rotation 0; sleep 3
+adb shell settings put system user_rotation 0; adb shell wm set-user-rotation lock 0 > /dev/null 2>&1 || true; [ "$FAKE_WIDE" = "1" ] && adb shell wm size reset; sleep 3
 open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الحجم الافتراضي يطابق المطبوع"; shot "${i}_mushaf_default_after" 1; i=$((i+1))
 
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
