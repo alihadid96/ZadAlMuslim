@@ -19,8 +19,8 @@ android {
         applicationId = "com.zad.muslim"
         minSdk = 28
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.5.0"
+        versionCode = 13
+        versionName = "1.6.0"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -48,6 +48,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // ملفات ‎.xz‎ مضغوطة أصلاً؛ تخزينها بلا deflate يمنع ضغطاً مزدوجاً بلا فائدة
+    androidResources { noCompress += "xz" }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
@@ -66,5 +68,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.tukaani:xz:1.10")
     testImplementation("junit:junit:4.13.2")
 }

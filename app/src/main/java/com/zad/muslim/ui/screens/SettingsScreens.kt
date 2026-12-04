@@ -201,6 +201,9 @@ fun SettingsScreen(nav: Nav) {
             Slider(scale, { scale = it }, valueRange = 0.85f..1.5f, onValueChangeFinished = { p.textScale = scale; app.refresh() })
             Text("حجم خط المصحف: ${Arabic.digits(qsize)}", style = MaterialTheme.typography.bodyMedium)
             Slider(qsize.toFloat(), { qsize = it.roundToInt() }, valueRange = 18f..44f, onValueChangeFinished = { p.quranFont = qsize; app.refresh() })
+            Text(tr("في صفحات المصحف: الحجم الافتراضي (٢٦) يطابق المصحف المطبوع، وما فوقه يكبّر الخط داخل الصفحة نفسها وتُمرَّر للأسفل. وفي الوضع الأفقي تبقى الأسطر مطابقة بخط أكبر.",
+                "Mushaf pages: the default size (26) matches the printed page; larger sizes enlarge the text within the same page, scrolling down. In landscape the printed lines stay, larger."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", style = TextStyle(fontFamily = QuranFont, fontSize = qsize.sp))
 
             SectionTitle(tr("تذكير الأذكار", "Adhkar reminders"))
@@ -220,7 +223,7 @@ fun SettingsScreen(nav: Nav) {
             Slider(goal.toFloat(), { goal = it.roundToInt() }, valueRange = 1f..40f, onValueChangeFinished = { p.dailyPagesGoal = goal; app.refresh() })
 
             SectionTitle(tr("المحتوى", "Content"))
-            Text("تفسير ابن كثير: ${if (ikReady) "مفعّل (≈٩٠ م.ب)" else "غير مفعّل"}", style = MaterialTheme.typography.bodyMedium)
+            Text("تفسير ابن كثير: ${if (ikReady) "مفعّل (≈٢٦ م.ب)" else "غير مفعّل"}", style = MaterialTheme.typography.bodyMedium)
             val ip = ikProgress
             if (ip != null) LinearProgressIndicator(progress = { ip }, Modifier.fillMaxWidth())
             else Row {
@@ -272,7 +275,7 @@ fun SettingsScreen(nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
-                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.5.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.6.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",

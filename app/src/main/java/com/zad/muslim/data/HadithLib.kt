@@ -5,7 +5,6 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.zad.muslim.util.Arabic
 import java.io.File
-import java.util.zip.GZIPInputStream
 
 /**
  * المكتبة الحديثية (الكتب الستة كاملة) — قاعدة مستقلة للقراءة فقط مع فهرس بحث FTS4.
@@ -51,7 +50,7 @@ object HadithLibDb {
     private fun extract(ctx: Context, asset: String, out: File, expected: Long, onProgress: (Float) -> Unit) {
         val tmp = File(out.path + ".part")
         out.parentFile?.mkdirs()
-        val stream = runCatching { ctx.assets.open(asset) }.getOrNull() ?: GZIPInputStream(ctx.assets.open("$asset.gz"), 64 * 1024)
+        val stream = AssetPack.open(ctx, asset)
         stream.use { input ->
             tmp.outputStream().use { o ->
                 val buf = ByteArray(256 * 1024)

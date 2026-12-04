@@ -273,7 +273,7 @@ fun AyahSheet(a: Ayah, onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             if (src == "ibnkathir" && !ikReady) {
-                NoticeCard("تفسير ابن كثير مضمّن في التطبيق بصيغة مضغوطة لتوفير المساحة. يحتاج تفعيله مرة واحدة إلى نحو ٩٠ ميغابايت من مساحة الجهاز، ولا يتطلب إنترنت.")
+                NoticeCard("تفسير ابن كثير مضمّن في التطبيق بصيغة مضغوطة لتوفير المساحة. يحتاج تفعيله مرة واحدة إلى نحو ٢٦ ميغابايت من مساحة الجهاز، ولا يتطلب إنترنت.")
                 Spacer(Modifier.height(8.dp))
                 val p = ikProgress
                 if (p != null) LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())

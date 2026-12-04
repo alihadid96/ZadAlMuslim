@@ -24,9 +24,9 @@ jobs:
           set -o pipefail
           gunzip -c app/src/main/assets/zad.db.gz > /tmp/zad.db
           python3 tools/verify_content.py /tmp/zad.db 2>&1 | tee content-check.log
-          gunzip -c app/src/main/assets/hadith_library.db.gz > /tmp/hadith_library.db
+          xz -dc app/src/main/assets/hadith_library.db.xz > /tmp/hadith_library.db
           python3 tools/verify_hadith_library.py /tmp/hadith_library.db 2>&1 | tee -a content-check.log
-          gunzip -c app/src/main/assets/books.db.gz > /tmp/books.db
+          xz -dc app/src/main/assets/books.db.xz > /tmp/books.db
           python3 tools/verify_books.py /tmp/books.db 2>&1 | tee -a content-check.log
 
       - uses: gradle/actions/setup-gradle@v4
@@ -91,8 +91,8 @@ jobs:
         if: success()
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ManhalAlMuslim-v1.5.0-release.apk
-          cp app/build/outputs/bundle/release/app-release.aab dist/ManhalAlMuslim-v1.5.0-googleplay.aab
+          cp app/build/outputs/apk/release/app-release.apk dist/ManhalAlMuslim-v1.6.0-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab dist/ManhalAlMuslim-v1.6.0-googleplay.aab
           CV=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/zad.db').execute(\"select value from meta where key='content_version'\").fetchone()[0])")
           cp app/src/main/assets/zad.db.gz dist/zad-content-v$CV.db.gz
           SHA=$(sha256sum dist/zad-content-v$CV.db.gz | cut -d' ' -f1)
@@ -104,13 +104,13 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5.0-build${{ github.run_number }}
-          name: منهل المسلم 1.5.0 (build ${{ github.run_number }})
+          tag_name: v1.6.0-build${{ github.run_number }}
+          name: منهل المسلم 1.6.0 (build ${{ github.run_number }})
           make_latest: true
           body_path: RELEASE_NOTES.md
           files: |
-            dist/ManhalAlMuslim-v1.5.0-release.apk
-            dist/ManhalAlMuslim-v1.5.0-googleplay.aab
+            dist/ManhalAlMuslim-v1.6.0-release.apk
+            dist/ManhalAlMuslim-v1.6.0-googleplay.aab
             dist/zad-content-v*.db.gz
             dist/content.json
             dist/SHA256SUMS.txt

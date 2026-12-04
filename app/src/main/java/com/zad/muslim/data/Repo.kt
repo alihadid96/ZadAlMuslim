@@ -79,7 +79,13 @@ class Repo(private val ctx: Context) {
     fun tafsir(source: String, surah: Int, ayah: Int): String? {
         if (source == "ibnkathir") {
             val ik = ContentDb.ibnKathir(ctx) ?: return null
-            return ik.rawQuery("SELECT text FROM tafsir WHERE surah=? AND ayah=?", arrayOf("$surah", "$ayah")).use { if (it.moveToFirst()) it.getString(0) else null }
+            val args = arrayOf("$surah", "$ayah")
+            // الحزمة الجديدة تخزّن المقطع مرة واحدة (passage)؛ والحزمة القديمة المفكوكة سابقاً تخزّن النص مباشرة
+            return runCatching {
+                ik.rawQuery("SELECT p.text FROM tafsir t JOIN passage p ON p.id=t.pid WHERE t.surah=? AND t.ayah=?", args).use { if (it.moveToFirst()) it.getString(0) else null }
+            }.getOrElse {
+                ik.rawQuery("SELECT text FROM tafsir WHERE surah=? AND ayah=?", args).use { if (it.moveToFirst()) it.getString(0) else null }
+            }
         }
         return db.rawQuery("SELECT text FROM tafsir WHERE source_id=? AND surah=? AND ayah=?", arrayOf(source, "$surah", "$ayah")).use { if (it.moveToFirst()) it.getString(0) else null }
     }

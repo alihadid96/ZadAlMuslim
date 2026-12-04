@@ -131,6 +131,44 @@ open_route home; sleep 6; expect_text_absent "تذكير اليوم" "لا بط�
 open_route settings; sleep 5; adb shell input swipe 540 1700 540 700 300; sleep 1; adb shell input swipe 540 1700 540 900 300
 shot "${i}_settings_day_reminders" 2; i=$((i+1))
 
+
+# ---- 1.6.0: ورد الإمام النووي، تفسير ابن كثير من حزمة ‎.xz‎، المصحف بالخط المكبّر والوضع الأفقي
+open_route "azkar"; sleep 5
+for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "ورد الإمام النووي")" = "1" ] && break; adb shell input swipe 540 1700 540 700 300; sleep 1; done
+expect_text "ورد الإمام النووي" "مجموعة ورد الإمام النووي في قائمة الأذكار"; shot "${i}_azkar_list_wird" 1; i=$((i+1))
+open_route "azkar/33"; sleep 5; expect_text "ورد الإمام النووي – دائرة الإفتاء العام (الأردن)" "مرجع الورد ظاهر"; shot "${i}_azkar_33_wird" 1; i=$((i+1))
+adb shell input swipe 540 1700 540 500 300; shot "${i}_azkar_33_wird_scrolled" 2; i=$((i+1))
+
+open_route settings; sleep 5
+for k in 1 2 3 4 5 6 7 8 9 10; do [ "$(has_text "تفعيل (دون إنترنت)")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+tap_text "تفعيل (دون إنترنت)"; sleep 25
+expect_text "تفسير ابن كثير: مفعّل (≈٢٦ م.ب)" "فك حزمة ابن كثير بصيغة xz"; shot "${i}_settings_ik_installed" 1; i=$((i+1))
+IKF=/data/data/$PKG/no_backup/ibnkathir.db
+adb shell "ls -l $IKF" || true
+if adb shell "command -v sqlite3" > /dev/null 2>&1; then
+  R=$(adb shell "sqlite3 $IKF \"SELECT count(*) FROM tafsir t JOIN passage p ON p.id=t.pid\"" | tr -d '\r')
+  if [ "$R" = "6236" ]; then echo "OK: ابن كثير 6236 آية"; else echo "CHECK FAILED: ابن كثير ($R)"; CHECKS_FAILED=1; fi
+fi
+
+# الخط المكبّر: نضبط quran_font=40 في الإعدادات المحفوظة
+PF=/data/data/$PKG/shared_prefs/zad_prefs.xml
+adb shell am force-stop $PKG; sleep 1
+adb shell "sed -i '/name=\"quran_font\"/d; s#</map>#    <int name=\"quran_font\" value=\"40\" />\n</map>#' $PF"
+open_route "mushaf/2"; sleep 7; expect_text "الخط مكبّر • الأسطر لا تطابق المطبوع" "المصحف بالخط المكبّر"; shot "${i}_mushaf_big_font" 1; i=$((i+1))
+adb shell input swipe 540 1700 540 600 300; shot "${i}_mushaf_big_font_scrolled" 2; i=$((i+1))
+open_route "mushaf/300"; shot "${i}_mushaf_big_font_p300" 7; i=$((i+1))
+
+# الوضع الأفقي (بالحجم الأصلي والمكبّر)
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
+open_route "mushaf/2"; shot "${i}_mushaf_landscape_big" 7; i=$((i+1))
+adb shell am force-stop $PKG; sleep 1
+adb shell "sed -i '/name=\"quran_font\"/d' $PF"
+open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الأفقي يحافظ على الأسطر"; shot "${i}_mushaf_landscape" 1; i=$((i+1))
+adb shell input swipe 1000 500 1000 150 300; shot "${i}_mushaf_landscape_scrolled" 2; i=$((i+1))
+open_route "home"; shot "${i}_home_landscape" 6; i=$((i+1))
+adb shell settings put system user_rotation 0; sleep 3
+open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الحجم الافتراضي يطابق المطبوع"; shot "${i}_mushaf_default_after" 1; i=$((i+1))
+
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true
 sleep 3

@@ -11,7 +11,7 @@ usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/z
 import argparse, hashlib, json, os, re, sqlite3, sys, unicodedata, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 6
+CONTENT_VERSION = 7
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -61,6 +61,9 @@ SOURCES = [
     ("hisn", "حصن المسلم من أذكار الكتاب والسنة", "د. سعيد بن علي بن وهف القحطاني",
      "asellam/HisnElMuslim (MIT)", SRC["hisn"],
      "النص وعدد التكرار والتخريج (ومنه الفضل ودرجة الحديث) منقولة كما وردت في الكتاب."),
+    ("nawawi_wird", "ورد الإمام النووي", "دائرة الإفتاء العام – المملكة الأردنية الهاشمية",
+     "كتيّب «ورد الإمام النووي» (PDF) من موقع دائرة الإفتاء العام", "https://aliftaa.jo/Photos/f5a4c131-21fb-4d8c-bccc-653e1ec66670.pdf",
+     "النص منقول حرفياً من الكتيّب (tools/data/nawawi_wird.txt) دون أرقام الحواشي، وعدد التكرار كما فيه."),
     ("asma", "قائمة أسماء الله الحسنى ومواضعها في القرآن", "قائمة الأسماء المشهورة (رواية الترمذي)",
      "anno143/99-Names-of-Allah-Asma-ul-Husna-JSON-Dataset", SRC["asma"],
      "تنبيه: عدّ الأسماء التسعة والتسعين بأعيانها في رواية الترمذي مختلف في ثبوته عند المحدثين. "
@@ -1081,6 +1084,28 @@ def build(args):
         if sort == 0:
             log(f"[zikr] group '{title}' is empty")
 
+    # ---- ورد الإمام النووي (قسم مستقل في آخر قائمة الأذكار)
+    gi = len(ZIKR_GROUPS) + 1
+    db.execute("INSERT INTO zikr_group VALUES(?,?,?,?,?)", (gi, "ورد الإمام النووي", ZIKR_GROUPS[0][1], None, gi))
+    wird = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "nawawi_wird.txt"), encoding="utf-8").read()
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", "\n".join(l for l in wird.splitlines() if not l.startswith("#")).strip()) if b.strip()]
+    qsimple_all = {k: norm(v) for k, v in Q.simple.items()}
+    for sort, b in enumerate(blocks, 1):
+        count = 1
+        lines_b = b.splitlines()
+        if lines_b[0].startswith("@count"):
+            count = int(lines_b[0].split()[1]); b = "\n".join(lines_b[1:]).strip()
+        # الآيات داخل الورد: كل مقطع بين ﴿﴾ يجب أن يطابق نص المصحف (بعد التطبيع)
+        for frag in re.findall(r"﴿([^﴾]+)﴾", b):
+            for piece in frag.split("★"):
+                pn = norm(piece.strip())
+                if not any(pn in v for v in qsimple_all.values()):
+                    raise SystemExit(f"[nawawi_wird] Quran fragment not found in mushaf: {piece.strip()[:50]}")
+        zid += 1
+        db.execute("INSERT INTO zikr VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   (zid, gi, "ورد الإمام النووي", b, norm(b), count, "ورد الإمام النووي – دائرة الإفتاء العام (الأردن)", "nawawi_wird", "wird", sort))
+    log(f"[zikr] ورد الإمام النووي: {len(blocks)} فقرة، والآيات فيه مطابقة لنص المصحف")
+
     # ---- Nawawi
     for x in nawawi["hadiths"]:
         db.execute("INSERT INTO hadith(collection,number,text,matn,norm,narrator,topic,book_name,also_in,grade,sharh,source_id,sort) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -1196,9 +1221,18 @@ def build(args):
         if os.path.exists(args.ibnkathir):
             os.remove(args.ibnkathir)
         d2 = sqlite3.connect(args.ibnkathir)
-        d2.executescript("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); CREATE TABLE tafsir(surah INTEGER, ayah INTEGER, source_id TEXT, text TEXT); CREATE INDEX t ON tafsir(surah, ayah);")
+        # المقطع الذي يفسّر عدة آيات يتكرر في المصدر لكل آية؛ نخزّنه مرة واحدة ونربط كل آية به (النص نفسه حرفياً)
+        d2.executescript("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); CREATE TABLE passage(id INTEGER PRIMARY KEY, text TEXT);"
+                         " CREATE TABLE tafsir(surah INTEGER, ayah INTEGER, source_id TEXT, pid INTEGER); CREATE INDEX t ON tafsir(surah, ayah);")
         d2.execute("INSERT INTO meta VALUES('pack','ibnkathir')")
-        d2.executemany("INSERT INTO tafsir VALUES(?,?,?,?)", [(s, a, "ibnkathir", t) for s, a, t in ik])
+        d2.execute("INSERT INTO meta VALUES('schema','2')")
+        pid = {}
+        for s_, a_, t_ in ik:
+            if t_ not in pid:
+                pid[t_] = len(pid) + 1
+                d2.execute("INSERT INTO passage VALUES(?,?)", (pid[t_], t_))
+            d2.execute("INSERT INTO tafsir VALUES(?,?,?,?)", (s_, a_, "ibnkathir", pid[t_]))
+        log(f"[ibnkathir] {len(ik)} آية → {len(pid)} مقطعاً فريداً")
         d2.commit()
         d2.execute("VACUUM")
         d2.close()

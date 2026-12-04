@@ -3,7 +3,6 @@ package com.zad.muslim.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
-import java.util.zip.GZIPInputStream
 
 /** حزمة الكتب: كتاب التوحيد مع «القول المفيد»، وكتب السيرة. قاعدة مستقلة للقراءة فقط. */
 object BooksDb {
@@ -21,7 +20,7 @@ object BooksDb {
         if (!f.exists() || prefs.sp.getInt("books_version", 0) < BUNDLED_VERSION) {
             val tmp = File(f.path + ".part")
             f.parentFile?.mkdirs()
-            val input = runCatching { ctx.assets.open(ASSET) }.getOrNull() ?: GZIPInputStream(ctx.assets.open("$ASSET.gz"), 64 * 1024)
+            val input = AssetPack.open(ctx, ASSET)
             input.use { i -> tmp.outputStream().use { o -> i.copyTo(o, 256 * 1024) } }
             if (f.exists()) f.delete()
             tmp.renameTo(f)

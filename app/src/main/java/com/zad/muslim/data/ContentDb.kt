@@ -10,9 +10,9 @@ import java.util.zip.GZIPInputStream
  * ويمكن استبدالها بحزمة محتوى أحدث مُنزّلة (ContentUpdater).
  */
 object ContentDb {
-    const val BUNDLED_VERSION = 6
+    const val BUNDLED_VERSION = 7
     private const val ASSET = "zad.db.gz"
-    private const val IK_ASSET = "ibnkathir.db.gz"
+    private const val IK_ASSET = "ibnkathir.db"
 
     @Volatile private var db: SQLiteDatabase? = null
     @Volatile private var ik: SQLiteDatabase? = null
@@ -42,10 +42,10 @@ object ContentDb {
 
     fun ibnKathirReady(ctx: Context) = ibnKathirFile(ctx).let { it.exists() && it.length() > 1_000_000 }
 
-    /** فك حزمة تفسير ابن كثير المضمّنة (≈90MB بعد الفك) عند الطلب فقط. */
+    /** فك حزمة تفسير ابن كثير المضمّنة (≈26MB بعد الفك) عند الطلب فقط. */
     fun installIbnKathir(ctx: Context, onProgress: (Float) -> Unit = {}) {
         val out = ibnKathirFile(ctx)
-        extract(ctx, IK_ASSET, out, expected = 93_000_000L, onProgress = onProgress)
+        extract(ctx, IK_ASSET, out, expected = 26_400_000L, onProgress = onProgress)
     }
 
     fun removeIbnKathir(ctx: Context) {
@@ -64,8 +64,7 @@ object ContentDb {
         out.parentFile?.mkdirs()
         // ملاحظة: أداة بناء Android تفك أصول ‎.gz‎ وتحذف الامتداد داخل APK (مع إبقائها مضغوطة بـ deflate)،
         // لذا نجرب الاسم بدون ‎.gz‎ أولاً ثم النسخة المضغوطة.
-        val raw = asset.removeSuffix(".gz")
-        val stream = runCatching { ctx.assets.open(raw) }.getOrNull() ?: GZIPInputStream(ctx.assets.open(asset), 64 * 1024)
+        val stream = AssetPack.open(ctx, asset)
         stream.use { input ->
             tmp.outputStream().use { o ->
                 val buf = ByteArray(128 * 1024)

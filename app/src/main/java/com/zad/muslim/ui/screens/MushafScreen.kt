@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
+import com.zad.muslim.data.MushafSeg
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -147,11 +150,10 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
     }
 }
 
-private data class Fit(val fontSp: Float, val gapPx: Float, val justified: Map<Int, Boolean>)
-
 @Composable
 private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTapPage: () -> Unit, onTapAyah: (Int, Int) -> Unit) {
     val repo = LocalRepo.current
+    val app = LocalApp.current
     val lines = remember(page) { repo.mushafPage(page) }
     val first = remember(page) { repo.firstAyahOfPage(page) }
     val ink = MaterialTheme.colorScheme.onBackground
@@ -171,58 +173,120 @@ private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTa
             Text(tr("سورة ${repo.surah(first.surah).name}", "Surah ${repo.surah(first.surah).nameEn}"), style = TextStyle(fontFamily = Naskh, fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val landscape = maxWidth > maxHeight
             val slots = if (page <= 2) 15 else lines.size.coerceAtLeast(15)
-            val lineH = maxHeight / slots
             val widthPx = with(density) { maxWidth.toPx() }
-            val lineHpx = with(density) { lineH.toPx() }
-            // حجم خط واحد للصفحة كلها: أكبر حجم تتسع به كل الأسطر في العرض ويتسع به السطر في ارتفاعه
-            val fit = remember(page, widthPx, lineHpx) {
-                val base = 20f
-                val style = TextStyle(fontFamily = QuranFont, fontSize = base.sp)
-                val gap0 = with(density) { (base * 0.28f).sp.toPx() }
-                val natural = lines.filter { it.type == "text" }.associate { l ->
-                    val words = l.segs.flatMap { it.text.split(' ') }
-                    l.line to (words.sumOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width.toDouble() }.toFloat() + gap0 * (words.size - 1))
+            val base = 20f
+            val baseStyle = TextStyle(fontFamily = QuranFont, fontSize = base.sp)
+            val gap0 = with(density) { (base * 0.28f).sp.toPx() }
+            // عرض كل كلمة بالحجم الأساسي (مرة واحدة للصفحة)
+            val wordW = remember(page) {
+                lines.filter { it.type == "text" }.associate { l ->
+                    l.line to l.segs.map { sg -> sg.text.split(' ').map { measurer.measure(it, baseStyle, softWrap = false, maxLines = 1).size.width.toFloat() } }
                 }
-                val maxNat = natural.values.maxOrNull() ?: 1f
-                val byWidth = base * widthPx * 0.985f / maxNat
-                val byHeight = with(density) { (lineHpx * 0.50f).toSp().value }
-                val f = minOf(byWidth, byHeight, 34f)
-                val scale = f / base
-                Fit(f, gap0 * scale, natural.mapValues { (_, w) -> page > 2 && w * scale >= widthPx * 0.62f })
             }
-            Column(Modifier.fillMaxSize(), verticalArrangement = if (page <= 2) Arrangement.Center else Arrangement.Top) {
-                lines.forEach { l ->
-                    Box(Modifier.fillMaxWidth().height(lineH), contentAlignment = Alignment.Center) {
-                        when (l.type) {
-                            "header" -> SurahHeader(repo.surah(l.surah).name, fit.fontSp)
-                            "basmala" -> Text(BASMALA, style = TextStyle(fontFamily = QuranFont, fontSize = fit.fontSp.sp, color = ink), maxLines = 1)
-                            else -> {
-                                val gapDp = with(density) { fit.gapPx.toDp() }
-                                val justified = fit.justified[l.line] == true
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (justified) Arrangement.SpaceBetween else Arrangement.spacedBy(gapDp, Alignment.CenterHorizontally),
+            val natural = remember(page) { wordW.mapValues { (_, segs) -> val ws = segs.flatten(); ws.sum() + gap0 * (ws.size - 1) } }
+            val maxNat = natural.values.maxOrNull() ?: 1f
+            val byWidth = base * widthPx * 0.985f / maxNat
+            // حجم الخط الذي تتسع به الأسطر الخمسة عشر كما في المطبوع
+            val exactSp = if (landscape) minOf(byWidth, 64f) else {
+                val lineHpx = with(density) { (maxHeight / slots).toPx() }
+                minOf(byWidth, with(density) { (lineHpx * 0.50f).toSp().value }, 34f)
+            }
+            // «حجم خط المصحف» في الإعدادات: الحجم الافتراضي (٢٦) يطابق المطبوع، وما فوقه يكبّر الخط داخل الصفحة نفسها
+            val enlarge = (app.prefs.quranFont / 26f).coerceAtLeast(1f)
+            val reflow = !landscape && enlarge > 1.02f
+            val word: @Composable (String, MushafSeg, Float) -> Unit = { w, sg, sp ->
+                MushafWord(w, sg, sp, ink, hl, marks, hlColor, markColor, noRipple, onTapAyah)
+            }
+            if (!reflow) {
+                // مطابق للمطبوع: ١٥ سطراً بالكلمات نفسها (في الوضع الأفقي بخط أكبر مع التمرير للأسفل)
+                val f = exactSp
+                val scale = f / base
+                val justified = natural.mapValues { (_, w) -> page > 2 && w * scale >= widthPx * 0.62f }
+                val lineH = if (landscape) with(density) { (f * 1.95f).sp.toDp() } else maxHeight / slots
+                val gapDp = with(density) { (gap0 * scale).toDp() }
+                val col = if (landscape) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()
+                Column(col, verticalArrangement = if (page <= 2 && !landscape) Arrangement.Center else Arrangement.Top) {
+                    lines.forEach { l ->
+                        Box(Modifier.fillMaxWidth().height(lineH), contentAlignment = Alignment.Center) {
+                            when (l.type) {
+                                "header" -> SurahHeader(repo.surah(l.surah).name, f)
+                                "basmala" -> Text(BASMALA, style = TextStyle(fontFamily = QuranFont, fontSize = f.sp, color = ink), maxLines = 1)
+                                else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = if (justified[l.line] == true) Arrangement.SpaceBetween else Arrangement.spacedBy(gapDp, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    l.segs.forEach { sg ->
-                                        val isHl = hl != null && hl.first == sg.surah && hl.second == sg.ayah
-                                        val isMark = (sg.surah * 1000 + sg.ayah) in marks
-                                        sg.text.split(' ').forEach { w ->
-                                            Text(w, maxLines = 1, softWrap = false,
-                                                style = TextStyle(fontFamily = QuranFont, fontSize = fit.fontSp.sp, color = ink, textAlign = TextAlign.Center),
-                                                modifier = Modifier
-                                                    .background(if (isHl) hlColor else if (isMark) markColor else Color.Transparent, RoundedCornerShape(4.dp))
-                                                    .clickable(interactionSource = noRipple, indication = null) { onTapAyah(sg.surah, sg.ayah) })
-                                        }
-                                    }
+                                    l.segs.forEach { sg -> sg.text.split(' ').forEach { w -> word(w, sg, f) } }
                                 }
                             }
                         }
                     }
+                }
+            } else {
+                // الخط المكبّر: الصفحة نفسها بآياتها، والكلمات تلتف على أسطر أكثر، وتُمرَّر للأسفل
+                val f = exactSp * enlarge
+                val scale = f / base
+                val gapPx = gap0 * scale
+                val gapDp = with(density) { gapPx.toDp() }
+                val rowH = with(density) { (f * 1.9f).sp.toDp() }
+                // نقسّم الصفحة إلى فقرات: نص متصل، أو ترويسة سورة، أو بسملة
+                val blocks = remember(page, f, widthPx) {
+                    val out = mutableListOf<Pair<MushafLine?, List<List<W>>>>()
+                    var para = mutableListOf<W>()
+                    fun flush() {
+                        if (para.isEmpty()) return
+                        val rows = mutableListOf<List<W>>(); var row = mutableListOf<W>(); var used = 0f
+                        para.forEach { w ->
+                            val need = if (row.isEmpty()) w.w else used + gapPx + w.w
+                            if (need > widthPx * 0.985f && row.isNotEmpty()) { rows += row; row = mutableListOf(w); used = w.w } else { row += w; used = need }
+                        }
+                        if (row.isNotEmpty()) rows += row
+                        out += null to rows; para = mutableListOf()
+                    }
+                    lines.forEach { l ->
+                        if (l.type == "text") l.segs.forEachIndexed { si, sg ->
+                            sg.text.split(' ').forEachIndexed { wi, t -> para += W(t, sg, (wordW[l.line]?.get(si)?.get(wi) ?: 0f) * scale) }
+                        } else { flush(); out += l to emptyList() }
+                    }
+                    flush(); out
+                }
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Surface(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp), shape = RoundedCornerShape(50), color = Gold.copy(alpha = 0.22f)) {
+                        Text(tr("الخط مكبّر • الأسطر لا تطابق المطبوع", "Large text • lines differ from the printed page"),
+                            Modifier.padding(horizontal = 14.dp, vertical = 4.dp), style = TextStyle(fontFamily = Naskh, fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    blocks.forEach { (l, rows) ->
+                        when (l?.type) {
+                            "header" -> Box(Modifier.fillMaxWidth().height(with(density) { (f * 2.3f).sp.toDp() }), contentAlignment = Alignment.Center) { SurahHeader(repo.surah(l.surah).name, f * 0.85f) }
+                            "basmala" -> Box(Modifier.fillMaxWidth().height(rowH), contentAlignment = Alignment.Center) {
+                                Text(BASMALA, style = TextStyle(fontFamily = QuranFont, fontSize = f.sp, color = ink), maxLines = 1)
+                            }
+                            else -> rows.forEachIndexed { ri, row ->
+                                val last = ri == rows.lastIndex
+                                Row(Modifier.fillMaxWidth().height(rowH), horizontalArrangement = if (last) Arrangement.spacedBy(gapDp, Alignment.Start) else Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically) { row.forEach { word(it.text, it.seg, f) } }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
         Text(Arabic.digits(page), Modifier.fillMaxWidth().padding(top = 2.dp), textAlign = TextAlign.Center,
             style = TextStyle(fontFamily = Naskh, fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+private data class W(val text: String, val seg: MushafSeg, val w: Float)
+
+@Composable
+private fun MushafWord(w: String, sg: MushafSeg, sp: Float, ink: Color, hl: Pair<Int, Int>?, marks: Set<Int>, hlColor: Color, markColor: Color,
+                       noRipple: MutableInteractionSource, onTapAyah: (Int, Int) -> Unit) {
+    val isHl = hl != null && hl.first == sg.surah && hl.second == sg.ayah
+    val isMark = (sg.surah * 1000 + sg.ayah) in marks
+    Text(w, maxLines = 1, softWrap = false, style = TextStyle(fontFamily = QuranFont, fontSize = sp.sp, color = ink, textAlign = TextAlign.Center),
+        modifier = Modifier
+            .background(if (isHl) hlColor else if (isMark) markColor else Color.Transparent, RoundedCornerShape(4.dp))
+            .clickable(interactionSource = noRipple, indication = null) { onTapAyah(sg.surah, sg.ayah) })
 }
 
 @Composable
