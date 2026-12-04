@@ -94,8 +94,11 @@ fun HomeScreen(nav: Nav) {
 
             Spacer(Modifier.height(16.dp))
             // رمضان وتذكير اليوم (الجمعة، الأعياد، الأيام الفاضلة): تحت المواقيت مباشرة، ولا يظهران في الأيام العادية
+            // ليلة العيد: تذكير العيد قبل بطاقة رمضان لأنه أهم ما في ذلك اليوم
+            val eidEve = remember(today, app.tick) { com.zad.muslim.data.Occasions.forDate(today, prefs.hijriAdjust).any { it.id == "fitr_eve" } }
+            if (eidEve) DayReminderCard(nav, today, app.tick)
             RamadanCard(nav, today, now, hasLoc, app.tick)
-            DayReminderCard(nav, today, app.tick)
+            if (!eidEve) DayReminderCard(nav, today, app.tick)
             val tiles = listOf(
                 Triple(tr("القرآن الكريم", "Holy Quran"), Icons.Filled.AutoStories, "quran"),
                 Triple(tr("الأذكار", "Adhkar"), Icons.Filled.Spa, "azkar"),

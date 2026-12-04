@@ -173,12 +173,14 @@ fun RamadanCard(nav: Nav, date: LocalDate, now: ZonedDateTime, hasLoc: Boolean, 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StarOrnament(18.dp); Spacer(Modifier.width(6.dp))
                 Text(tr("رمضان مبارك · اليوم ${h.day}", "Ramadan Mubarak · Day ${h.day}"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(tr("باقي ${len - h.day} يوماً", "${len - h.day} days left"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(daysLeft(len - h.day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LinearProgressIndicator(progress = { h.day / len.toFloat() }, modifier = Modifier.fillMaxWidth().height(6.dp), color = Gold, trackColor = MaterialTheme.colorScheme.surfaceVariant)
             if (today != null && tomorrow != null) {
                 val iftar = today[Prayer.MAGHRIB]
                 val fajrNext = if (now.isBefore(today[Prayer.FAJR])) today[Prayer.FAJR] else tomorrow[Prayer.FAJR]
+                // آخر يوم من رمضان بعد المغرب: الغد عيد، فلا سحور
+                val showSuhoor = !(h.day >= len && !now.isBefore(iftar))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Green900).padding(10.dp)) {
                         Text(tr("الإفطار · المغرب", "Iftar · Maghrib"), style = MaterialTheme.typography.labelMedium, color = GoldSoft)
@@ -186,7 +188,7 @@ fun RamadanCard(nav: Nav, date: LocalDate, now: ZonedDateTime, hasLoc: Boolean, 
                         Text(if (now.isBefore(iftar)) tr("بعد ", "in ") + TimeFmt.duration(Duration.between(now, iftar)) else tr("تقبّل الله صيامكم", "May Allah accept your fast"),
                             style = MaterialTheme.typography.bodySmall, color = Ivory)
                     }
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(10.dp)) {
+                    if (showSuhoor) Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(10.dp)) {
                         Text(tr("السحور حتى أذان الفجر", "Suhoor until Fajr"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(TimeFmt.time(fajrNext), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                         Text(if (fajrNext.toLocalDate() == date) tr("اليوم", "today") else tr("صباح الغد", "tomorrow"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -207,6 +209,15 @@ fun RamadanCard(nav: Nav, date: LocalDate, now: ZonedDateTime, hasLoc: Boolean, 
     FatwaDialog(fatwa) { fatwa = null }
     if (askSuhoor) SuhoorDialog { askSuhoor = false }
     Spacer(Modifier.height(12.dp))
+}
+
+/** «باقي …» بصيغة العدد العربية الصحيحة. */
+private fun daysLeft(n: Int): String = when {
+    n <= 0 -> tr("آخر أيام رمضان", "Last day of Ramadan")
+    n == 1 -> tr("باقي يوم واحد", "1 day left")
+    n == 2 -> tr("باقي يومان", "2 days left")
+    n <= 10 -> tr("باقي $n أيام", "$n days left")
+    else -> tr("باقي $n يوماً", "$n days left")
 }
 
 /** اختيار تذكير السحور: متوقف أو قبل الفجر بـ ٣٠ / ٤٥ / ٦٠ دقيقة. */

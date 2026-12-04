@@ -110,15 +110,17 @@ adb shell setprop persist.sys.timezone Asia/Damascus; sleep 1
 set_date() { adb shell "date $1" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1; sleep 1; }
 day_shot() {  # $1 التاريخ بصيغة MMDDhhmmYYYY.ss، $2 اسم الصورة، $3 نص متوقع
   set_date "$1"; open_route home; sleep 7
-  expect_text "$3" "$2"
+  local seen; seen=$(has_text "$3")
   shot "${i}_$2" 1; i=$((i+1))
   adb shell input swipe 540 1700 540 900 300; shot "${i}_$2_scrolled" 2; i=$((i+1))
+  # النص المتوقع قد يكون تحت الشاشة الأولى: نقبله إن ظهر قبل التمرير أو بعده
+  if [ "$seen" = "1" ]; then echo "OK: $2"; else expect_text "$3" "$2"; fi
 }
 day_shot 120415002026.00 day_friday "سورة الكهف"
 tap_text "اقرأ سورة الكهف"; shot "${i}_day_friday_open_kahf" 5; i=$((i+1))
 day_shot 021315202027.00 ramadan_day6 "رمضان مبارك"
 open_route imsakiya; sleep 6; expect_text "إمساكية رمضان" "شاشة الإمساكية"; shot "${i}_imsakiya" 1; i=$((i+1))
-day_shot 030818002027.00 ramadan29_eid_eve "عيد الفطر"
+day_shot 030818002027.00 ramadan29_eid_eve "زكاة الفطر قبل الصلاة"
 day_shot 030908002027.00 eid_fitr_day "عيدكم مبارك"
 day_shot 051510002027.00 arafah_day "الدعاء يوم عرفة"
 day_shot 051608002027.00 eid_adha_day "عيدكم مبارك"
