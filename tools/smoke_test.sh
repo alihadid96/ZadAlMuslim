@@ -162,7 +162,9 @@ open_route "mushaf/300"; shot "${i}_mushaf_big_font_p300" 7; i=$((i+1))
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; adb shell wm set-user-rotation lock 1 > /dev/null 2>&1 || true; sleep 3
 ROT=$(adb shell dumpsys window displays | grep -o "mCurrentRotation=[A-Z_0-9]*" | head -1); echo "rotation: $ROT"
 FAKE_WIDE=0
-case "$ROT" in *ROTATION_0*|"") FAKE_WIDE=1; adb shell wm size 2280x1080; sleep 3; echo "emulator did not rotate; using a wide display size";; esac
+open_route home; sleep 5; adb exec-out screencap -p > "$OUT/rot.png"
+W=$(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);w,h=struct.unpack('>II',d[16:24]);print(1 if w>h else 0)" "$OUT/rot.png"); rm -f "$OUT/rot.png"
+if [ "$W" != "1" ]; then FAKE_WIDE=1; adb shell wm size 2280x1080; sleep 3; echo "screen still portrait; using a wide display size"; fi
 open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الأفقي بالخط المكبّر يحافظ على الأسطر"; shot "${i}_mushaf_landscape_big" 1; i=$((i+1))
 adb shell am force-stop $PKG; sleep 1
 adb shell "sed -i '/name=\"quran_font\"/d' $PF"
