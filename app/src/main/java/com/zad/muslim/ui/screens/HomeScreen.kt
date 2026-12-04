@@ -43,7 +43,7 @@ fun HomeScreen(nav: Nav) {
     val repo = LocalRepo.current
     val prefs = app.prefs
     val user = remember { UserDb.get(ctx) }
-    val today = LocalDate.now()
+    val today = LocalDate.now(PrayerRepo.zone(prefs))
     val hijri = remember(app.tick) { Hijri.of(today, prefs.hijriAdjust) }
     val hasLoc = remember(app.tick) { PrayerRepo.hasLocation(ctx) }
     var now by remember { mutableStateOf(ZonedDateTime.now(PrayerRepo.zone(prefs))) }
@@ -93,6 +93,9 @@ fun HomeScreen(nav: Nav) {
             }
 
             Spacer(Modifier.height(16.dp))
+            // رمضان وتذكير اليوم (الجمعة، الأعياد، الأيام الفاضلة): تحت المواقيت مباشرة، ولا يظهران في الأيام العادية
+            RamadanCard(nav, today, now, hasLoc, app.tick)
+            DayReminderCard(nav, today, app.tick)
             val tiles = listOf(
                 Triple(tr("القرآن الكريم", "Holy Quran"), Icons.Filled.AutoStories, "quran"),
                 Triple(tr("الأذكار", "Adhkar"), Icons.Filled.Spa, "azkar"),
@@ -166,6 +169,7 @@ fun MoreScreen(nav: Nav) {
         Triple(tr("مواقيت الصلاة", "Prayer times"), Icons.Filled.Schedule, "prayer"),
         Triple(tr("اتجاه القبلة", "Qibla"), Icons.Filled.Explore, "qibla"),
         Triple(tr("التقويم الهجري", "Hijri calendar"), Icons.Filled.DateRange, "calendar"),
+        Triple(tr("إمساكية رمضان", "Ramadan timetable"), Icons.Filled.NightsStay, "imsakiya"),
         Triple(tr("فقه العبادات", "Fiqh of worship"), Icons.Filled.LocalLibrary, "topics/fiqh"),
         Triple(tr("العقيدة الإسلامية", "Islamic creed"), Icons.Filled.Lightbulb, "topics/aqeedah"),
         Triple(tr("كتاب التوحيد وشرحه", "Kitab at-Tawhid"), Icons.Filled.Book, "book/tawhid"),

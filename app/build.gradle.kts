@@ -19,8 +19,8 @@ android {
         applicationId = "com.zad.muslim"
         minSdk = 28
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.1"
+        versionCode = 12
+        versionName = "1.5.0"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -66,4 +66,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    testImplementation("junit:junit:4.13.2")
 }

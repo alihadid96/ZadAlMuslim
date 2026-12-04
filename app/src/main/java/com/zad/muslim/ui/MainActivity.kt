@@ -52,9 +52,17 @@ val LocalRepo = staticCompositionLocalOf<Repo> { error("no repo") }
 class Nav(val c: NavHostController) {
     fun back() { c.popBackStack() }
     fun go(route: String) = c.navigate(route) { launchSingleTop = true }
-    fun tab(route: String) = c.navigate(route) {
-        popUpTo("home") { saveState = true }
-        launchSingleTop = true; restoreState = true
+    fun tab(route: String) {
+        // «الرئيسية» هي شاشة البداية: الحالة المحفوظة باسمها هي حالة التبويب الذي غادرناه،
+        // فاستعادتها كانت تُرجع ذلك التبويب ويبدو الزر وكأنه لا يعمل. نرجع إليها مباشرة.
+        if (route == "home") {
+            if (!c.popBackStack("home", inclusive = false)) c.navigate("home") { launchSingleTop = true }
+            return
+        }
+        c.navigate(route) {
+            popUpTo("home") { saveState = true }
+            launchSingleTop = true; restoreState = true
+        }
     }
     fun reader(surah: Int, ayah: Int = 1) = go("reader/$surah?ayah=$ayah")
 }
@@ -106,7 +114,7 @@ private val tabs = listOf(
 )
 
 private val allowedPrefixes = listOf("home", "quran", "reader", "reader_list", "mushaf", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
-    "qibla", "calendar", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
+    "qibla", "calendar", "imsakiya", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -175,6 +183,7 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             composable("location") { LocationScreen(nav) }
             composable("qibla") { QiblaScreen(nav) }
             composable("calendar") { CalendarScreen(nav) }
+            composable("imsakiya") { ImsakiyaScreen(nav) }
             composable("search") { SearchScreen(nav) }
             composable("favorites") { FavoritesScreen(nav) }
             composable("tasbeeh") { TasbeehScreen(nav) }

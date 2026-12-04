@@ -45,4 +45,7 @@ object Hijri {
     }
 
     fun isWhiteDay(h: HDate) = h.day in 13..15
+
+    /** عدد أيام الشهر الهجري حسب تقويم أم القرى (٢٩ أو ٣٠). */
+    fun monthLength(h: HDate): Int = runCatching { HijrahDate.of(h.year, h.month, 1).lengthOfMonth() }.getOrDefault(30)
 }

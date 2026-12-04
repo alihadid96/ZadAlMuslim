@@ -11,7 +11,7 @@ usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/z
 import argparse, hashlib, json, os, re, sqlite3, sys, unicodedata, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 5
+CONTENT_VERSION = 6
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -358,6 +358,8 @@ CREATE TABLE asma(id INTEGER PRIMARY KEY, name TEXT, translit TEXT, refs_json TE
 CREATE TABLE topic(id INTEGER PRIMARY KEY, section TEXT, parent TEXT, title TEXT, note TEXT, sort INTEGER);
 CREATE TABLE topic_item(id INTEGER PRIMARY KEY, topic_id INTEGER, kind TEXT, ref TEXT, text TEXT, norm TEXT, source_id TEXT, sort INTEGER);
 CREATE INDEX topic_item_t ON topic_item(topic_id, sort);
+CREATE TABLE day_note(id INTEGER PRIMARY KEY, occasion TEXT, sort INTEGER, title TEXT, kind TEXT, ref TEXT, excerpt TEXT, text TEXT, link TEXT, source_id TEXT);
+CREATE INDEX day_note_o ON day_note(occasion, sort);
 CREATE TABLE review(item_table TEXT, item_id INTEGER, status TEXT, reviewer TEXT, date TEXT, notes TEXT);
 """
 
@@ -766,6 +768,87 @@ def fatwa(cache, key, start, end):
     return nt, f"{label}، ج{ar(v)} ص{ar(pg)}"
 
 
+# ---------------------------------------------------------------- تذكير اليوم (الجمعة، الأعياد، رمضان، الأيام الفاضلة)
+# كل نص يُستخرج حرفياً من الكتب الستة في المكتبة الحديثية أو من مجموع فتاوى ابن باز / ابن عثيمين،
+# و«المقتطف» (excerpt) جزء متصل من النص نفسه بين عبارتين، يُتحقق منه في verify_content.py.
+# ("L", الكتاب، عبارة للبحث، بداية المقتطف، نهايته) | ("F", المفتي، بداية، نهاية)
+DAY_NOTES = [
+    ("friday", "سورة الكهف", ("F", "uthaymeen", "قراءة سورة الكهف يوم الجمعة سنة ورد فيها فضل", "وغفر له ما بين الجمعتين"), "surah:18"),
+    ("friday", "الإكثار من الصلاة على النبي ﷺ", ("L", "abudawud", "فاكثروا علي من الصلاه فيه", "ان من افضل ايامكم يوم الجمعه", "فان صلاتكم معروضه علي"), None),
+    ("friday", "ساعة الاستجابة", ("L", "abudawud", "فالتمسوها اخر ساعه بعد العصر", "لا يوجد مسلم يسال الله", "اخر ساعه بعد العصر"), None),
+    ("friday", "الغسل للجمعة", ("L", "bukhari", "اذا جاء احدكم الجمعه فليغتسل", "اذا جاء احدكم", "فليغتسل"), None),
+    ("fast_mon_thu", "صيام الاثنين والخميس", ("L", "tirmidhi", "تعرض الاعمال يوم الاثنين والخميس", "تعرض الاعمال", "وانا صائم"), None),
+    ("white_days", "صيام الأيام البيض", ("L", "tirmidhi", "ثلاث عشره واربع عشره وخمس عشره", "اذا صمت من الشهر ثلاثه ايام", "وخمس عشره"), None),
+    ("ramadan_eve", "فضل صيام رمضان", ("L", "bukhari", "من صام رمضان ايمانا واحتسابا", "من صام رمضان", "ما تقدم من ذنبه"), None),
+    ("ramadan", "الدعاء عند الإفطار", ("L", "abudawud", "ذهب الظما وابتلت العروق", "ذهب الظما", "ان شاء الله"), None),
+    ("ramadan", "تعجيل الفطر", ("L", "bukhari", "لا يزال الناس بخير ما عجلوا الفطر", "لا يزال الناس", "عجلوا الفطر"), None),
+    ("ramadan", "السحور", ("L", "bukhari", "تسحروا فان في السحور بركه", "تسحروا", "بركه"), None),
+    ("ramadan_last10", "العشر الأواخر", ("L", "bukhari", "اذا دخل العشر شد مئزره", "اذا دخل العشر", "وايقظ اهله"), None),
+    ("ramadan_last10", "ليلة القدر", ("L", "bukhari", "تحروا ليله القدر في الوتر من العشر الاواخر", "تحروا ليله القدر", "من رمضان"), None),
+    ("ramadan_last10", "دعاء ليلة القدر", ("L", "ibnmajah", "عفو تحب العفو", "اللهم انك عفو", "فاعف عني"), None),
+    ("fitr_eve", "زكاة الفطر قبل الصلاة", ("L", "bukhari", "وامر بها ان تؤدي قبل خروج الناس الي الصلاه", "وامر بها ان تؤدي", "الي الصلاه"), None),
+    ("fitr_eve", "التمر قبل الخروج", ("L", "bukhari", "لا يغدو يوم الفطر حتي ياكل تمرات", "كان رسول الله صلي الله عليه وسلم لا يغدو", "ياكل تمرات"), None),
+    ("fitr_eve", "مخالفة الطريق", ("L", "bukhari", "اذا كان يوم عيد خالف الطريق", "كان النبي صلي الله عليه وسلم اذا كان يوم عيد", "خالف الطريق"), None),
+    ("eid", "التهنئة بالعيد", ("F", "ibnbaz", "لا حرج ان يقول المسلم لاخيه في يوم العيد", "لادله كثيره وردت في ذلك"), None),
+    ("eid_fitr", "التهنئة بالعيد", ("F", "uthaymeen", "التهنئه بالعيد قد وقعت من بعض الصحابه", "ببلوغ العيد واستكمال الصوم والقيام"), None),
+    ("shawwal6", "صيام ست من شوال", ("L", "muslim", "ثم اتبعه ستا من شوال", "من صام رمضان ثم اتبعه", "كصيام الدهر"), None),
+    ("dhulhijja10", "العشر الأوائل من ذي الحجة", ("L", "abudawud", "العمل الصالح فيها احب الي الله", "ما من ايام العمل الصالح", "من هذه الايام"), None),
+    ("udhiya", "لمن أراد أن يضحي", ("L", "muslim", "فلا يمس من شعره وبشره شيئا", "اذا دخلت العشر", "وبشره شيئا"), None),
+    ("arafah_fast", "صيام يوم عرفة", ("L", "muslim", "صيام يوم عرفه احتسب علي الله", "صيام يوم عرفه", "والسنه التي بعده"), None),
+    ("arafah", "الدعاء يوم عرفة", ("L", "tirmidhi", "خير الدعاء دعاء يوم عرفه", "خير الدعاء", "علي كل شيء قدير"), None),
+    ("adha_eve", "لا يأكل قبل صلاة الأضحى", ("L", "tirmidhi", "ولا يطعم يوم الاضحي حتي يصلي", "كان النبي صلي الله عليه وسلم لا يخرج يوم الفطر", "حتي يصلي"), None),
+    ("adha_eve", "مخالفة الطريق", ("L", "bukhari", "اذا كان يوم عيد خالف الطريق", "كان النبي صلي الله عليه وسلم اذا كان يوم عيد", "خالف الطريق"), None),
+    ("tashreeq", "أيام التشريق", ("L", "muslim", "ايام التشريق ايام اكل وشرب", "ايام التشريق", "اكل وشرب"), None),
+    ("muharram", "صيام شهر الله المحرم", ("L", "muslim", "افضل الصيام بعد رمضان شهر الله المحرم", "افضل الصيام بعد رمضان", "شهر الله المحرم"), None),
+    ("ashura", "صيام يوم عاشوراء", ("L", "muslim", "صيام يوم عرفه احتسب علي الله", "وصيام يوم عاشوراء", "السنه التي قبله"), None),
+    ("ashura", "صيام التاسع", ("L", "muslim", "لئن بقيت الي قابل لاصومن التاسع", "لئن بقيت الي قابل", "لاصومن التاسع"), None),
+]
+
+
+def library_ref(lib, ck, hid, num):
+    ref = f"{LIB_AR[ck]}، رقم {ar(num)}"
+    if ck not in ("bukhari", "muslim"):
+        gs = lib.grades(hid)
+        ref += (" — " + "؛ ".join(f"{g}: {r}" for r, g in gs[:3])) if gs else " — لم تُحدَّد درجته في المصدر"
+    return ref
+
+
+def build_day_notes(db, cache, lib):
+    srt = {}
+    for occ, title, src, link in DAY_NOTES:
+        if src[0] == "L":
+            _, ck, kw, a, b = src
+            hit = lib.find(ck, kw)
+            if not hit:
+                raise SystemExit(f"[day_note] {occ}/{title}: {ck} '{kw}' not found")
+            hid, num, text = hit
+            text = text.replace("\u200f", "").strip()
+            i = norm_index(text, norm(a))
+            if i is None:
+                raise SystemExit(f"[day_note] {occ}/{title}: start '{a}' not in {ck} {num}")
+            j = norm_index(text[i:], norm(b), end=True)
+            if j is None:
+                raise SystemExit(f"[day_note] {occ}/{title}: end '{b}' not in {ck} {num}")
+            # بلا علامات الاقتباس واتجاه النص التي في أطراف المتن (الواجهة تضع «» حوله)
+            excerpt = text[i:i + j].strip().strip('"\u200f\u201c\u201d ').strip()
+            uid = db_lib_uid(lib, hid)
+            row = (title, "hadith", library_ref(lib, ck, hid, num), excerpt, text, link or f"lib/uid/{uid}", ck)
+        else:
+            _, key, a, b = src
+            r = fatwa(cache, key, a, b)
+            if not r:
+                raise SystemExit(f"[day_note] {occ}/{title}: fatwa {key} '{a[:30]}' not found")
+            row = (title, "fatwa", r[1], r[0], r[0], link, key)
+        srt[occ] = srt.get(occ, 0) + 1
+        db.execute("INSERT INTO day_note(occasion,sort,title,kind,ref,excerpt,text,link,source_id) VALUES(?,?,?,?,?,?,?,?,?)",
+                   (occ, srt[occ]) + row)
+    log(f"[day_note] {len(DAY_NOTES)} notes, {len(srt)} occasions, all quoted verbatim")
+
+
+def db_lib_uid(lib, hid):
+    return lib.db.execute("SELECT uid FROM hadith WHERE id=?", (hid,)).fetchone()[0]
+
+
 def norm_index(text, nkw, end=False):
     """موضع عبارة مُطبَّعة داخل نص غير مُطبَّع (بمطابقة الكلمات)."""
     words = list(re.finditer(r"\S+", text))
@@ -1102,6 +1185,7 @@ def build(args):
 
     with open(os.path.join(os.path.dirname(args.out), "..", "..", "..", "..", "tools", "hadith_selection_report.tsv") if False else os.devnull, "w") as _f:
         pass
+    build_day_notes(db, cache, lib)
     db.execute("INSERT INTO meta VALUES('build_log',?)", ("\n".join(LOG),))
     db.commit()
     db.execute("VACUUM")

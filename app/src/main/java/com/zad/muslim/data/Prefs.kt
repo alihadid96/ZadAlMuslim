@@ -69,6 +69,15 @@ class Prefs(ctx: Context) {
     // التقويم
     var hijriAdjust: Int get() = int("hijri_adj", 0); set(v) = put("hijri_adj", v)
 
+    // تذكير اليوم ورمضان (الإشعارات متوقفة افتراضياً)
+    /** تاريخ اليوم الذي أخفى فيه المستخدم بطاقة «تذكير اليوم» (تعود في اليوم التالي) */
+    var dayCardHidden: String get() = str("day_card_hidden", ""); set(v) = put("day_card_hidden", v)
+    var dayNotesNotify: Boolean get() = bool("day_notes_notify", false); set(v) = put("day_notes_notify", v)
+    /** تذكير السحور قبل أذان الفجر بعدد من الدقائق (٠ = متوقف) */
+    var suhoorMin: Int get() = int("suhoor_min", 0); set(v) = put("suhoor_min", v)
+    /** عمود الإمساك في الإمساكية: دقائق قبل الفجر (٠ = لا يظهر) */
+    var imsakMin: Int get() = int("imsak_min", 0); set(v) = put("imsak_min", v)
+
     // القرآن
     var lastSurah: Int get() = int("last_surah", 1); set(v) = put("last_surah", v)
     var lastAyah: Int get() = int("last_ayah", 1); set(v) = put("last_ayah", v)

@@ -101,6 +101,7 @@ object Alarms {
         }
         am.cancel(pi(ctx, 300, "azkar", "morning")); am.cancel(pi(ctx, 301, "azkar", "evening"))
         am.cancel(pi(ctx, 400, "widget", "tick")); am.cancel(pi(ctx, 600, "zakat_fitr", "fitr"))
+        am.cancel(pi(ctx, 700, "daynote", "day")); am.cancel(pi(ctx, 701, "suhoor", "fajr"))
 
         val zone = PrayerRepo.zone(p)
         val now = ZonedDateTime.now(zone)
@@ -130,6 +131,16 @@ object Alarms {
                     if (r != null) set(ctx, r, pi(ctx, 500 + i, "end", pr.key))
                 }
             }
+            // تذكير السحور في رمضان: قبل أذان الفجر بالدقائق المختارة (متوقف افتراضياً)
+            if (p.suhoorMin > 0) {
+                val cand = listOf(today, tomorrow, after).map { it[Prayer.FAJR].minusMinutes(p.suhoorMin.toLong()) to it.date }
+                    .firstOrNull { (t, d) -> t.isAfter(now) && com.zad.muslim.data.Occasions.isRamadan(d, p.hijriAdjust) }
+                if (cand != null) set(ctx, cand.first, pi(ctx, 701, "suhoor", "fajr"))
+                else {
+                    // خارج رمضان: نوقظ التطبيق مرة يومياً ليعيد الجدولة عند دخول الشهر
+                    set(ctx, LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusHours(1), pi(ctx, 701, "suhoor", "check"))
+                }
+            }
             // تحديث الويدجت عند كل صلاة
             val (_, nextAt) = PrayerRepo.next(ctx)
             set(ctx, nextAt.plusSeconds(5), pi(ctx, 400, "widget", "tick"))
@@ -140,6 +151,8 @@ object Alarms {
         }
         if (p.azkarMorningOn) set(ctx, daily(p.azkarMorningMin), pi(ctx, 300, "azkar", "morning"))
         if (p.azkarEveningOn) set(ctx, daily(p.azkarEveningMin), pi(ctx, 301, "azkar", "evening"))
+        // تذكير اليوم (الجمعة والأعياد والأيام الفاضلة): متوقف افتراضياً، الساعة التاسعة صباحاً
+        if (p.dayNotesNotify) set(ctx, daily(9 * 60), pi(ctx, 700, "daynote", "day"))
         // تذكير زكاة الفطر: دائم (لا يُعطَّل من الإعدادات)، بلا مقادير لأنها تتبع بلد المستخدم
         runCatching { set(ctx, zakatFitrAt(p, zone, now), pi(ctx, 600, "zakat_fitr", "fitr")) }
     }
@@ -169,6 +182,21 @@ object Alarms {
                 t("عيد الفطر بعد يومين بإذن الله. «وكانوا يعطون قبل الفطر بيوم أو يومين» (صحيح البخاري ١٥١١). مقدارها وما يُخرج منها بحسب ما تحدده الجهة الشرعية في بلدك.",
                     "Eid al-Fitr is in two days, in sha Allah. Pay Zakat al-Fitr before the Eid prayer; the amount follows the religious authority in your country."),
                 "route:topics/fiqh")
+            "daynote" -> {
+                val occ = com.zad.muslim.data.Occasions.forDate(LocalDate.now(PrayerRepo.zone(p)), p.hijriAdjust)
+                if (occ.isNotEmpty()) {
+                    val notes = com.zad.muslim.data.DayNotesRepo(ctx)
+                    val first = occ.first()
+                    val titles = occ.flatMap { notes.forOccasion(it) }.map { it.title }.distinct().take(4)
+                    val head = if (com.zad.muslim.data.Occasions.isEid(first)) t("عيدكم مبارك – ${first.ar}", "Eid Mubarak – ${first.en}") else t(first.ar, first.en)
+                    notify(ctx, 70, CH_REMIND, head, titles.joinToString(" • "), "route:home")
+                }
+            }
+            "suhoor" -> if (key == "fajr") {
+                val fajr = runCatching { PrayerRepo.day(ctx, LocalDate.now(PrayerRepo.zone(p)).let { d -> if (ZonedDateTime.now(PrayerRepo.zone(p)).isAfter(PrayerRepo.day(ctx, d)[Prayer.FAJR])) d.plusDays(1) else d })[Prayer.FAJR] }.getOrNull()
+                notify(ctx, 71, CH_REMIND, t("تذكير السحور", "Suhoor reminder"),
+                    if (fajr != null) t("أذان الفجر الساعة ${com.zad.muslim.util.TimeFmt.time(fajr)}", "Fajr at ${com.zad.muslim.util.TimeFmt.time(fajr)}") else "", "route:imsakiya")
+            }
             "azkar" -> {
                 val morning = key == "morning"
                 notify(ctx, if (morning) 31 else 32, CH_AZKAR, if (morning) t("أذكار الصباح", "Morning adhkar") else t("أذكار المساء", "Evening adhkar"),

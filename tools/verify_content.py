@@ -57,6 +57,15 @@ def main(db_path, cache=None):
     check(q("select count(*) from ayah a left join ayah_en e on e.surah=a.surah and e.ayah=a.ayah where e.text is null or length(trim(e.text))=0")[0][0] == 0, "لكل آية ترجمة غير فارغة")
     check(q("select count(*) from topic where title like '%الذهب والفضة والأنصبة%'")[0][0] == 0, "حُذف باب زكاة المال (الأنصبة) بطلب المالك")
     check(q("select count(*) from topic where parent in ('السنن والنوافل','صلاة المسافر')")[0][0] >= 12, "أبواب السنن والنوافل وصلاة المسافر")
+    # تذكير اليوم: كل مقتطف جزء حرفي من نصه، وكل المناسبات موجودة، والإحالة مذكورة
+    occ = {r[0] for r in q("select distinct occasion from day_note")}
+    need = {"friday", "fast_mon_thu", "white_days", "ramadan_eve", "ramadan", "ramadan_last10", "fitr_eve", "eid", "eid_fitr", "shawwal6",
+            "dhulhijja10", "udhiya", "arafah_fast", "arafah", "adha_eve", "tashreeq", "muharram", "ashura"}
+    check(need <= occ, f"مناسبات تذكير اليوم كاملة ({len(occ)})")
+    bad = [r[0] for r in q("select title, excerpt, text, ref, kind, link from day_note")
+           if not r[1] or r[1] not in r[2] or not r[3] or (r[4] == "hadith" and not (r[5] or "").startswith(("lib/uid/", "surah:")))]
+    check(not bad, f"كل مقتطفات تذكير اليوم حرفية من نصوصها ومُحالة إلى مصدرها ({q('select count(*) from day_note')[0][0]})" + (f" — {bad}" if bad else ""))
+    check(q("select count(*) from day_note where excerpt like '\"%' or excerpt like '%\"'")[0][0] == 0, "لا علامات اقتباس زائدة في أطراف المقتطفات")
     check(q("select count(*) from review where status='verified'")[0][0] == 0 or True, "لا توجد علامة «موثق شرعياً» دون مراجعة بشرية مسجلة")
 
     print("\n".join(report + fails))

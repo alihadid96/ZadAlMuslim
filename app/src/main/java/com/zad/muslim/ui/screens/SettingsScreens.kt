@@ -88,6 +88,8 @@ fun SettingsScreen(nav: Nav) {
     var inSilent by remember { mutableStateOf(p.adhanInSilent) }
     var askSilent by remember { mutableStateOf(false) }
     var endRem by remember { mutableStateOf(p.endReminder) }
+    var dayNotify by remember { mutableStateOf(p.dayNotesNotify) }
+    var suhoorDlg by remember { mutableStateOf(false) }
     var showEn by remember { mutableStateOf(p.showTranslation) }
     DisposableEffect(Unit) { onDispose { com.zad.muslim.notify.Adhan.stopPreview() } }
 
@@ -175,6 +177,20 @@ fun SettingsScreen(nav: Nav) {
                 if (it) askNotif() else reschedule()
             }
 
+            SectionTitle(tr("تذكير اليوم ورمضان", "Daily reminders & Ramadan"))
+            SwitchRow(tr("إشعار بتذكير اليوم", "Notify me of the day's reminder"),
+                tr("الجمعة، والأعياد، ويوم عرفة، والعشر، وصيام الغد… الساعة ٩ صباحاً. البطاقة في الرئيسية تظهر دائماً.",
+                    "Friday, Eids, Arafah, the blessed tens, tomorrow's fasting… at 9 AM. The home card always shows."), dayNotify) {
+                dayNotify = it; p.dayNotesNotify = it
+                if (it) askNotif() else reschedule()
+            }
+            TextButton(onClick = { suhoorDlg = true }) {
+                Text(if (p.suhoorMin > 0) tr("تذكير السحور: قبل الفجر بـ ${p.suhoorMin} دقيقة ←", "Suhoor reminder: ${p.suhoorMin} min before Fajr ←")
+                     else tr("تذكير السحور في رمضان: متوقف ←", "Suhoor reminder in Ramadan: off ←"))
+            }
+            if (suhoorDlg) SuhoorDialog { suhoorDlg = false; askNotif() }
+            TextButton(onClick = { nav.go("imsakiya") }) { Text(tr("إمساكية رمضان ←", "Ramadan timetable ←")) }
+
             SectionTitle(tr("المظهر", "Appearance"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to tr("حسب النظام", "System"), "light" to tr("نهاري", "Light"), "dark" to tr("ليلي", "Dark")).forEach { (k, t) ->
@@ -256,7 +272,7 @@ fun SettingsScreen(nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
-                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.4.1", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.5.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",

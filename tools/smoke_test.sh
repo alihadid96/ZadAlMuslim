@@ -84,6 +84,51 @@ for r in home more prayer "reader/2?ayah=255" quran settings "topics/fiqh"; do o
 open_route settings; sleep 5; tap_text "العربية"; sleep 2
 open_route home; shot "${i}_home_back_to_arabic_12h" 6; i=$((i+1))
 
+# زر «الرئيسية» في الشريط السفلي: التنقل بين التبويبات ثم الرجوع للرئيسية يجب أن يعرض الرئيسية فعلاً
+has_text() {  # يطبع 1 إن وُجد النص في الشاشة الحالية
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+  python3 - "$OUT/ui.xml" "$1" <<'P'
+import sys
+x=open(sys.argv[1],encoding='utf-8').read(); print(1 if sys.argv[2] in x else 0)
+P
+}
+expect_text() {  # $1 النص المتوقع، $2 وصف الفحص
+  if [ "$(has_text "$1")" = "1" ]; then echo "OK: $2"; else echo "CHECK FAILED: $2 (لم يظهر '$1')"; CHECKS_FAILED=1; fi
+}
+CHECKS_FAILED=0
+open_route home; sleep 6
+for t in "القرآن" "الأذكار" "الحديث" "المزيد"; do
+  tap_text "$t"; sleep 1; tap_text "الرئيسية"; sleep 2
+  expect_text "الصلاة القادمة" "زر الرئيسية بعد تبويب $t"
+done
+shot "${i}_home_tab_after_switching" 1; i=$((i+1))
+
+# تذكير اليوم والأعياد ورمضان: نغيّر تاريخ المحاكي (صلاحية root في صورة google_apis) إلى تواريخ حقيقية بتوقيت دمشق
+adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell settings put global auto_time 0
+adb shell setprop persist.sys.timezone Asia/Damascus; sleep 1
+set_date() { adb shell "date $1" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1; sleep 1; }
+day_shot() {  # $1 التاريخ بصيغة MMDDhhmmYYYY.ss، $2 اسم الصورة، $3 نص متوقع
+  set_date "$1"; open_route home; sleep 7
+  expect_text "$3" "$2"
+  shot "${i}_$2" 1; i=$((i+1))
+  adb shell input swipe 540 1700 540 900 300; shot "${i}_$2_scrolled" 2; i=$((i+1))
+}
+day_shot 120415002026.00 day_friday "سورة الكهف"
+tap_text "اقرأ سورة الكهف"; shot "${i}_day_friday_open_kahf" 5; i=$((i+1))
+day_shot 021315202027.00 ramadan_day6 "رمضان مبارك"
+open_route imsakiya; sleep 6; expect_text "إمساكية رمضان" "شاشة الإمساكية"; shot "${i}_imsakiya" 1; i=$((i+1))
+day_shot 030818002027.00 ramadan29_eid_eve "عيد الفطر"
+day_shot 030908002027.00 eid_fitr_day "عيدكم مبارك"
+day_shot 051510002027.00 arafah_day "الدعاء يوم عرفة"
+day_shot 051608002027.00 eid_adha_day "عيدكم مبارك"
+day_shot 121315002026.00 sunday_fast_monday "صيام الاثنين والخميس"
+expect_text_absent() { if [ "$(has_text "$1")" = "0" ]; then echo "OK: $2"; else echo "CHECK FAILED: $2"; CHECKS_FAILED=1; fi; }
+day_shot 120815002026.00 ordinary_day "الصلاة القادمة"
+open_route home; sleep 6; expect_text_absent "تذكير اليوم" "لا بطاقة في يوم عادي"
+open_route settings; sleep 5; adb shell input swipe 540 1700 540 700 300; sleep 1; adb shell input swipe 540 1700 540 900 300
+shot "${i}_settings_day_reminders" 2; i=$((i+1))
+
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true
 sleep 3
@@ -93,4 +138,5 @@ adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "CRASH DETECTED"; grep -A40 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -120 > "$OUT/crash.txt"; cat "$OUT/crash.txt"; exit 1
 fi
+if [ "$CHECKS_FAILED" != "0" ]; then echo "UI CHECKS FAILED"; grep "CHECK FAILED" "$OUT/smoke.log"; exit 1; fi
 echo "SMOKE TEST PASSED ($i screens)"
