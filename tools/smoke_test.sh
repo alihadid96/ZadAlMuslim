@@ -174,6 +174,22 @@ open_route "home"; shot "${i}_home_landscape" 6; i=$((i+1))
 adb shell settings put system user_rotation 0; adb shell wm set-user-rotation lock 0 > /dev/null 2>&1 || true; [ "$FAKE_WIDE" = "1" ] && adb shell wm size reset; sleep 3
 open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • الأسطر لا تطابق المطبوع" "الحجم الافتراضي يطابق المطبوع"; shot "${i}_mushaf_default_after" 1; i=$((i+1))
 
+
+# ---- فيديو توضيحي لـ Google Play (إعلان خدمة المقدمة mediaPlayback): الأذان عند دخول وقت المغرب مع إشعار الإيقاف
+open_route home; sleep 6
+set_date 120816262026.20
+open_route home; sleep 3
+adb shell screenrecord --time-limit 75 --bit-rate 4000000 /sdcard/adhan_demo.mp4 &
+REC=$!
+sleep 50
+adb shell cmd statusbar expand-notifications; sleep 12
+echo "adhan notification visible: $(has_text "إيقاف الأذان")"
+shot "${i}_adhan_notification" 1; i=$((i+1))
+sleep 6; adb shell cmd statusbar collapse; sleep 6
+wait $REC 2>/dev/null || sleep 5
+adb pull /sdcard/adhan_demo.mp4 "$OUT/adhan_demo.mp4" > /dev/null 2>&1 || true
+ls -l "$OUT/adhan_demo.mp4" || true
+
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true
 sleep 3
