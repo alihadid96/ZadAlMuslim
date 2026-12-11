@@ -173,6 +173,7 @@ fun MoreScreen(nav: Nav) {
         Triple(tr("اتجاه القبلة", "Qibla"), Icons.Filled.Explore, "qibla"),
         Triple(tr("التقويم الهجري", "Hijri calendar"), Icons.Filled.DateRange, "calendar"),
         Triple(tr("إمساكية رمضان", "Ramadan timetable"), Icons.Filled.NightsStay, "imsakiya"),
+        Triple(tr("قضاء الصلوات الفائتة", "Missed prayers"), Icons.Filled.Calculate, "qada"),
         Triple(tr("فقه العبادات", "Fiqh of worship"), Icons.Filled.LocalLibrary, "topics/fiqh"),
         Triple(tr("العقيدة الإسلامية", "Islamic creed"), Icons.Filled.Lightbulb, "topics/aqeedah"),
         Triple(tr("كتاب التوحيد وشرحه", "Kitab at-Tawhid"), Icons.Filled.Book, "book/tawhid"),

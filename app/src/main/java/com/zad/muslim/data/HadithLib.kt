@@ -164,11 +164,12 @@ class HadithLib(private val ctx: Context) {
 
     /** يبني استعلام FTS: عبارة بين علامتي تنصيص = بحث بالعبارة، وإلا كل الكلمات (مع البادئة). */
     private fun ftsQuery(raw: String): String? {
-        val phrase = raw.trim().let { it.length > 2 && (it.startsWith("\"") || it.startsWith("«")) }
+        val phrase = Arabic.isPhraseQuery(raw) || raw.trim().let { it.length > 2 && (it.startsWith("\"") || it.startsWith("«")) }
         val n = Arabic.normalize(raw)
-        val words = n.split(" ").filter { it.length >= 2 }
+        val words = if (phrase) n.split(" ").filter { it.isNotEmpty() } else n.split(" ").filter { it.length >= 2 }
         if (words.isEmpty()) return null
-        return if (phrase) "\"" + words.joinToString(" ") + "\"" else words.joinToString(" ") { "$it*" }
+        // الجملة متصلة، والكلمة الأخيرة تُقبل ناقصة (مثل «امنو» ← «امنوا»)
+        return if (phrase) "\"" + words.joinToString(" ") + "*\"" else words.joinToString(" ") { "$it*" }
     }
 
     fun search(q: LibQuery, offset: Int = 0, limit: Int = 60): List<LibHadith> {

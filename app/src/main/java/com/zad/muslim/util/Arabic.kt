@@ -42,4 +42,28 @@ object Arabic {
     fun digits(s: String): String = buildString { for (c in s) append(if (c in '0'..'9') digits[c - '0'] else c) }
 
     fun stripTashkeel(s: String): String = diacritics.replace(s, "")
+
+    private val quotePairs = listOf("(" to ")", "[" to "]", "{" to "}", "\"" to "\"", "«" to "»", "“" to "”", "﴿" to "﴾", "'" to "'", "”" to "“", "﴾" to "﴿")
+
+    /** عبارة بين أقواس أو علامات تنصيص = بحث عن الجملة نفسها متصلة؛ وإلا فالكلمات في أي موضع. */
+    fun isPhraseQuery(raw: String): Boolean {
+        val t = raw.trim()
+        return t.length > 3 && quotePairs.any { (a, b) -> t.startsWith(a) && t.endsWith(b) }
+    }
+
+    /** مقطع من النص (بلا تشكيل) حول أول موضع تظهر فيه كلمات البحث. */
+    fun snippetAround(text: String, query: String, before: Int = 8, after: Int = 22): String {
+        val words = stripTashkeel(text).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val q = normalize(query).split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return ""
+        val nw = words.map { normalize(it) }
+        var hit = -1
+        if (q.isNotEmpty()) for (i in nw.indices) {
+            if (q.indices.all { k -> i + k < nw.size && (if (k == q.lastIndex) nw[i + k].startsWith(q[k]) || nw[i + k].contains(q[k]) else nw[i + k] == q[k] || nw[i + k].endsWith(q[k])) }) { hit = i; break }
+        }
+        if (hit < 0 && q.isNotEmpty()) hit = nw.indexOfFirst { it.contains(q[0]) }
+        if (hit < 0) hit = 0
+        val from = (hit - before).coerceAtLeast(0); val to = (hit + after).coerceAtMost(words.size)
+        return (if (from > 0) "… " else "") + words.subList(from, to).joinToString(" ") + (if (to < words.size) " …" else "")
+    }
 }

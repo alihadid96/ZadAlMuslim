@@ -113,8 +113,8 @@ private val tabs = listOf(
     Tab("more", "المزيد", "More", Icons.Filled.GridView),
 )
 
-private val allowedPrefixes = listOf("home", "quran", "reader", "reader_list", "mushaf", "azkar", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
-    "qibla", "calendar", "imsakiya", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
+private val allowedPrefixes = listOf("home", "quran", "reader", "reader_list", "mushaf", "azkar", "azkar_q", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
+    "qibla", "calendar", "imsakiya", "qada", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -166,6 +166,7 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             )) { e -> ReaderScreen(nav, e.arguments!!.getInt("surah"), e.arguments!!.getInt("ayah")) }
             composable("mushaf/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) { e -> MushafScreen(nav, e.arguments!!.getInt("page")) }
             composable("azkar") { AzkarGroupsScreen(nav) }
+            composable("azkar_q/{q}") { e -> AzkarGroupsScreen(nav, e.arguments?.getString("q") ?: "") }
             composable("azkar/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> AzkarScreen(nav, e.arguments!!.getInt("id")) }
             composable("zikr/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> ZikrSingleScreen(nav, e.arguments!!.getInt("id")) }
             composable("hadith") { HadithHomeScreen(nav) }
@@ -184,7 +185,9 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             composable("qibla") { QiblaScreen(nav) }
             composable("calendar") { CalendarScreen(nav) }
             composable("imsakiya") { ImsakiyaScreen(nav) }
+            composable("qada") { QadaScreen(nav) }
             composable("search") { SearchScreen(nav) }
+            composable("search/{q}") { e -> SearchScreen(nav, e.arguments?.getString("q") ?: "") }
             composable("favorites") { FavoritesScreen(nav) }
             composable("tasbeeh") { TasbeehScreen(nav) }
             composable("tasks") { TasksScreen(nav) }

@@ -12,6 +12,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.pager.HorizontalPager
 import com.zad.muslim.data.MushafSeg
 import androidx.compose.foundation.verticalScroll
@@ -173,7 +176,10 @@ private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTa
             Text(tr("سورة ${repo.surah(first.surah).name}", "Surah ${repo.surah(first.surah).nameEn}"), style = TextStyle(fontFamily = Naskh, fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val landscape = maxWidth > maxHeight
+            // بعض الأجهزة (مثل vivo) قد تعطي قيوداً غير متوقعة للصفحة؛ نعتمد اتجاه الشاشة نفسه أيضاً
+            val cfg = LocalConfiguration.current
+            val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE || cfg.screenWidthDp > cfg.screenHeightDp ||
+                (maxHeight != Dp.Infinity && maxWidth > maxHeight)
             val slots = if (page <= 2) 15 else lines.size.coerceAtLeast(15)
             val widthPx = with(density) { maxWidth.toPx() }
             val base = 20f

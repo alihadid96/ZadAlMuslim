@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,29 +38,45 @@ import kotlinx.coroutines.withContext
 
 // ------------------------------------------------------------------ البحث
 @Composable
-fun SearchScreen(nav: Nav) {
+fun SearchScreen(nav: Nav, initialQuery: String = "") {
     val repo = LocalRepo.current
-    var q by remember { mutableStateOf("") }
+    var q by rememberSaveable { mutableStateOf(initialQuery) }
     val all = linkedMapOf("quran" to "القرآن", "tafsir" to "التفسير", "azkar" to "الأذكار والأدعية", "hadith" to "الأحاديث", "topics" to "العقيدة والفقه")
     val scopes = remember { mutableStateListOf("quran", "azkar", "hadith", "topics") }
     var hits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val libReady = remember { com.zad.muslim.data.HadithLibDb.ready(ctx) }
     LaunchedEffect(q, scopes.toList()) {
         delay(300)
         busy = true
-        hits = withContext(Dispatchers.IO) { repo.search(q, scopes.toSet()) }
+        hits = withContext(Dispatchers.IO) {
+            val local = repo.search(q, scopes.toSet())
+            // الكتب الستة كاملة: تُضاف نتائجها هنا إذا كانت المكتبة مفتوحة من قبل (لا نفك ٧٠ م.ب من شاشة البحث)
+            val lib = if ("hadith" in scopes && libReady && Arabic.normalize(q).length >= 2) runCatching {
+                com.zad.muslim.data.HadithLib(ctx).search(com.zad.muslim.data.LibQuery(text = q), limit = 60).map { h ->
+                    SearchHit("lib", h.uid, "${com.zad.muslim.data.HadithLib.NAMES[h.collection] ?: h.collection} – ${Arabic.digits(h.number)}", Arabic.snippetAround(h.text ?: "", q))
+                }
+            }.getOrDefault(emptyList()) else emptyList()
+            local + lib
+        }
         busy = false
     }
     ZadScaffold(com.zad.muslim.util.tr("البحث الشامل", "Search"), nav) { pad ->
         Column(Modifier.padding(pad)) {
-            OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), placeholder = { Text("اكتب كلمة أو عبارة (يتجاهل التشكيل والهمزات)") },
+            OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), placeholder = { Text("كلمات، أو (جملة بين أقواس) للبحث عنها متصلة") },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp),
                 trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Filled.Close, "مسح") } })
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 all.forEach { (k, t) -> FilterChip(k in scopes, { if (k in scopes) scopes.remove(k) else scopes.add(k) }, label = { Text(t) }) }
             }
-            if (Arabic.normalize(q).length >= 2) TextButton(onClick = { nav.go("lib/search?q=${android.net.Uri.encode(q)}") }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("ابحث عن «$q» في الكتب الستة كاملة ←")
+            if (q.isEmpty()) Text("يتجاهل البحث التشكيل والهمزات. اكتب الجملة بين أقواس أو علامتي تنصيص، مثل: (يا أيها الذين آمنوا)، لتظهر النتائج التي فيها الجملة نفسها متصلة.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            if (Arabic.normalize(q).length >= 2) {
+                if (Arabic.isPhraseQuery(q)) Box(Modifier.padding(horizontal = 16.dp)) { Pill("بحث عن الجملة متصلة") }
+                if (!libReady) TextButton(onClick = { nav.go("lib/search?q=${android.net.Uri.encode(q)}") }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text("ابحث عن «$q» في الكتب الستة كاملة ←")
+                }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (Arabic.normalize(q).length >= 2 && !busy) Text("${Arabic.digits(hits.size)} نتيجة", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
@@ -72,6 +89,7 @@ fun SearchScreen(nav: Nav) {
                             "zikr" -> nav.go("zikr/${h.id}")
                             "hadith" -> nav.go("hadith/${h.id}")
                             "topic" -> nav.go("topic/${h.id}")
+                            "lib" -> nav.go("lib/uid/${android.net.Uri.encode(h.id)}")
                         }
                     })
                 }
@@ -127,7 +145,10 @@ fun TasbeehScreen(nav: Nav) {
     var total by remember { mutableLongStateOf(p.tasbeehTotal) }
     val vib = remember { ctx.getSystemService(Vibrator::class.java) }
     ZadScaffold(com.zad.muslim.util.tr("المسبحة", "Tasbeeh"), nav) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // الشاشة تتسع لكل الأحجام: الدائرة تصغر على الشاشات القصيرة أو مع خط النظام الكبير، والمحتوى يُمرَّر عند الحاجة
+        BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
+        val circle = minOf(220.dp, maxWidth * 0.62f, maxHeight * 0.30f).coerceAtLeast(140.dp)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 phrases.forEachIndexed { i, t -> FilterChip(phrase == i, { phrase = i; count = 0 }, label = { Text(Arabic.stripTashkeel(t)) }) }
             }
@@ -137,11 +158,11 @@ fun TasbeehScreen(nav: Nav) {
             Surface(onClick = {
                 count++; total++; p.tasbeehTotal = total
                 if (p.vibrate && Build.VERSION.SDK_INT >= 26) vib?.vibrate(VibrationEffect.createOneShot(if (target > 0 && count % target == 0) 120 else 12, VibrationEffect.DEFAULT_AMPLITUDE))
-            }, shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(220.dp),
+            }, shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(circle),
                 border = androidx.compose.foundation.BorderStroke(4.dp, Gold)) {
                 Box(contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(Arabic.digits(count), style = MaterialTheme.typography.displaySmall.copy(fontSize = 56.sp), color = MaterialTheme.colorScheme.onPrimary)
+                        Text(Arabic.digits(count), style = MaterialTheme.typography.displaySmall.copy(fontSize = (56 * circle.value / 220).sp), color = MaterialTheme.colorScheme.onPrimary)
                         if (target > 0) Text("الدورة ${Arabic.digits(count / target + 1)} • ${Arabic.digits(count % target)}/${Arabic.digits(target)}", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f), style = MaterialTheme.typography.labelMedium)
                     }
                 }
@@ -153,6 +174,8 @@ fun TasbeehScreen(nav: Nav) {
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = { count = 0 }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(4.dp)); Text("تصفير العداد") }
             Text("المجموع الكلي: ${Arabic.digits(total)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }

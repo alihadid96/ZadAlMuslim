@@ -140,23 +140,28 @@ class Repo(private val ctx: Context) {
     fun search(query: String, scopes: Set<String>, limit: Int = 60): List<SearchHit> {
         val q = Arabic.normalize(query)
         if (q.length < 2) return emptyList()
-        val like = "%" + q.replace("%", "").replace("_", "") + "%"
+        val phrase = Arabic.isPhraseQuery(query)
+        val words = q.split(' ').filter { it.isNotEmpty() }.map { it.replace("%", "").replace("_", "") }
+        // بين أقواس: الجملة متصلة تبدأ من أول كلمة (والكلمة الأخيرة قد تكون ناقصة)؛ بلا أقواس: كل الكلمات في أي ترتيب
+        fun cond(col: String): Pair<String, Array<String>> =
+            if (phrase || words.size == 1) "(' ' || $col) LIKE ?" to arrayOf("% " + words.joinToString(" ") + "%")
+            else words.joinToString(" AND ") { "$col LIKE ?" }.let { "($it)" } to words.map { "%$it%" }.toTypedArray()
         val hits = mutableListOf<SearchHit>()
-        fun snippet(text: String): String = Arabic.stripTashkeel(text).let { t -> if (t.length > 160) t.substring(0, 160) + "…" else t }
-        if ("quran" in scopes) hits += list("SELECT a.id,a.surah,a.ayah,a.text,s.name_ar FROM ayah a JOIN surah s ON s.id=a.surah WHERE a.norm LIKE ? ORDER BY a.id LIMIT $limit", arrayOf(like)) {
-            SearchHit("ayah", "${it.getInt(0)}", "${it.s(4)} – ${Arabic.digits(it.getInt(2))}", it.s(3))
+        fun snippet(text: String): String = Arabic.snippetAround(text, q)
+        if ("quran" in scopes) hits += list("SELECT a.id,a.surah,a.ayah,a.text,s.name_ar FROM ayah a JOIN surah s ON s.id=a.surah WHERE ${cond("a.norm").first} ORDER BY a.id LIMIT $limit", cond("a.norm").second) {
+            SearchHit("ayah", "${it.getInt(0)}", "${it.s(4)} – ${Arabic.digits(it.getInt(2))}", Arabic.stripTashkeel(it.s(3)))
         }
-        if ("tafsir" in scopes) hits += list("SELECT t.surah,t.ayah,t.source_id,t.text,s.name_ar FROM tafsir t JOIN surah s ON s.id=t.surah WHERE t.norm LIKE ? LIMIT $limit", arrayOf(like)) {
+        if ("tafsir" in scopes) hits += list("SELECT t.surah,t.ayah,t.source_id,t.text,s.name_ar FROM tafsir t JOIN surah s ON s.id=t.surah WHERE ${cond("t.norm").first} LIMIT $limit", cond("t.norm").second) {
             SearchHit("tafsir", "${it.getInt(0) * 1000 + it.getInt(1)}", "تفسير ${if (it.s(2) == "muyassar") "الميسر" else "المختصر"}: ${it.s(4)} – ${Arabic.digits(it.getInt(1))}", snippet(it.s(3)))
         }
-        if ("azkar" in scopes) hits += list("SELECT z.id,g.title,z.text FROM zikr z JOIN zikr_group g ON g.id=z.group_id WHERE z.norm LIKE ? LIMIT $limit", arrayOf(like)) {
+        if ("azkar" in scopes) hits += list("SELECT z.id,g.title,z.text FROM zikr z JOIN zikr_group g ON g.id=z.group_id WHERE ${cond("z.norm").first} LIMIT $limit", cond("z.norm").second) {
             SearchHit("zikr", "${it.getInt(0)}", it.s(1), snippet(it.s(2)))
         }
-        if ("hadith" in scopes) hits += list("SELECT id,collection,number,coalesce(matn,text),topic,source_id FROM hadith WHERE norm LIKE ? LIMIT $limit", arrayOf(like)) {
+        if ("hadith" in scopes) hits += list("SELECT id,collection,number,coalesce(matn,text),topic,source_id FROM hadith WHERE ${cond("norm").first} LIMIT $limit", cond("norm").second) {
             val t = if (it.s(1) == "nawawi") "الأربعون النووية – ${Arabic.digits(it.s(2))}" else "${if (it.s(5) == "bukhari") "البخاري" else "مسلم"} ${Arabic.digits(it.s(2))} – ${it.s(4)}"
             SearchHit("hadith", "${it.getInt(0)}", t, snippet(it.s(3)))
         }
-        if ("topics" in scopes) hits += list("SELECT i.topic_id,t.title,i.text,t.section FROM topic_item i JOIN topic t ON t.id=i.topic_id WHERE i.norm LIKE ? OR t.title LIKE ? LIMIT $limit", arrayOf(like, "%$query%")) {
+        if ("topics" in scopes) hits += list("SELECT i.topic_id,t.title,i.text,t.section FROM topic_item i JOIN topic t ON t.id=i.topic_id WHERE ${cond("i.norm").first} OR t.title LIKE ? LIMIT $limit", cond("i.norm").second + "%${query.trim()}%") {
             val sec = when (it.s(3)) { "aqeedah" -> "العقيدة"; "fiqh" -> "الفقه"; else -> "المسلم الجديد" }
             SearchHit("topic", "${it.getInt(0)}", "$sec: ${it.s(1)}", snippet(it.s(2)))
         }

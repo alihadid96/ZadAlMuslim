@@ -23,13 +23,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zad.muslim.data.SearchHit
 import com.zad.muslim.data.UserDb
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import com.zad.muslim.data.Zikr
 import com.zad.muslim.ui.*
 import com.zad.muslim.util.Arabic
 
 @Composable
-fun AzkarGroupsScreen(nav: Nav) {
+fun AzkarGroupsScreen(nav: Nav, initialQuery: String = "") {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val app = LocalApp.current
@@ -38,13 +44,35 @@ fun AzkarGroupsScreen(nav: Nav) {
     ZadScaffold(com.zad.muslim.util.tr("الأذكار والأدعية", "Adhkar & duas"), nav, showBack = false, actions = {
         IconButton(onClick = { nav.go("tasbeeh") }) { Icon(Icons.Filled.TouchApp, "المسبحة") }
     }) { pad ->
+        var q by rememberSaveable { mutableStateOf(initialQuery) }
+        val words = remember(q) { Arabic.normalize(q).split(' ').filter { it.isNotEmpty() } }
+        // بحث في عناوين الأبواب أولاً (كل الكلمات في أي ترتيب)، ثم في نصوص الأذكار نفسها
+        val shown = remember(words) { if (words.isEmpty()) groups else groups.filter { g -> Arabic.normalize(g.title).let { t -> words.all { it in t } } } }
+        var zikrHits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
+        LaunchedEffect(q) {
+            delay(250)
+            zikrHits = if (Arabic.normalize(q).length < 2) emptyList() else withContext(Dispatchers.IO) { repo.search(q, setOf("azkar"), 40) }
+        }
         LazyColumn(Modifier.padding(pad)) {
-            item { NoticeCard("المصدر الرئيس: «حصن المسلم» للشيخ سعيد بن وهف القحطاني مع تخريج كل ذكر كما ورد في الكتاب، إضافة إلى أدعية من القرآن الكريم وصحيح البخاري.", Modifier.padding(16.dp)) }
-            items(groups) { g ->
+            item {
+                OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp).testTag("azkar_search"),
+                    placeholder = { Text(com.zad.muslim.util.tr("ابحث في الأذكار… مثل: الخروج من المنزل", "Search adhkar… e.g. leaving home")) },
+                    leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                    trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Filled.Close, "مسح") } })
+            }
+            if (q.isEmpty()) item { NoticeCard("المصدر الرئيس: «حصن المسلم» للشيخ سعيد بن وهف القحطاني مع تخريج كل ذكر كما ورد في الكتاب، إضافة إلى أدعية من القرآن الكريم وصحيح البخاري.", Modifier.padding(16.dp)) }
+            else item { Spacer(Modifier.height(6.dp)) }
+            if (q.isNotEmpty() && shown.isEmpty() && zikrHits.isEmpty()) item { EmptyState(com.zad.muslim.util.tr("لا توجد نتائج", "No results")) }
+            items(shown) { g ->
                 ListRow(g.title, "${Arabic.digits(g.count)} ذكر",
                     leading = { NumberBadge(Arabic.digits(g.id)) },
                     trailing = { if (g.id in done) Icon(Icons.Filled.CheckCircle, "مكتمل اليوم", tint = MaterialTheme.colorScheme.primary) },
                     onClick = { nav.go("azkar/${g.id}") })
+            }
+            if (zikrHits.isNotEmpty()) {
+                item { Text(com.zad.muslim.util.tr("في نصوص الأذكار", "In the adhkar texts") + " (${Arabic.digits(zikrHits.size)})", style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) }
+                items(zikrHits) { h -> ListRow(h.title, h.snippet, onClick = { nav.go("zikr/${h.id}") }) }
             }
             item { Spacer(Modifier.height(16.dp)) }
         }

@@ -87,7 +87,10 @@ private fun NoteItem(n: DayNote, nav: Nav, onFatwa: (DayNote) -> Unit) {
 @Composable
 private fun FatwaDialog(n: DayNote?, onClose: () -> Unit) {
     if (n == null) return
+    val ctx = LocalContext.current
     AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text(tr("إغلاق", "Close")) } },
+        dismissButton = { TextButton(onClick = { shareText(ctx, n.title + "\n\n" + n.text + "\n\n" + n.ref + "\n\n— من تطبيق منهل المسلم") }) {
+            Icon(Icons.Filled.Share, null); Spacer(Modifier.width(4.dp)); Text(tr("مشاركة", "Share")) } },
         title = { Text(n.title) },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(n.text, style = MaterialTheme.typography.bodyLarge); SourceLine(n.ref) } })
 }
@@ -113,6 +116,9 @@ fun DayReminderCard(nav: Nav, date: LocalDate, tick: Int) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StarOrnament(18.dp); Spacer(Modifier.width(6.dp))
                     Text((if (i == 0) tr("تذكير اليوم · ", "Today · ") else "") + tr(o.ar, o.en), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (i == 0) IconButton(onClick = { shareDayCard(ctx, date, prefs.hijriAdjust, rest.map { it to repo.forOccasion(it) }) }, Modifier.testTag("day_share")) {
+                        Icon(Icons.Filled.Share, tr("مشاركة التذكير", "Share reminder"), tint = MaterialTheme.colorScheme.primary)
+                    }
                     if (i == 0) IconButton(onClick = { hidden = true; prefs.dayCardHidden = date.toString() }) { Icon(Icons.Filled.Close, tr("إخفاء لليوم", "Hide for today")) }
                 }
                 repo.forOccasion(o).forEach { NoteItem(it, nav) { n -> fatwa = n } }
@@ -149,6 +155,29 @@ private fun EidCard(o: Occasion, notes: List<DayNote>, onFatwa: (DayNote) -> Uni
         }
     }
 }
+
+/** نص «تذكير اليوم» كما يظهر في البطاقة: المناسبة، ثم كل نص بعنوانه ومرجعه. */
+internal fun dayCardText(date: LocalDate, adjust: Int, items: List<Pair<Occasion, List<DayNote>>>): String = buildString {
+    val h = Hijri.of(date, adjust)
+    append("تذكير اليوم – ").append(h.format()).append(" • ").append(Hijri.gregFormat(date)).append('\n')
+    items.forEach { (o, notes) ->
+        append('\n').append("🌙 ").append(o.ar).append('\n')
+        notes.forEach { n ->
+            append('\n').append(n.title).append('\n')
+            append('«').append(n.excerpt).append('»').append('\n')
+            append(n.ref).append('\n')
+        }
+    }
+    append('\n').append("— من تطبيق منهل المسلم")
+}
+
+private fun shareText(ctx: Context, text: String) {
+    val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+private fun shareDayCard(ctx: Context, date: LocalDate, adjust: Int, items: List<Pair<Occasion, List<DayNote>>>) =
+    shareText(ctx, dayCardText(date, adjust, items))
 
 private fun shareGreeting(ctx: Context) {
     val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "عيدكم مبارك، تقبّل الله منا ومنكم")

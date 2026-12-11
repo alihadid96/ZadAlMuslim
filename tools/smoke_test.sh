@@ -117,6 +117,19 @@ day_shot() {  # $1 التاريخ بصيغة MMDDhhmmYYYY.ss، $2 اسم الص�
   if [ "$seen" = "1" ]; then echo "OK: $2"; else expect_text "$3" "$2"; fi
 }
 day_shot 120415002026.00 day_friday "سورة الكهف"
+tap_desc() {  # $1 = وصف الأيقونة (content-desc)
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+  local B; B=$(python3 - "$OUT/ui.xml" "$1" <<'P'
+import re,sys
+x=open(sys.argv[1],encoding='utf-8').read(); t=re.escape(sys.argv[2])
+m=re.search(r'content-desc="'+t+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+print(f"{(int(m[1])+int(m[3]))//2} {(int(m[2])+int(m[4]))//2}" if m else "")
+P
+)
+  if [ -n "$B" ]; then adb shell input tap $B; sleep 2; echo "tapped desc '$1' at $B"; else echo "CHECK FAILED: desc '$1' not found"; CHECKS_FAILED=1; fi
+}
+open_route home; sleep 6; tap_desc "مشاركة التذكير"; sleep 3
+shot "${i}_day_friday_share_sheet" 1; i=$((i+1)); adb shell input keyevent KEYCODE_BACK; sleep 1
 tap_text "اقرأ سورة الكهف"; shot "${i}_day_friday_open_kahf" 5; i=$((i+1))
 day_shot 021315202027.00 ramadan_day6 "رمضان مبارك"
 open_route imsakiya; sleep 6; expect_text "إمساكية رمضان" "شاشة الإمساكية"; shot "${i}_imsakiya" 1; i=$((i+1))
@@ -131,6 +144,29 @@ open_route home; sleep 6; expect_text_absent "تذكير اليوم" "لا بط�
 open_route settings; sleep 5; adb shell input swipe 540 1700 540 700 300; sleep 1; adb shell input swipe 540 1700 540 900 300
 shot "${i}_settings_day_reminders" 2; i=$((i+1))
 
+
+
+# ---- 1.7.0: بحث الأذكار، البحث عن جملة بين أقواس، قضاء الفوائت، المسبحة بخط النظام الكبير
+enc() { python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$1"; }
+open_route "azkar_q/$(enc 'ذكر الخروج من المنزل')"; sleep 5
+expect_text "أذكار دخول المنزل والخروج منه" "بحث الأذكار: الخروج من المنزل"; shot "${i}_azkar_search_leaving_home" 1; i=$((i+1))
+open_route "search/$(enc '(يا أيها الذين أمنو)')"; sleep 7
+expect_text "بحث عن الجملة متصلة" "البحث بين أقواس"; expect_text "البقرة – ١٠٤" "آية البقرة ١٠٤ في النتائج"; shot "${i}_search_phrase_quran" 1; i=$((i+1))
+adb shell input swipe 540 1800 540 300 200; adb shell input swipe 540 1800 540 300 200; adb shell input swipe 540 1800 540 300 200; shot "${i}_search_phrase_scrolled" 2; i=$((i+1))
+open_route "search/$(enc '"إنما الأعمال بالنيات"')"; sleep 8
+for k in 1 2 3 4 5; do [ "$(has_text "صحيح البخاري – ١")" = "1" ] && break; adb shell input swipe 540 1800 540 600 300; sleep 1; done
+expect_text "صحيح البخاري – ١" "الكتب الستة ضمن البحث الشامل"; shot "${i}_search_phrase_lib" 1; i=$((i+1))
+
+open_route qada; sleep 5; shot "${i}_qada_empty" 1; i=$((i+1))
+tap_text "سنوات"; adb shell input text 10; sleep 2
+expect_text "١٧٧٢٠" "قضاء: ١٠ سنوات هجرية = ١٧٧٢٠ صلاة"; shot "${i}_qada_result" 1; i=$((i+1))
+tap_text "ابدأ متابعة القضاء"; sleep 2; tap_text "قضيت يوماً كاملاً (خمس صلوات)"; sleep 1
+expect_text "١٧٧١٥" "قضاء: بعد يوم كامل"; shot "${i}_qada_tracker" 1; i=$((i+1))
+adb shell input swipe 540 1700 540 600 300; shot "${i}_qada_tracker_scrolled" 2; i=$((i+1))
+
+adb shell settings put system font_scale 1.3; sleep 2
+open_route tasbeeh; sleep 5; expect_text "تصفير العداد" "زر تصفير المسبحة ظاهر بخط النظام الكبير"; shot "${i}_tasbeeh_big_font_scale" 1; i=$((i+1))
+adb shell settings put system font_scale 1.0; sleep 2
 
 # ---- 1.6.0: ورد الإمام النووي، تفسير ابن كثير من حزمة ‎.xz‎، المصحف بالخط المكبّر والوضع الأفقي
 open_route "azkar"; sleep 5

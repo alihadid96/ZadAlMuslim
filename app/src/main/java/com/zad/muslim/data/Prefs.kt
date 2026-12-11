@@ -77,6 +77,12 @@ class Prefs(ctx: Context) {
     var suhoorMin: Int get() = int("suhoor_min", 0); set(v) = put("suhoor_min", v)
     /** عمود الإمساك في الإمساكية: دقائق قبل الفجر (٠ = لا يظهر) */
     var imsakMin: Int get() = int("imsak_min", 0); set(v) = put("imsak_min", v)
+    /** قضاء الفوائت: المتبقي لكل صلاة (الفجر، الظهر، العصر، المغرب، العشاء) والعدد الأصلي لكل صلاة. */
+    var qadaLeft: List<Int>
+        get() = (sp.getString("qada_left", null) ?: "").split(',').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 5 } ?: List(5) { 0 }
+        set(v) = put("qada_left", v.joinToString(","))
+    var qadaTotal: Int get() = int("qada_total", 0); set(v) = put("qada_total", v)
+    var qadaPerDay: Int get() = int("qada_per_day", 1); set(v) = put("qada_per_day", v)
 
     // القرآن
     var lastSurah: Int get() = int("last_surah", 1); set(v) = put("last_surah", v)
