@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zad.muslim.data.SearchHit
 import com.zad.muslim.data.UserDb
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,8 @@ import kotlinx.coroutines.withContext
 import com.zad.muslim.data.Zikr
 import com.zad.muslim.ui.*
 import com.zad.muslim.util.Arabic
+
+private val AZKAR_STOP = setOf("ذكر", "الذكر", "اذكار", "الاذكار", "دعاء", "الدعاء", "ادعيه", "الادعيه", "دعا", "من", "في", "عند", "على", "الى", "عن", "ما", "يقال", "يقول")
 
 @Composable
 fun AzkarGroupsScreen(nav: Nav, initialQuery: String = "") {
@@ -45,13 +48,28 @@ fun AzkarGroupsScreen(nav: Nav, initialQuery: String = "") {
         IconButton(onClick = { nav.go("tasbeeh") }) { Icon(Icons.Filled.TouchApp, "المسبحة") }
     }) { pad ->
         var q by rememberSaveable { mutableStateOf(initialQuery) }
-        val words = remember(q) { Arabic.normalize(q).split(' ').filter { it.isNotEmpty() } }
+        // كلمات عامة مثل «ذكر» و«دعاء» و«من» لا تُشترط في العنوان (العناوين تكتب «أذكار…» و«الدعاء…»)
+        val words = remember(q) {
+            val all = Arabic.normalize(q).split(' ').filter { it.isNotEmpty() }
+            all.filterNot { it in AZKAR_STOP }.ifEmpty { all }
+        }
         // بحث في عناوين الأبواب أولاً (كل الكلمات في أي ترتيب)، ثم في نصوص الأذكار نفسها
         val shown = remember(words) { if (words.isEmpty()) groups else groups.filter { g -> Arabic.normalize(g.title).let { t -> words.all { it in t } } } }
-        var zikrHits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
-        LaunchedEffect(q) {
-            delay(250)
-            zikrHits = if (Arabic.normalize(q).length < 2) emptyList() else withContext(Dispatchers.IO) { repo.search(q, setOf("azkar"), 40) }
+        // نصوص الأذكار وعناوينها الفرعية (مثل «دعاء دخول المسجد») تُفهرس مرة واحدة في الذاكرة
+        val index by produceState<List<Triple<Zikr, String, String>>>(emptyList()) {
+            value = withContext(Dispatchers.IO) { repo.allAzkar().map { Triple(it, Arabic.normalize(it.subtitle), Arabic.normalize(it.text)) } }
+        }
+        val gTitle = remember(groups) { groups.associate { it.id to it.title } }
+        val zikrHits = remember(q, index) {
+            if (Arabic.normalize(q).length < 2) emptyList() else {
+                val phrase = Arabic.isPhraseQuery(q)
+                val ph = " " + Arabic.normalize(q)
+                index.filter { (_, sub, txt) ->
+                    if (phrase) (" $sub").contains(ph) || (" $txt").contains(ph) else words.all { w -> w in sub || w in txt }
+                }.sortedByDescending { (_, sub, _) -> words.count { it in sub } }.take(60).map { (z, _, _) ->
+                    SearchHit("zikr", "${z.id}", Arabic.stripTashkeel(z.subtitle).ifBlank { gTitle[z.groupId] ?: "" }, Arabic.snippetAround(z.text, words.joinToString(" ")))
+                }
+            }
         }
         LazyColumn(Modifier.padding(pad)) {
             item {

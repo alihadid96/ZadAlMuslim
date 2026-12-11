@@ -150,6 +150,8 @@ shot "${i}_settings_day_reminders" 2; i=$((i+1))
 enc() { python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$1"; }
 open_route "azkar_q/$(enc 'ذكر الخروج من المنزل')"; sleep 5
 expect_text "أذكار دخول المنزل والخروج منه" "بحث الأذكار: الخروج من المنزل"; shot "${i}_azkar_search_leaving_home" 1; i=$((i+1))
+open_route "azkar_q/$(enc 'دعاء دخول المسجد')"; sleep 5
+expect_text "دعاء دخول المسجد" "بحث الأذكار في العناوين الفرعية"; shot "${i}_azkar_search_mosque" 1; i=$((i+1))
 open_route "search/$(enc '(يا أيها الذين أمنو)')"; sleep 7
 expect_text "بحث عن الجملة متصلة" "البحث بين أقواس"; expect_text "البقرة – ١٠٤" "آية البقرة ١٠٤ في النتائج"; shot "${i}_search_phrase_quran" 1; i=$((i+1))
 adb shell input swipe 540 1800 540 300 200; adb shell input swipe 540 1800 540 300 200; adb shell input swipe 540 1800 540 300 200; shot "${i}_search_phrase_scrolled" 2; i=$((i+1))

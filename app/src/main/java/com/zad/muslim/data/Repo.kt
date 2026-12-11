@@ -103,6 +103,7 @@ class Repo(private val ctx: Context) {
     private val zikrCols = "id,group_id,subtitle,text,count,reference,source_id,kind"
     private fun mapZikr(c: Cursor) = Zikr(c.getInt(0), c.getInt(1), c.s(2), c.s(3), c.getInt(4), c.s(5), c.s(6), c.s(7))
     fun azkar(groupId: Int): List<Zikr> = list("SELECT $zikrCols FROM zikr WHERE group_id=? ORDER BY sort", arrayOf("$groupId"), ::mapZikr)
+    fun allAzkar(): List<Zikr> = list("SELECT $zikrCols FROM zikr ORDER BY group_id, sort", null, ::mapZikr)
     fun zikr(id: Int): Zikr? = list("SELECT $zikrCols FROM zikr WHERE id=?", arrayOf("$id"), ::mapZikr).firstOrNull()
     fun zikrGroup(id: Int): ZikrGroup? = zikrGroups().firstOrNull { it.id == id }
 
