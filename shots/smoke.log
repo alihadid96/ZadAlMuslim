@@ -1,0 +1,59 @@
+Performing Streamed Install
+Success
+tapped Damascus at 889 1810
+tapped 'ابحث باسم المدينة أو الدولة أو المقاطعة' at 552 1620
+tapped 'الأذان بالصوت' at 793 1436
+tapped 'نعم، يعمل دائماً' at 326 1207
+tapped 'نظام 12 ساعة' at 921 848
+tapped 'English' at 712 474
+tapped 'العربية' at 146 474
+tapped 'القرآن' at 760 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب القرآن
+tapped 'الأذكار' at 539 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب الأذكار
+tapped 'الحديث' at 319 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب الحديث
+tapped 'المزيد' at 99 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب المزيد
+OK: day_friday
+tapped desc 'مشاركة التذكير' at 281 1170
+tapped 'اقرأ سورة الكهف' at 498 1841
+OK: ramadan_day6
+OK: شاشة الإمساكية
+OK: ramadan29_eid_eve
+OK: eid_fitr_day
+OK: arafah_day
+OK: eid_adha_day
+OK: sunday_fast_monday
+OK: ordinary_day
+OK: لا بطاقة في يوم عادي
+OK: بحث الأذكار: الخروج من المنزل
+OK: بحث الأذكار في العناوين الفرعية
+OK: البحث بين أقواس
+OK: آية البقرة ١٠٤ في النتائج
+OK: الكتب الستة ضمن البحث الشامل
+tapped 'سنوات' at 893 562
+OK: قضاء: ١٠ سنوات هجرية = ١٧٧٢٠ صلاة
+tapped 'ابدأ متابعة القضاء' at 499 1533
+tapped 'قضيت يوماً كاملاً (خمس صلوات)' at 498 920
+OK: قضاء: بعد يوم كامل
+OK: زر تصفير المسبحة ظاهر بخط النظام الكبير
+OK: مجموعة ورد الإمام النووي في قائمة الأذكار
+OK: نص الورد ظاهر
+tapped 'تفعيل (دون إنترنت)' at 818 1846
+OK: فك حزمة ابن كثير بصيغة xz
+-rw------- 1 u0_a167 u0_a167 26386432 2026-12-08 15:03 /data/data/com.zad.muslim/no_backup/ibnkathir.db
+OK: ابن كثير 6236 آية
+OK: المصحف بالخط المكبّر
+rotation: mCurrentRotation=ROTATION_90
+screen still portrait; using a wide display size
+OK: الأفقي بالخط المكبّر يحافظ على الأسطر
+OK: الأفقي يحافظ على الأسطر
+OK: الحجم الافتراضي يطابق المطبوع
+adhan notification visible: 1
+-rw-r--r-- 1 runner runner 1365987 Dec 11 13:20 shots/adhan_demo.mp4
+SMOKE TEST PASSED (125 screens)
