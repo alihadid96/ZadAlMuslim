@@ -228,6 +228,32 @@ wait $REC 2>/dev/null || sleep 5
 adb pull /sdcard/adhan_demo.mp4 "$OUT/adhan_demo.mp4" > /dev/null 2>&1 || true
 ls -l "$OUT/adhan_demo.mp4" || true
 
+
+# ---- 1.8.0: الوضع الصامت وقت الصلاة (نحن بعد أذان المغرب بدقيقة) والنسخ الاحتياطي
+ringer() { adb shell settings get global mode_ringer | tr -d '\r'; }
+echo "ringer before: $(ringer)"
+PF=/data/data/$PKG/shared_prefs/zad_prefs.xml
+adb shell am force-stop $PKG; sleep 1
+adb shell "sed -i '/name=\"silent_/d; s#</map>#    <boolean name=\"silent_on\" value=\"true\" />\n    <int name=\"silent_delay\" value=\"0\" />\n    <int name=\"silent_min\" value=\"15\" />\n</map>#' $PF"
+open_route settings; sleep 8
+R=$(ringer); if [ "$R" = "1" ]; then echo "OK: الهاتف على الاهتزاز وقت المغرب"; else echo "CHECK FAILED: الصامت لم يعمل (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+adb shell cmd statusbar expand-notifications; sleep 3
+expect_text "الهاتف على الاهتزاز لصلاة المغرب" "إشعار الوضع الصامت"; shot "${i}_silent_notification" 1; i=$((i+1))
+if [ "$(has_text "إعادة الصوت الآن")" = "1" ]; then tap_text "إعادة الصوت الآن"; else
+  echo "note: action collapsed in shade; sending the same action directly"
+  adb shell am broadcast -n $PKG/.notify.AlarmReceiver --es kind silent_off --es key user > /dev/null; fi
+sleep 4; adb shell cmd statusbar collapse; sleep 1
+R=$(ringer); if [ "$R" = "2" ]; then echo "OK: عاد الصوت بزر الإشعار"; else echo "CHECK FAILED: لم يعد الصوت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+open_route home; sleep 6
+R=$(ringer); if [ "$R" = "2" ]; then echo "OK: لا يعود الصامت بعد أن أعاد المستخدم الصوت"; else echo "CHECK FAILED: عاد الصامت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+open_route settings; sleep 5
+for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "يبقى صامتاً لمدة")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+expect_text "يبقى صامتاً لمدة" "إعدادات الوضع الصامت"; shot "${i}_settings_silent" 1; i=$((i+1))
+adb shell input swipe 540 1500 540 900 300; shot "${i}_settings_silent_next" 2; i=$((i+1))
+for k in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(has_text "لم تحفظ نسخة احتياطية بعد")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+tap_text "استعادة"; sleep 2; expect_text "اختيار الملف" "تأكيد قبل الاستعادة"; shot "${i}_backup_restore_confirm" 1; i=$((i+1))
+tap_text "إلغاء"; sleep 1
+
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true
 sleep 3

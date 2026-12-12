@@ -52,6 +52,7 @@ object Alarms {
             description = "التذكير قبل خروج وقت الصلاة، وتذكير زكاة الفطر"; enableVibration(true); vibrationPattern = VIBRATION
         })
         AdhanService.ensureChannel(ctx)
+        SilentMode.ensureChannel(ctx)
     }
 
     private fun pi(ctx: Context, req: Int, kind: String, key: String): PendingIntent {
@@ -141,6 +142,8 @@ object Alarms {
                     set(ctx, LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusHours(1), pi(ctx, 701, "suhoor", "check"))
                 }
             }
+            // الوضع الصامت وقت الصلاة (متوقف افتراضياً)
+            runCatching { SilentMode.schedule(ctx, today, tomorrow, now) }
             // تحديث الويدجت عند كل صلاة
             val (_, nextAt) = PrayerRepo.next(ctx)
             set(ctx, nextAt.plusSeconds(5), pi(ctx, 400, "widget", "tick"))
@@ -237,6 +240,8 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val (kind, key) = Alarms.extras(intent)
         if (kind == "widget") { ZadWidget.updateAll(context); Alarms.scheduleAll(context); return }
+        if (kind == "silent_on") { SilentMode.start(context, key); Alarms.scheduleAll(context); return }
+        if (kind == "silent_off") { SilentMode.restore(context, byUser = key == "user"); Alarms.scheduleAll(context); return }
         Alarms.handle(context, kind, key)
     }
 }

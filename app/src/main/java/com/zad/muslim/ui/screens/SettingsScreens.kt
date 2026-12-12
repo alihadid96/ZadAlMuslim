@@ -33,6 +33,7 @@ import com.zad.muslim.notify.Alarms
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
+import com.zad.muslim.util.Hijri
 import com.zad.muslim.util.tr
 import com.zad.muslim.widget.ZadWidget
 import kotlinx.coroutines.Dispatchers
@@ -95,9 +96,12 @@ fun SettingsScreen(nav: Nav) {
 
     fun reschedule() { Alarms.scheduleAll(ctx); ZadWidget.updateAll(ctx) }
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { reschedule() }
+    var lastBackup by remember { mutableLongStateOf(p.lastBackup) }
+    var confirmRestore by remember { mutableStateOf(false) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
             ctx.contentResolver.openOutputStream(uri)!!.use { it.write(user.exportJson(p).toByteArray()) }
+            p.lastBackup = System.currentTimeMillis(); lastBackup = p.lastBackup
             Toast.makeText(ctx, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_SHORT).show()
         }.onFailure { Toast.makeText(ctx, "تعذّر الحفظ: ${it.message}", Toast.LENGTH_LONG).show() }
     }
@@ -176,6 +180,9 @@ fun SettingsScreen(nav: Nav) {
                 endRem = it; p.endReminder = it
                 if (it) askNotif() else reschedule()
             }
+
+            SectionTitle(tr("الوضع الصامت وقت الصلاة", "Silent at prayer time"))
+            SilentSettingsSection(p) { if (p.silentOn) askNotif() else reschedule() }
 
             SectionTitle(tr("تذكير اليوم ورمضان", "Daily reminders & Ramadan"))
             SwitchRow(tr("إشعار بتذكير اليوم", "Notify me of the day's reminder"),
@@ -256,11 +263,19 @@ fun SettingsScreen(nav: Nav) {
             updateMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
             SectionTitle(tr("النسخ الاحتياطي", "Backup"))
-            Text("يشمل المفضلة والعلامات والملاحظات وتقدم الأذكار والقراءة والمهام والإعدادات. يُحفظ في ملف على جهازك فقط.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("يشمل المفضلة والعلامات والملاحظات وتقدم الأذكار والقراءة والمهام، ومتابعة قضاء الصلوات، والإعدادات (ومنها الموقع والأذان والوضع الصامت). يُحفظ في ملف على جهازك فقط، فاحفظه في مكان آمن (مثل Google Drive أو بإرساله لنفسك) لتستعيده على هاتف جديد.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (lastBackup > 0) "آخر نسخة: ${java.time.Instant.ofEpochMilli(lastBackup).atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { Hijri.gregFormat(it) }}" else "لم تحفظ نسخة احتياطية بعد.",
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { exporter.launch("manhal-backup-${java.time.LocalDate.now()}.json") }) { Text("تصدير") }
-                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("استعادة") }
+                OutlinedButton(onClick = { confirmRestore = true }) { Text("استعادة") }
             }
+            if (confirmRestore) AlertDialog(onDismissRequest = { confirmRestore = false },
+                title = { Text("استعادة نسخة احتياطية") },
+                text = { Text("ستحلّ بيانات الملف محل المفضلة والعلامات والملاحظات والإعدادات الحالية على هذا الهاتف. هل تريد المتابعة؟") },
+                confirmButton = { TextButton(onClick = { confirmRestore = false; importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("اختيار الملف") } },
+                dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("إلغاء") } })
 
             SectionTitle(tr("حول التطبيق", "About"))
             TextButton(onClick = { nav.go("sources") }) { Text(tr("المصادر الشرعية والتراخيص ←", "Sources & licenses ←")) }
@@ -275,7 +290,7 @@ fun SettingsScreen(nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
-                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.7.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.8.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",

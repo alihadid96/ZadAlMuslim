@@ -82,6 +82,17 @@ class Prefs(ctx: Context) {
         get() = (sp.getString("qada_left", null) ?: "").split(',').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 5 } ?: List(5) { 0 }
         set(v) = put("qada_left", v.joinToString(","))
     var qadaTotal: Int get() = int("qada_total", 0); set(v) = put("qada_total", v)
+    /** الوضع الصامت وقت الصلاة (متوقف افتراضياً). */
+    var silentOn: Boolean get() = bool("silent_on", false); set(v) = put("silent_on", v)
+    /** "vibrate" (لا يحتاج إذناً) أو "silent" (يحتاج إذن «عدم الإزعاج»). */
+    var silentMode: String get() = str("silent_mode", "vibrate"); set(v) = put("silent_mode", v)
+    var silentDelay: Int get() = int("silent_delay", 5); set(v) = put("silent_delay", v)
+    var silentMin: Int get() = int("silent_min", 30); set(v) = put("silent_min", v)
+    var silentJumuahMin: Int get() = int("silent_jumuah_min", 60); set(v) = put("silent_jumuah_min", v)
+    var silentPrayers: Set<String>
+        get() = (sp.getString("silent_prayers", null) ?: "fajr,dhuhr,asr,maghrib,isha").split(',').filter { it.isNotEmpty() }.toSet()
+        set(v) = put("silent_prayers", v.joinToString(","))
+    var lastBackup: Long get() = sp.getLong("last_backup", 0L); set(v) { sp.edit().putLong("last_backup", v).apply() }
     var qadaPerDay: Int get() = int("qada_per_day", 1); set(v) = put("qada_per_day", v)
 
     // القرآن
@@ -110,7 +121,8 @@ class Prefs(ctx: Context) {
     fun importJson(o: JSONObject) {
         val e = sp.edit()
         for (k in o.keys()) {
-            if (k == "content_version") continue
+            // حالة خاصة بهذا الجهاز لا تُنقل: أرقام نسخ الملفات المفكوكة، وحالة الصامت الجارية، وإخفاء بطاقة اليوم
+            if (k == "content_version" || k.endsWith("_version") || k.startsWith("silent_state_") || k == "day_card_hidden" || k == "last_backup") continue
             val it = o.getJSONObject(k)
             when (it.getString("t")) {
                 "i" -> e.putInt(k, it.getInt("v"))
