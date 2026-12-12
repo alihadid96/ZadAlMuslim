@@ -44,7 +44,7 @@ fun SilentSettingsSection(p: Prefs, reschedule: () -> Unit) {
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(tr("الوضع الصامت وقت الصلاة", "Silence the phone at prayer time"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("تفعيل", "Enable"), style = MaterialTheme.typography.bodyMedium)
             Text(tr("يحوّل الهاتف إلى الاهتزاز بعد الأذان ثم يعيد الصوت تلقائياً", "Switches to vibrate after the Adhan, then restores sound"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -65,7 +65,7 @@ fun SilentSettingsSection(p: Prefs, reschedule: () -> Unit) {
         }
     }
 
-    Text(tr("يبدأ بعد الأذان بـ: ${Arabic.digits(delay)} دقائق", "Starts after the Adhan: $delay min"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+    Text(if (delay == 0) tr("يبدأ: مع الأذان", "Starts: at the Adhan") else tr("يبدأ بعد الأذان بـ ${Arabic.digits(delay)} دقائق", "Starts $delay min after the Adhan"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(0, 5, 10, 15, 20).forEach { m -> FilterChip(delay == m, { delay = m; p.silentDelay = m; apply() }, label = { Text(if (m == 0) tr("مع الأذان", "At Adhan") else Arabic.digits(m)) }) }
     }
