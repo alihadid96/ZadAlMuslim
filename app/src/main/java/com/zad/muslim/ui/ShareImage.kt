@@ -116,12 +116,15 @@ object ShareImage {
             val cut = body.take(lo).let { s -> s.substring(0, s.lastIndexOf(' ').takeIf { it > lo / 2 } ?: s.length) }
             body = "$cut …"; lay = layout(body, size)
         }
-        // المرجع تحت النص مباشرة، والكتلة كلها في وسط المساحة
-        val refP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = cairo; color = GOLD_LIGHT; textSize = 36f; textAlign = Paint.Align.CENTER }
-        val blockH = lay.height + 90f
+        // المرجع تحت النص مباشرة (يلتف على سطرين إن طال)، والكتلة كلها في وسط المساحة
+        val refP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = cairo; color = GOLD_LIGHT; textSize = 34f }
+        val refText = card.ref.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
+        val refLay = StaticLayout.Builder.obtain(refText, 0, refText.length, refP, boxW)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER).setTextDirection(TextDirectionHeuristics.RTL).setMaxLines(3).build()
+        val blockH = lay.height + 30f + refLay.height
         val y0 = top + ((bottomLimit + 70f - top) - blockH) / 2f
         c.save(); c.translate(110f, y0); lay.draw(c); c.restore()
-        c.drawText(card.ref, W / 2f, y0 + lay.height + 70f, refP)
+        c.save(); c.translate(110f, y0 + lay.height + 30f); refLay.draw(c); c.restore()
 
         // التذييل: اسم التطبيق
         val foot = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = cairoBold; color = GOLD_LIGHT; textSize = 44f; textAlign = Paint.Align.CENTER }
