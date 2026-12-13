@@ -270,7 +270,7 @@ open_route home; sleep 6
 for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "حديث اليوم")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
 tap_text "حديث اليوم"; sleep 1; shot "${i}_home_daily_hadith" 1; i=$((i+1))
 tap_desc "مشاركة"; share_flow share_daily_hadith
-open_route "mushaf/50"; sleep 7; adb shell input swipe 540 900 540 900 900; share_flow share_mushaf_ayah
+open_route "mushaf/50"; sleep 7; adb shell input swipe 700 1010 700 1010 1000; share_flow share_mushaf_ayah
 open_route "lib/uid/bukhari:6412"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith
 open_route "lib/uid/bukhari:1"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith_long
 

@@ -13,6 +13,8 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
@@ -50,6 +52,11 @@ object ShareImage {
     private const val GOLD_LIGHT = 0xFFE8CD86.toInt()
 
     /** يبدأ نص الحديث من الصحابي إن كان المتن بين علامتي تنصيص (يُحذف السند فقط، والباقي كما هو). */
+    private inline fun String.indexOfFirst(from: Int, pred: (Char) -> Boolean): Int {
+        for (i in from until length) if (pred(this[i])) return i
+        return -1
+    }
+
     fun fromCompanion(text: String): String {
         val q = text.indexOfFirst { it == '"' || it == '«' }
         if (q <= 0) return text
@@ -60,7 +67,12 @@ object ShareImage {
         val m = re.findAll(head).lastOrNull() ?: return text
         if (!plainHead.contains("عن")) return text
         val start = m.range.first + (if (m.groupValues[1].isEmpty()) 0 else 1)
-        return text.substring(start).trim()
+        // ينتهي عند علامة التنصيص التي تغلق المتن (ما بعدها غالباً إسناد آخر)
+        // نقطع فقط إن كان في النص زوج واحد من علامات التنصيص، حتى لا يُقطع متن فيه اقتباس داخلي
+        val quotes = text.count { it == '"' || it == '«' || it == '»' }
+        val close = text.indexOfFirst(q + 1) { it == '"' || it == '»' }
+        val end = if (quotes == 2 && close > q) close + 1 else text.length
+        return text.substring(start, end).trim()
     }
 
     private fun clean(s: String) = s.replace("‏", "").replace("‎", "").replace(Regex("\\s+"), " ").trim()
@@ -135,11 +147,12 @@ object ShareImage {
 fun ShareSheet(card: ShareCard, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val bmp by produceState<Bitmap?>(null, card) { value = withContext(Dispatchers.Default) { runCatching { ShareImage.render(ctx, card) }.getOrNull() } }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // تُفتح كاملة حتى تظهر الأزرار مباشرة، والمعاينة بارتفاع ثابت يناسب الشاشات الصغيرة
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("مشاركة", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.fillMaxWidth(0.62f).aspectRatio(1080f / 1350f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(300.dp).aspectRatio(1080f / 1350f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                 val b = bmp
                 if (b != null) Image(b.asImageBitmap(), "معاينة الصورة", Modifier.fillMaxSize()) else CircularProgressIndicator()
             }
