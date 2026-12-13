@@ -2,7 +2,13 @@
 
 package com.zad.muslim.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.sp
+import com.zad.muslim.ui.theme.QuranFont
+import com.zad.muslim.ui.theme.LocalZadText
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -50,6 +56,8 @@ fun HomeScreen(nav: Nav) {
     LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(PrayerRepo.zone(prefs)); delay(1000) } }
     val next = remember(app.tick, now.minute) { if (hasLoc) PrayerRepo.next(ctx) else null }
     val zikr = remember { repo.dailyZikr(today.dayOfYear) }
+    val dAyah = remember(today) { repo.dailyAyah(today.dayOfYear) }
+    val dHadith = remember(today) { repo.dailyHadith(today.dayOfYear) }
     val pagesToday = remember(app.tick) { user.pagesRead() }
     val groupsDone = remember(app.tick) { user.groupsDone() }
 
@@ -152,6 +160,8 @@ fun HomeScreen(nav: Nav) {
             }
 
             Spacer(Modifier.height(12.dp))
+            DailyVerseCard(dAyah, dHadith, nav)
+            Spacer(Modifier.height(12.dp))
             if (zikr != null) Card(onClick = { nav.go("zikr/${zikr.id}") }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { StarOrnament(16.dp); Spacer(Modifier.width(6.dp)); Text(tr("ذكر اليوم", "Dhikr of the day"), style = MaterialTheme.typography.titleSmall) }
@@ -242,4 +252,38 @@ object Contact {
         runCatching { ctx.startActivity(android.content.Intent.createChooser(i, tr("تواصل معنا", "Contact us")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { android.widget.Toast.makeText(ctx, EMAIL, android.widget.Toast.LENGTH_LONG).show() }
     }
+}
+
+/** بطاقة «آية اليوم» و«حديث اليوم» مع زر المشاركة (صورة أو نص أو نسخ). */
+@Composable
+private fun DailyVerseCard(ayah: com.zad.muslim.data.Zikr?, hadith: com.zad.muslim.data.Hadith?, nav: Nav) {
+    if (ayah == null && hadith == null) return
+    var tab by rememberSaveable { mutableIntStateOf(if (ayah != null) 0 else 1) }
+    var share by remember { mutableStateOf<ShareCard?>(null) }
+    val qSize = LocalZadText.current.quranSize
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (ayah != null) FilterChip(tab == 0, { tab = 0 }, label = { Text(tr("آية اليوم", "Verse of the day")) })
+                Spacer(Modifier.width(8.dp))
+                if (hadith != null) FilterChip(tab == 1, { tab = 1 }, label = { Text(tr("حديث اليوم", "Hadith of the day")) })
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = {
+                    share = if (tab == 0 && ayah != null) ShareCard("آية", ayah.text, ayah.reference.replace("، الآية", " • الآية"), quran = true,
+                        plain = "﴿${com.zad.muslim.util.Arabic.quranForExport(ayah.text)}﴾\n[${ayah.reference}]")
+                    else hadith?.let { ShareCard("حديث", it.text, it.sourceLabel, quran = false, plain = "${it.text}\n\n[${it.sourceLabel}]") }
+                }, modifier = Modifier.testTag("daily_share")) { Icon(Icons.Filled.Share, tr("مشاركة", "Share"), tint = MaterialTheme.colorScheme.primary) }
+            }
+            if (tab == 0 && ayah != null) {
+                Text(ayah.text, Modifier.fillMaxWidth().clickable { nav.go("zikr/${ayah.id}") }, style = androidx.compose.ui.text.TextStyle(fontFamily = QuranFont,
+                    fontSize = (qSize * 0.85f).sp, lineHeight = (qSize * 1.7f).sp, textAlign = TextAlign.Center))
+                SourceLine(ayah.reference)
+            } else if (hadith != null) {
+                Text(hadith.text, Modifier.fillMaxWidth().clickable { nav.go("hadith/${hadith.id}") }, style = MaterialTheme.typography.bodyLarge, maxLines = 9,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                SourceLine(hadith.sourceLabel)
+            }
+        }
+    }
+    share?.let { ShareSheet(it) { share = null } }
 }

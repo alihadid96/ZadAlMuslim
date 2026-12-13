@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,6 +73,7 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
     val scope = rememberCoroutineScope()
     var toolbar by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Ayah?>(null) }
+    var shareAyah by remember { mutableStateOf<ShareCard?>(null) }
     var hl by remember { mutableStateOf(if (highlightSurah > 0) highlightSurah to highlightAyah else null) }
     var pickSurah by remember { mutableStateOf(false) }
     var marks by remember { mutableStateOf(user.bookmarks().map { it.first }.toSet()) }
@@ -93,6 +96,10 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
                 MushafPageView(i + 1, hl, marks, onTapPage = { toolbar = !toolbar }, onTapAyah = { s, a ->
                     hl = s to a
                     selected = repo.ayah(s * 1000 + a)
+                }, onLongAyah = { s, a ->
+                    // ضغط مطوّل على الآية: مشاركتها كصورة أو نص
+                    hl = s to a
+                    repo.ayah(s * 1000 + a)?.let { ay -> shareAyah = ayahCard(ay, repo.surah(s).name) }
                 })
             }
         }
@@ -133,6 +140,7 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
     }
 
     selected?.let { a -> AyahSheet(a) { selected = null; marks = user.bookmarks().map { it.first }.toSet() } }
+    shareAyah?.let { ShareSheet(it) { shareAyah = null; hl = null } }
 
     if (pickSurah) {
         AlertDialog(onDismissRequest = { pickSurah = false }, confirmButton = { TextButton(onClick = { pickSurah = false }) { Text(tr("إغلاق", "Close")) } },
@@ -154,7 +162,7 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
 }
 
 @Composable
-private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTapPage: () -> Unit, onTapAyah: (Int, Int) -> Unit) {
+private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTapPage: () -> Unit, onTapAyah: (Int, Int) -> Unit, onLongAyah: (Int, Int) -> Unit) {
     val repo = LocalRepo.current
     val app = LocalApp.current
     val lines = remember(page) { repo.mushafPage(page) }
@@ -203,7 +211,7 @@ private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTa
             val enlarge = (app.prefs.quranFont / 26f).coerceAtLeast(1f)
             val reflow = !landscape && enlarge > 1.02f
             val word: @Composable (String, MushafSeg, Float) -> Unit = { w, sg, sp ->
-                MushafWord(w, sg, sp, ink, hl, marks, hlColor, markColor, noRipple, onTapAyah)
+                MushafWord(w, sg, sp, ink, hl, marks, hlColor, markColor, noRipple, onTapAyah, onLongAyah)
             }
             if (!reflow) {
                 // مطابق للمطبوع: ١٥ سطراً بالكلمات نفسها (في الوضع الأفقي بخط أكبر مع التمرير للأسفل)
@@ -284,15 +292,16 @@ private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTa
 
 private data class W(val text: String, val seg: MushafSeg, val w: Float)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MushafWord(w: String, sg: MushafSeg, sp: Float, ink: Color, hl: Pair<Int, Int>?, marks: Set<Int>, hlColor: Color, markColor: Color,
-                       noRipple: MutableInteractionSource, onTapAyah: (Int, Int) -> Unit) {
+                       noRipple: MutableInteractionSource, onTapAyah: (Int, Int) -> Unit, onLongAyah: (Int, Int) -> Unit) {
     val isHl = hl != null && hl.first == sg.surah && hl.second == sg.ayah
     val isMark = (sg.surah * 1000 + sg.ayah) in marks
     Text(w, maxLines = 1, softWrap = false, style = TextStyle(fontFamily = QuranFont, fontSize = sp.sp, color = ink, textAlign = TextAlign.Center),
         modifier = Modifier
             .background(if (isHl) hlColor else if (isMark) markColor else Color.Transparent, RoundedCornerShape(4.dp))
-            .clickable(interactionSource = noRipple, indication = null) { onTapAyah(sg.surah, sg.ayah) })
+            .combinedClickable(interactionSource = noRipple, indication = null, onLongClick = { onLongAyah(sg.surah, sg.ayah) }) { onTapAyah(sg.surah, sg.ayah) })
 }
 
 @Composable
@@ -305,4 +314,11 @@ private fun SurahHeader(name: String, fontSp: Float) {
             Spacer(Modifier.width(14.dp)); StarOrnament(12.dp)
         }
     }
+}
+
+/** بطاقة مشاركة الآية بنصها في مصحف المدينة ومرجعها. */
+internal fun ayahCard(a: Ayah, surahName: String): ShareCard {
+    val ref = "سورة $surahName، الآية ${Arabic.digits(a.ayah)}"
+    return ShareCard("آية", a.text + Arabic.ayahMark(a.ayah), "سورة $surahName • ${Arabic.digits(a.ayah)}", quran = true,
+        plain = "﴿${Arabic.quranForExport(a.text)}﴾\n[$ref]")
 }

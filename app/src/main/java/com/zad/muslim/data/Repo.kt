@@ -113,6 +113,18 @@ class Repo(private val ctx: Context) {
         return if (pool.isEmpty()) null else pool[dayOfYear % pool.size]
     }
 
+    /** آية اليوم: من «الأدعية القرآنية» (آيات كاملة بمراجعها)، تتغير يومياً بالترتيب. */
+    fun dailyAyah(dayOfYear: Int): Zikr? {
+        val pool = list("SELECT $zikrCols FROM zikr WHERE group_id=(SELECT id FROM zikr_group WHERE title='الأدعية القرآنية') ORDER BY sort", null, ::mapZikr)
+        return if (pool.isEmpty()) null else pool[dayOfYear % pool.size]
+    }
+
+    /** حديث اليوم: من الأربعين النووية (ما يتسع منها لبطاقة واحدة)، يتغير يومياً بالترتيب. */
+    fun dailyHadith(dayOfYear: Int): Hadith? {
+        val pool = list("SELECT $hadithCols FROM hadith WHERE collection='nawawi' AND length(text) <= 800 ORDER BY sort", null, ::mapHadith)
+        return if (pool.isEmpty()) null else pool[dayOfYear % pool.size]
+    }
+
     // ---------------- Hadith
     private val hadithCols = "id,collection,number,text,matn,narrator,topic,book_name,also_in,grade,sharh,source_id"
     private fun mapHadith(c: Cursor) = Hadith(c.getInt(0), c.s(1), c.s(2), c.s(3), c.sn(4), c.sn(5), c.sn(6), c.sn(7), c.sn(8), c.sn(9), c.sn(10), c.s(11))

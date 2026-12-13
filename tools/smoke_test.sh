@@ -254,6 +254,26 @@ for k in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(has_text "لم تحفظ نسخة ا
 tap_text "استعادة"; sleep 2; expect_text "اختيار الملف" "تأكيد قبل الاستعادة"; shot "${i}_backup_restore_confirm" 1; i=$((i+1))
 tap_text "إلغاء"; sleep 1
 
+
+# ---- 1.9.0: المشاركة كصورة (آية اليوم، حديث اليوم، ضغط مطوّل في المصحف، حديث في المكتبة)
+pull_share() { adb shell "cp /data/data/$PKG/cache/share/manhal-share.png /sdcard/ms.png" && adb pull /sdcard/ms.png "$OUT/$1.png" > /dev/null 2>&1 && echo "OK: صورة المشاركة $1" || { echo "CHECK FAILED: لم تُنشأ صورة $1"; CHECKS_FAILED=1; }; }
+share_flow() {  # $1 = اسم الصورة
+  sleep 3; expect_text "مشاركة كصورة" "نافذة المشاركة ($1)"; shot "${i}_${1}_sheet" 1; i=$((i+1))
+  tap_text "مشاركة كصورة"; sleep 3; shot "${i}_${1}_chooser" 1; i=$((i+1)); adb shell input keyevent KEYCODE_BACK; sleep 1
+  pull_share "$1"
+}
+open_route home; sleep 6
+for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "آية اليوم")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+expect_text "آية اليوم" "بطاقة آية اليوم"; shot "${i}_home_daily_ayah" 1; i=$((i+1))
+tap_desc "مشاركة"; share_flow share_daily_ayah
+open_route home; sleep 6
+for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "حديث اليوم")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+tap_text "حديث اليوم"; sleep 1; shot "${i}_home_daily_hadith" 1; i=$((i+1))
+tap_desc "مشاركة"; share_flow share_daily_hadith
+open_route "mushaf/50"; sleep 7; adb shell input swipe 540 900 540 900 900; share_flow share_mushaf_ayah
+open_route "lib/uid/bukhari:6412"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith
+open_route "lib/uid/bukhari:1"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith_long
+
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true
 sleep 3

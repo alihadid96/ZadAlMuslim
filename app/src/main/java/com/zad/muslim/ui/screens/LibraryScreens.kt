@@ -254,7 +254,10 @@ fun LibraryHadithScreen(nav: Nav, id: Int) {
                 }
                 if (h.number.contains("مستنتج")) NoticeCard("رقم هذه الرواية فارغ في المصدر واستُنتج من ترتيب الروايات المجاورة.", Modifier.padding(top = 8.dp))
                 SourceLine("$ref\n${coll.numbering}")
-                Row { ShareCopyButtons("${h.text ?: ""}\n\n[$ref]") }
+                Row {
+                    // مشاركة كصورة: المتن من الصحابي (يُحذف السند فقط)، والنص الكامل يبقى للنسخ والمشاركة كنص
+                    ShareCardButton { ShareCard("حديث", ShareImage.fromCompanion(h.text ?: ""), ref, quran = false, plain = "${h.text ?: ""}\n\n[$ref]") }
+                }
 
                 Row {
                     if (h.seq > 1) TextButton(onClick = { lib.neighbour(h, -1)?.let { nav.c.popBackStack(); nav.go("lib/h/${it.id}") } }) { Text("السابق") }
