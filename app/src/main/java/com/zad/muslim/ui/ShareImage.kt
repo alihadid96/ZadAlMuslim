@@ -98,6 +98,7 @@ object ShareImage {
 
         // النص: يصغر الخط حتى يتسع، وإن طال جداً يُختصر بعلامة «…»
         val top = 200f; val bottomLimit = 1060f; val boxW = W - 2 * 110
+        val avail = bottomLimit - top - 130f  // مساحة للمرجع تحت النص
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bodyFace; color = android.graphics.Color.WHITE }
         var body = clean(card.body)
         fun layout(text: String, size: Float): StaticLayout {
@@ -109,10 +110,10 @@ object ShareImage {
         var size = if (card.quran) 64f else 54f
         val min = if (card.quran) 34f else 30f
         var lay = layout(body, size)
-        while (lay.height > bottomLimit - top && size > min) { size -= 2f; lay = layout(body, size) }
-        if (lay.height > bottomLimit - top) {
+        while (lay.height > avail && size > min) { size -= 2f; lay = layout(body, size) }
+        if (lay.height > avail) {
             var lo = 0; var hi = body.length
-            while (lo < hi) { val mid = (lo + hi + 1) / 2; if (layout(body.take(mid) + " …", size).height <= bottomLimit - top) lo = mid else hi = mid - 1 }
+            while (lo < hi) { val mid = (lo + hi + 1) / 2; if (layout(body.take(mid) + " …", size).height <= avail) lo = mid else hi = mid - 1 }
             val cut = body.take(lo).let { s -> s.substring(0, s.lastIndexOf(' ').takeIf { it > lo / 2 } ?: s.length) }
             body = "$cut …"; lay = layout(body, size)
         }
