@@ -121,17 +121,42 @@ class Prefs(ctx: Context) {
     fun importJson(o: JSONObject) {
         val e = sp.edit()
         for (k in o.keys()) {
-            // حالة خاصة بهذا الجهاز لا تُنقل: أرقام نسخ الملفات المفكوكة، وحالة الصامت الجارية، وإخفاء بطاقة اليوم
-            if (k == "content_version" || k.endsWith("_version") || k.startsWith("silent_state_") || k == "day_card_hidden" || k == "last_backup") continue
-            val it = o.getJSONObject(k)
-            when (it.getString("t")) {
-                "i" -> e.putInt(k, it.getInt("v"))
-                "l" -> e.putLong(k, it.getLong("v"))
-                "f" -> e.putFloat(k, it.getDouble("v").toFloat())
-                "b" -> e.putBoolean(k, it.getBoolean("v"))
-                "s" -> e.putString(k, it.getString("v"))
+            // نقبل الإعدادات المعروفة فقط (الملف قد يكون مصنوعاً)، ولا ننقل حالة خاصة بالجهاز القديم
+            if (k !in BACKUP_KEYS) continue
+            val it = o.optJSONObject(k) ?: continue
+            val cur = sp.all[k]
+            runCatching {
+                when (it.getString("t")) {
+                    "i" -> if (cur == null || cur is Int) e.putInt(k, it.getInt("v"))
+                    "l" -> if (cur == null || cur is Long) {
+                        val v = it.getLong("v")
+                        // الإحداثيات مخزّنة كبتات double: نرفض القيم خارج النطاق حتى لا تُحسب مواقيت خاطئة
+                        val ok = when (k) {
+                            "lat" -> java.lang.Double.longBitsToDouble(v).let { d -> !d.isNaN() && d in -90.0..90.0 }
+                            "lng" -> java.lang.Double.longBitsToDouble(v).let { d -> !d.isNaN() && d in -180.0..180.0 }
+                            else -> true
+                        }
+                        if (ok) e.putLong(k, v)
+                    }
+                    "f" -> if (cur == null || cur is Float) e.putFloat(k, it.getDouble("v").toFloat())
+                    "b" -> if (cur == null || cur is Boolean) e.putBoolean(k, it.getBoolean("v"))
+                    "s" -> if (cur == null || cur is String) it.getString("v").takeIf { v -> v.length <= 2000 }?.let { v -> e.putString(k, v) }
+                }
             }
         }
         e.apply()
+    }
+
+    companion object {
+        /** مفاتيح الإعدادات التي تُستعاد من النسخة الاحتياطية (اختبار وحدة يتأكد أن كل مفتاح في هذا الملف مذكور هنا أو مستثنى عمداً). */
+        val BACKUP_KEYS = setOf(
+            "adhan_in_silent", "adhan_mode", "adhan_voice", "asr_hanafi", "azkar_e_min", "azkar_e_on", "azkar_m_min", "azkar_m_on",
+            "calc_method", "daily_pages", "day_notes_notify", "end_reminder", "high_lat", "hijri_adj", "imsak_min", "lang",
+            "last_ayah", "last_surah", "lat", "lng", "loc_mode", "loc_name", "madhab", "madhab_compare", "onboarded", "pre_alert",
+            "qada_left", "qada_per_day", "qada_total", "quran_font", "show_translation", "silent_delay", "silent_jumuah_min",
+            "silent_min", "silent_mode", "silent_on", "silent_prayers", "suhoor_min", "tafsir_src", "tasbeeh_target",
+            "tasbeeh_total", "text_scale", "theme", "tz_id", "use_12h", "use_city_tz", "vibrate")
+        /** مفاتيح خاصة بالجهاز لا تُستعاد. */
+        val DEVICE_KEYS = setOf("content_version", "day_card_hidden", "last_backup", "books_version", "hadith_lib_version")
     }
 }

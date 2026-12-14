@@ -155,17 +155,24 @@ class UserDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "zad_user
         try {
             for (t in tables) {
                 if (!data.has(t)) continue
-                w.delete(t, null, null)
+                // أسماء الأعمدة تُقبل من بنية الجدول الفعلية فقط (الملف قد يكون مصنوعاً)
+                val cols = w.rawQuery("PRAGMA table_info($t)", null).use { c -> buildSet { while (c.moveToNext()) add(c.getString(1)) } }
                 val arr = data.getJSONArray(t)
+                require(arr.length() <= 200_000) { "ملف غير صالح" }
+                w.delete(t, null, null)
                 for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
+                    val o = arr.optJSONObject(i) ?: continue
                     val cv = ContentValues()
-                    for (k in o.keys()) when (val v = o.get(k)) {
-                        is Number -> cv.put(k, v.toLong())
-                        JSONObject.NULL -> cv.putNull(k)
-                        else -> cv.put(k, v.toString())
+                    for (k in o.keys()) {
+                        if (k !in cols) continue
+                        when (val v = o.get(k)) {
+                            is Number -> cv.put(k, v.toLong())
+                            JSONObject.NULL -> cv.putNull(k)
+                            is String -> cv.put(k, v.take(100_000))
+                            else -> Unit
+                        }
                     }
-                    w.insertWithOnConflict(t, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                    if (cv.size() > 0) w.insertWithOnConflict(t, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
                 }
             }
             w.setTransactionSuccessful()

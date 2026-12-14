@@ -124,12 +124,14 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
     val route = entry?.destination?.route
     LaunchedEffect(open) {
         when (open) {
-            "azkar_morning" -> nav.go("azkar/1")
-            "azkar_evening" -> nav.go("azkar/2")
-            "prayer" -> nav.go("prayer")
+            "azkar_morning" -> runCatching { nav.go("azkar/1") }
+            "azkar_evening" -> runCatching { nav.go("azkar/2") }
+            "prayer" -> runCatching { nav.go("prayer") }
             else -> if (open != null && open.startsWith("route:")) {
                 val r = open.removePrefix("route:")
-                if (allowedPrefixes.any { r == it || r.startsWith("$it/") || r.startsWith("$it?") }) nav.go(r)
+                // الرابط قد يأتي من تطبيق آخر (النشاط مُصدَّر): نقبل المسارات المعروفة فقط، ونتجاهل المشوَّه بدل أن ينهار التطبيق
+                if (r.length <= 300 && !r.contains("..") && allowedPrefixes.any { r == it || r.startsWith("$it/") || r.startsWith("$it?") })
+                    runCatching { nav.go(r) }
             }
         }
         if (open != null) consumed()

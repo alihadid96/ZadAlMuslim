@@ -275,7 +275,7 @@ open_route "lib/uid/bukhari:6412"; sleep 8; tap_desc "مشاركة"; share_flow 
 open_route "lib/uid/bukhari:1"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith_long
 
 # ---- اختبارات أمنية (تقرير فقط)
-bash tools/security_test.sh "$OUT" || true
+bash tools/security_test.sh "$OUT" || { echo "CHECK FAILED: اختبار أمني"; CHECKS_FAILED=1; }
 open_route home; sleep 3
 
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع

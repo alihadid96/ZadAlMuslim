@@ -107,7 +107,12 @@ fun SettingsScreen(nav: Nav) {
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
-            val txt = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()
+            // حد أعلى للحجم: النسخة الحقيقية لا تتجاوز بضع مئات من الكيلوبايت
+            val txt = ctx.contentResolver.openInputStream(uri)!!.use { s ->
+                val bytes = s.readNBytesCompat(10 * 1024 * 1024 + 1)
+                require(bytes.size <= 10 * 1024 * 1024) { "الملف أكبر من المتوقع" }
+                String(bytes, Charsets.UTF_8)
+            }
             user.importJson(txt, p); app.refresh(); reschedule()
             Toast.makeText(ctx, "تمت الاستعادة", Toast.LENGTH_SHORT).show()
         }.onFailure { Toast.makeText(ctx, "ملف غير صالح: ${it.message}", Toast.LENGTH_LONG).show() }
@@ -290,7 +295,7 @@ fun SettingsScreen(nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
-                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.9.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.9.1", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",
@@ -338,4 +343,10 @@ fun SourcesScreen(nav: Nav) {
             }
         }
     }
+}
+
+private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream(); val b = ByteArray(64 * 1024); var n: Int
+    while (out.size() < max && read(b, 0, minOf(b.size, max - out.size())).also { n = it } > 0) out.write(b, 0, n)
+    return out.toByteArray()
 }
