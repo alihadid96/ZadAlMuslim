@@ -274,6 +274,10 @@ open_route "mushaf/50"; sleep 7; adb shell input swipe 700 1010 700 1010 1000; s
 open_route "lib/uid/bukhari:6412"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith
 open_route "lib/uid/bukhari:1"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith_long
 
+# ---- اختبارات أمنية (تقرير فقط)
+bash tools/security_test.sh "$OUT" || true
+open_route home; sleep 3
+
 # ويدجت/تنبيهات: إعادة تشغيل وهمية لمستقبل الإقلاع
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $PKG > /dev/null 2>&1 || true
 sleep 3
