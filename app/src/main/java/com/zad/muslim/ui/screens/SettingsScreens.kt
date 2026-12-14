@@ -346,7 +346,11 @@ fun SourcesScreen(nav: Nav) {
 }
 
 private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream(); val b = ByteArray(64 * 1024); var n: Int
-    while (out.size() < max && read(b, 0, minOf(b.size, max - out.size())).also { n = it } > 0) out.write(b, 0, n)
+    val out = java.io.ByteArrayOutputStream(); val b = ByteArray(64 * 1024)
+    while (out.size() < max) {
+        val n = read(b, 0, minOf(b.size, max - out.size()))
+        if (n <= 0) break
+        out.write(b, 0, n)
+    }
     return out.toByteArray()
 }
