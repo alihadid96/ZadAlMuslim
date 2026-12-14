@@ -46,8 +46,11 @@ jobs:
           trap 'rm -f "$KS"' EXIT
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
-            export KEYSTORE_FILE="$KS" KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD_SECRET"
-            export KEY_PASSWORD="${KEY_PASSWORD_SECRET:-$KEYSTORE_PASSWORD_SECRET}" KEY_ALIAS="${KEY_ALIAS_SECRET:-zad}"
+            # الأسرار قد تُحفظ بسطر جديد في آخرها؛ نحذفه كما كان يفعل GITHUB_ENV سابقاً
+            clean() { printf %s "$1" | tr -d '\r\n'; }
+            SP=$(clean "$KEYSTORE_PASSWORD_SECRET"); KP=$(clean "$KEY_PASSWORD_SECRET"); KA=$(clean "$KEY_ALIAS_SECRET")
+            export KEYSTORE_FILE="$KS" KEYSTORE_PASSWORD="$SP" KEY_PASSWORD="${KP:-$SP}" KEY_ALIAS="${KA:-zad}"
+            unset SP KP KA
             echo "Signing with the permanent key from repository secrets"
           else
             # لا ننشر بناءً موقَّعاً بمفتاح عابر: التحديث لن يُثبَّت فوق النسخة الحالية
