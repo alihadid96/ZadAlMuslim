@@ -36,6 +36,34 @@ object SilentMode {
     private const val K_UNTIL = "silent_state_until"
     private const val K_PRAYER = "silent_state_prayer"
     private const val K_SKIP = "silent_state_skip"
+    private const val K_MECH = "silent_state_mech"
+    const val K_FAILED = "silent_state_failed"
+
+    /** آخر محاولة لم تغيّر وضع الهاتف (يُعرض تنبيه في الإعدادات). */
+    fun lastFailed(ctx: Context) = Prefs(ctx).sp.getBoolean(K_FAILED, false)
+
+    /** ينتظر قليلاً حتى يطبّق النظام التغيير ثم يقرأ الوضع الفعلي. */
+    private fun settled(audio: AudioManager): Int {
+        repeat(6) { if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return audio.ringerMode; Thread.sleep(250) }
+        return audio.ringerMode
+    }
+
+    private fun notifyNeedsPermission(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        ensureChannel(ctx)
+        val en = Prefs(ctx).lang == "en"
+        val open = PendingIntent.getActivity(ctx, NOTIF_ID + 1, Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(ctx, CH)
+            .setSmallIcon(R.drawable.ic_stat_zad).setColor(0xFF0E3B2E.toInt())
+            .setContentTitle(if (en) "Couldn't silence the phone" else "لم يتمكن التطبيق من إسكات الهاتف")
+            .setContentText(if (en) "This phone requires Do Not Disturb access. Tap to grant it." else "هاتفك يتطلب إذن «عدم الإزعاج». اضغط لمنحه.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (en) "This phone requires Do Not Disturb access for automatic silent mode. Tap, then allow «Manhal Al Muslim»."
+                else "هاتفك يتطلب إذن «عدم الإزعاج» لتفعيل الوضع الصامت تلقائياً. اضغط هنا ثم اسمح لـ«منهل المسلم»."))
+            .setContentIntent(open).setAutoCancel(true).build()
+        NotificationManagerCompat.from(ctx).notify(NOTIF_ID, n)
+    }
 
     val PRAYERS = listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)
 
@@ -124,9 +152,21 @@ object SilentMode {
             val skip = { p.sp.edit().putLong(K_SKIP, end.toInstant().toEpochMilli()).apply() }
             if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) { skip(); return }
             val target = if (p.silentMode == "silent" && hasDndAccess(ctx)) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
-            val ok = runCatching { audio.ringerMode = target; true }.getOrDefault(false)
-            if (!ok) { skip(); return }
-            p.sp.edit().putInt(K_PREV, AudioManager.RINGER_MODE_NORMAL).putInt(K_SET, audio.ringerMode).apply()
+            runCatching { audio.ringerMode = target }
+            // بعض الهواتف (مثل سامسونج) تتجاهل الطلب دون أي خطأ؛ نتحقق فعلاً من أن الوضع تغيّر
+            var mode = settled(audio)
+            var mech = "ringer"
+            if (mode == AudioManager.RINGER_MODE_NORMAL && hasDndAccess(ctx)) {
+                // بديل بإذن «عدم الإزعاج»: كتم المكالمات والإشعارات مع إبقاء المنبّهات (ومنها الأذان)
+                val nm = ctx.getSystemService(NotificationManager::class.java)
+                if (runCatching { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS) }.isSuccess &&
+                    nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALARMS) { mech = "dnd"; mode = AudioManager.RINGER_MODE_SILENT }
+            }
+            if (mode == AudioManager.RINGER_MODE_NORMAL) {
+                // لم يتغير شيء: لا نُظهر إشعاراً كاذباً، بل نطلب من المستخدم الإذن اللازم
+                skip(); p.sp.edit().putBoolean(K_FAILED, true).apply(); notifyNeedsPermission(ctx); return
+            }
+            p.sp.edit().putInt(K_PREV, AudioManager.RINGER_MODE_NORMAL).putInt(K_SET, mode).putString(K_MECH, mech).putBoolean(K_FAILED, false).apply()
         }
         p.sp.edit().putLong(K_UNTIL, end.toInstant().toEpochMilli()).putString(K_PRAYER, pr.key).apply()
         setAlarm(ctx, end, pi(ctx, REQ_OFF, "silent_off", "auto"))
@@ -140,8 +180,11 @@ object SilentMode {
         if (byUser) p.sp.getLong(K_UNTIL, 0L).takeIf { it > 0 }?.let { p.sp.edit().putLong(K_SKIP, it).apply() }
         val prev = p.sp.getInt(K_PREV, -1); val set = p.sp.getInt(K_SET, -1)
         val audio = ctx.getSystemService(AudioManager::class.java)
-        if (prev >= 0 && audio.ringerMode == set) runCatching { audio.ringerMode = prev }
-        p.sp.edit().remove(K_PREV).remove(K_SET).remove(K_UNTIL).remove(K_PRAYER).apply()
+        if (p.sp.getString(K_MECH, "ringer") == "dnd") {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALARMS) runCatching { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) }
+        } else if (prev >= 0 && audio.ringerMode == set) runCatching { audio.ringerMode = prev }
+        p.sp.edit().remove(K_PREV).remove(K_SET).remove(K_UNTIL).remove(K_PRAYER).remove(K_MECH).apply()
         ctx.getSystemService(AlarmManager::class.java).cancel(pi(ctx, REQ_OFF, "silent_off", "auto"))
         NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
     }
@@ -151,7 +194,7 @@ object SilentMode {
             != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         ensureChannel(ctx)
         val en = Prefs(ctx).lang == "en"
-        val vib = ctx.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_VIBRATE
+        val vib = Prefs(ctx).sp.getInt(K_SET, -1) == AudioManager.RINGER_MODE_VIBRATE
         val title = if (en) (if (vib) "Phone on vibrate for ${pr.en}" else "Phone silenced for ${pr.en}")
             else (if (vib) "الهاتف على الاهتزاز لصلاة ${pr.ar}" else "الهاتف صامت لصلاة ${pr.ar}")
         val text = if (en) "Sound returns at ${TimeFmt.time(end)}" else "يعود الصوت الساعة ${TimeFmt.time(end)}"

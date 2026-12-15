@@ -57,9 +57,14 @@ fun SilentSettingsSection(p: Prefs, reschedule: () -> Unit) {
         FilterChip(mode == "vibrate", { mode = "vibrate"; p.silentMode = "vibrate"; apply() }, label = { Text(tr("اهتزاز", "Vibrate")) })
         FilterChip(mode == "silent", { mode = "silent"; p.silentMode = "silent"; apply() }, label = { Text(tr("صامت تماماً", "Fully silent")) })
     }
-    if (mode == "silent" && !dnd) {
-        Text(tr("الصامت التام يحتاج إذن «عدم الإزعاج». إلى أن تمنحه سيُستخدم الاهتزاز.", "Full silence needs Do Not Disturb access; until granted, vibrate is used."),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    if (!dnd) {
+        val failed = SilentMode.lastFailed(ctx)
+        Text(
+            when {
+                failed -> tr("لم يتمكن التطبيق من إسكات هاتفك في المرة الماضية: هاتفك يتطلب إذن «عدم الإزعاج».", "Last time the phone could not be silenced: this phone requires Do Not Disturb access.")
+                mode == "silent" -> tr("الصامت التام يحتاج إذن «عدم الإزعاج». إلى أن تمنحه سيُستخدم الاهتزاز.", "Full silence needs Do Not Disturb access; until granted, vibrate is used.")
+                else -> tr("مهم: على سامسونج وبعض الهواتف لا يعمل التحويل التلقائي إلا بإذن «عدم الإزعاج»، حتى للاهتزاز.", "On Samsung and some phones this only works with Do Not Disturb access, even for vibrate.")
+            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         TextButton(onClick = { runCatching { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) {
             Text(tr("منح إذن «عدم الإزعاج» ←", "Grant Do Not Disturb access ←"))
         }
