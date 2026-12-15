@@ -145,6 +145,9 @@ class Repo(private val ctx: Context) {
         Topic(it.getInt(0), it.s(1), it.sn(2), it.s(3), it.sn(4))
     }
     fun topic(id: Int): Topic? = list("SELECT id,section,parent,title,note FROM topic WHERE id=?", arrayOf("$id")) { Topic(it.getInt(0), it.s(1), it.sn(2), it.s(3), it.sn(4)) }.firstOrNull()
+    fun topicsByTitle(titles: List<String>): List<Topic> = titles.mapNotNull { t ->
+        list("SELECT id,section,parent,title,note FROM topic WHERE title=? ORDER BY sort LIMIT 1", arrayOf(t)) { Topic(it.getInt(0), it.s(1), it.sn(2), it.s(3), it.sn(4)) }.firstOrNull()
+    }
     fun topicItems(id: Int): List<TopicItem> = list("SELECT id,kind,ref,text,source_id FROM topic_item WHERE topic_id=? ORDER BY sort", arrayOf("$id")) {
         TopicItem(it.getInt(0), it.s(1), it.s(2), it.s(3), it.s(4))
     }

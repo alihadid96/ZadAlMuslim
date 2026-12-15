@@ -106,7 +106,8 @@ fun HadithDetailScreen(nav: Nav, id: Int) {
             else NoticeCard("لم يُدرج شرح لهذا الحديث بعد؛ لأن التطبيق لا يعرض إلا شروحاً منقولة من مصدر موثق ومراجَع، ولم يتوفر بعد شرح بصيغة رقمية مرخّصة. سيُضاف عبر تحديث المحتوى.")
             Spacer(Modifier.height(12.dp))
             Row {
-                ShareCardButton { ShareCard("حديث", h.matn ?: h.text, h.sourceLabel, quran = false, plain = "${h.matn ?: h.text}\n\n[${h.sourceLabel}]") }
+                ShareCardButton { ShareCard("حديث", h.matn ?: h.text, h.sourceLabel, quran = false, plain = "${h.matn ?: h.text}\n\n[${h.sourceLabel}]",
+                    grade = h.grade?.takeIf { it.isNotBlank() }?.let { "الحكم: $it" } ?: if (h.collection in setOf("bukhari", "muslim")) "الحكم: صحيح" else null) }
             }
         }
     }

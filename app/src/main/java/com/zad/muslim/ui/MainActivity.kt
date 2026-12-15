@@ -114,7 +114,7 @@ private val tabs = listOf(
 )
 
 private val allowedPrefixes = listOf("home", "quran", "reader", "reader_list", "mushaf", "azkar", "azkar_q", "zikr", "hadith", "topics", "topic", "asma", "prayer", "location",
-    "qibla", "calendar", "imsakiya", "qada", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
+    "qibla", "calendar", "imsakiya", "qada", "sahw_safar", "search", "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "more", "lib", "books", "book", "contact")
 
 @Composable
 fun ZadRoot(open: String?, consumed: () -> Unit) {
@@ -188,6 +188,7 @@ fun ZadRoot(open: String?, consumed: () -> Unit) {
             composable("calendar") { CalendarScreen(nav) }
             composable("imsakiya") { ImsakiyaScreen(nav) }
             composable("qada") { QadaScreen(nav) }
+            composable("sahw_safar") { SahwSafarScreen(nav) }
             composable("search") { SearchScreen(nav) }
             composable("search/{q}") { e -> SearchScreen(nav, e.arguments?.getString("q") ?: "") }
             composable("favorites") { FavoritesScreen(nav) }

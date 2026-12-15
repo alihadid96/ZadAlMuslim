@@ -83,7 +83,7 @@ fun TopicDetailScreen(nav: Nav, id: Int) {
                         Pill(when (it.kind) {
                             "quran" -> "قرآن كريم"
                             "hadith" -> if (it.sourceId in setOf("bukhari", "muslim", "nawawi")) "حديث صحيح" else "حديث – انظر الحكم في الإحالة"
-                            "fatwa" -> "فتوى منقولة"
+                            "fatwa" -> if (it.text.length > 2500) "رسالة منقولة" else "فتوى منقولة"
                             else -> "ذكر"
                         })
                         Spacer(Modifier.height(8.dp))
@@ -156,6 +156,24 @@ fun AsmaDetailScreen(nav: Nav, id: Int) {
             }
             Spacer(Modifier.height(12.dp))
             NoticeCard(repo.source("asma")?.notes ?: "")
+        }
+    }
+}
+
+/** «سجود السهو وصلاة المسافر»: أبواب الفقه الأكثر سؤالاً، مجمّعة في صفحة واحدة. */
+@Composable
+fun SahwSafarScreen(nav: Nav) {
+    val repo = LocalRepo.current
+    val list = remember { repo.topicsByTitle(listOf("سجود السهو", "قصر الصلاة في السفر", "الجمع بين الصلاتين", "مسافة القصر ومدة الإقامة")) }
+    ZadScaffold(com.zad.muslim.util.tr("سجود السهو وصلاة المسافر", "Sahw prostration & travel prayer"), nav) { pad ->
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
+            item { NoticeCard("نصوص منقولة بحروفها: «رسالة في سجود السهو» للشيخ ابن عثيمين، وجوابه الجامع عن صلاة المسافر وصومه، مع الآيات والأحاديث والفتاوى في كل باب."); Spacer(Modifier.height(12.dp)) }
+            items(list, key = { it.id }) { t ->
+                Card(onClick = { nav.go("topic/${t.id}") }, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Text(t.title, Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
     }
 }

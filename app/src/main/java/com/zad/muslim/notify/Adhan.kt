@@ -29,16 +29,30 @@ object Adhan {
         AdhanVoice(R.raw.adhan_aqsa, "المسجد الأقصى – الشيخ ناجي قزاز", "Al-Aqsa – Sheikh Naji Qazzaz"),
         AdhanVoice(R.raw.adhan_alafasy, "الشيخ مشاري راشد العفاسي", "Sheikh Mishary Alafasy"),
         AdhanVoice(R.raw.adhan_abdulbasit, "الشيخ عبد الباسط عبد الصمد", "Sheikh Abdul Basit Abdus Samad"),
+        AdhanVoice(R.raw.adhan_minshawi, "الشيخ محمد صديق المنشاوي", "Sheikh Muhammad Siddiq al-Minshawi"),
+        AdhanVoice(R.raw.adhan_hussary, "الشيخ محمود خليل الحصري", "Sheikh Mahmoud Khalil al-Hussary"),
+        AdhanVoice(R.raw.adhan_qatami, "الشيخ ناصر القطامي", "Sheikh Nasser al-Qatami"),
     )
+
+    /** أذان الفجر (فيه «الصلاة خير من النوم») – الحرم المكي؛ يُشغَّل في الفجر إذا فعّله المستخدم. */
+    val fajrVoice = AdhanVoice(R.raw.adhan_fajr_makkah, "أذان الفجر – الحرم المكي", "Fajr adhan – Makkah")
+
+    /** الصوت الذي يُشغَّل لصلاة معيّنة. */
+    fun voiceFor(ctx: Context, prayerKey: String?): AdhanVoice {
+        val p = com.zad.muslim.data.Prefs(ctx)
+        return if (prayerKey == "fajr" && p.fajrAdhan) fajrVoice else voice(p.adhanVoice)
+    }
 
     fun voice(i: Int) = voices[i.coerceIn(0, voices.lastIndex)]
 
     // معاينة الصوت من الإعدادات
     private var preview: MediaPlayer? = null
 
-    fun playPreview(ctx: Context, index: Int) {
+    fun playPreview(ctx: Context, index: Int) = playPreviewOf(ctx, voice(index))
+
+    fun playPreviewOf(ctx: Context, v: AdhanVoice) {
         stopPreview()
-        preview = MediaPlayer.create(ctx, voice(index).res)?.apply { setOnCompletionListener { stopPreview() }; start() }
+        preview = MediaPlayer.create(ctx, v.res)?.apply { setOnCompletionListener { stopPreview() }; start() }
     }
 
     fun stopPreview() {
@@ -81,7 +95,7 @@ class AdhanService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         ServiceCompat.startForeground(this, 77, n, type)
         player?.runCatching { stop(); release() }
-        val voice = Adhan.voice(Prefs(this).adhanVoice)
+        val voice = Adhan.voiceFor(this, intent?.getStringExtra(EXTRA_PRAYER))
         player = runCatching {
             MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
@@ -110,6 +124,7 @@ class AdhanService : Service() {
         const val ACTION_STOP = "com.zad.muslim.STOP_ADHAN"
         const val EXTRA_TITLE = "title"
         const val EXTRA_TEXT = "text"
+        const val EXTRA_PRAYER = "prayer"
 
         fun ensureChannel(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -120,12 +135,12 @@ class AdhanService : Service() {
         }
 
         /** يحاول تشغيل الأذان؛ يعيد false إن منع النظام بدء الخدمة (فيُكتفى بالإشعار). */
-        fun start(ctx: Context, title: String, text: String): Boolean {
+        fun start(ctx: Context, title: String, text: String, prayerKey: String? = null): Boolean {
             val am = ctx.getSystemService(AudioManager::class.java)
             // احترام الوضع الصامت/الاهتزاز إلا إذا اختار المستخدم تشغيل الأذان فيه
             if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL && !com.zad.muslim.data.Prefs(ctx).adhanInSilent) return false
             return runCatching {
-                val i = Intent(ctx, AdhanService::class.java).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text)
+                val i = Intent(ctx, AdhanService::class.java).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text).putExtra(EXTRA_PRAYER, prayerKey)
                 androidx.core.content.ContextCompat.startForegroundService(ctx, i)
                 true
             }.getOrDefault(false)

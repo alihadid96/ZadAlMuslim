@@ -85,6 +85,7 @@ fun SettingsScreen(nav: Nav) {
     var h12 by remember { mutableStateOf(p.use12h) }
     var adhanMode by remember { mutableStateOf(p.adhanMode) }
     var voice by remember { mutableIntStateOf(p.adhanVoice) }
+    var fajr by remember { mutableStateOf(p.fajrAdhan) }
     var playing by remember { mutableStateOf<Int?>(null) }
     var inSilent by remember { mutableStateOf(p.adhanInSilent) }
     var askSilent by remember { mutableStateOf(false) }
@@ -160,6 +161,18 @@ fun SettingsScreen(nav: Nav) {
                             else { com.zad.muslim.notify.Adhan.playPreview(ctx, i); playing = i }
                         }) { Icon(if (playing == i) Icons.Filled.Stop else Icons.Filled.PlayArrow, tr("معاينة", "Preview")) }
                     }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("أذان خاص لصلاة الفجر", "Special Fajr adhan"), style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("أذان الحرم المكي للفجر، وفيه «الصلاة خير من النوم»", "Makkah Fajr adhan, with «as-salatu khayrun min an-nawm»"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = {
+                        if (playing == -2) { com.zad.muslim.notify.Adhan.stopPreview(); playing = null }
+                        else { com.zad.muslim.notify.Adhan.playPreviewOf(ctx, com.zad.muslim.notify.Adhan.fajrVoice); playing = -2 }
+                    }) { Icon(if (playing == -2) Icons.Filled.Stop else Icons.Filled.PlayArrow, tr("معاينة", "Preview")) }
+                    Switch(fajr, { fajr = it; p.fajrAdhan = it })
                 }
                 SwitchRow(tr("تشغيل الأذان في الوضع الصامت والاهتزاز", "Play the adhan in silent/vibrate mode"),
                     tr("عند الإيقاف: إذا كان الهاتف صامتاً أو على الاهتزاز يظهر إشعار فقط", "When off: only a notification is shown if the phone is silent or on vibrate"), inSilent) {
@@ -295,7 +308,7 @@ fun SettingsScreen(nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("منهل المسلم", style = MaterialTheme.typography.titleMedium)
-                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.9.4", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Manhal Al Muslim • ${tr("الإصدار", "Version")} 1.10.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(tr("منهلٌ صافٍ من العلم النافع، والذكر الدائم، والعبادة على بصيرة.\nلا إعلانات، ولا جمع لأي بيانات. يعمل دون إنترنت.",

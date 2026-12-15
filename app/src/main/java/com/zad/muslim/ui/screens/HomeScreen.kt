@@ -184,6 +184,7 @@ fun MoreScreen(nav: Nav) {
         Triple(tr("التقويم الهجري", "Hijri calendar"), Icons.Filled.DateRange, "calendar"),
         Triple(tr("إمساكية رمضان", "Ramadan timetable"), Icons.Filled.NightsStay, "imsakiya"),
         Triple(tr("قضاء الصلوات الفائتة", "Missed prayers"), Icons.Filled.Calculate, "qada"),
+        Triple(tr("سجود السهو وصلاة المسافر", "Sahw & travel prayer"), Icons.Filled.Luggage, "sahw_safar"),
         Triple(tr("فقه العبادات", "Fiqh of worship"), Icons.Filled.LocalLibrary, "topics/fiqh"),
         Triple(tr("العقيدة الإسلامية", "Islamic creed"), Icons.Filled.Lightbulb, "topics/aqeedah"),
         Triple(tr("كتاب التوحيد وشرحه", "Kitab at-Tawhid"), Icons.Filled.Book, "book/tawhid"),
@@ -271,7 +272,8 @@ private fun DailyVerseCard(ayah: com.zad.muslim.data.Zikr?, hadith: com.zad.musl
                 IconButton(onClick = {
                     share = if (tab == 0 && ayah != null) ShareCard("آية", ayah.text, ayah.reference.replace("، الآية", " • الآية"), quran = true,
                         plain = "﴿${com.zad.muslim.util.Arabic.quranForExport(ayah.text)}﴾\n[${ayah.reference}]")
-                    else hadith?.let { ShareCard("حديث", it.text, it.sourceLabel, quran = false, plain = "${it.text}\n\n[${it.sourceLabel}]") }
+                    else hadith?.let { ShareCard("حديث", it.text, it.sourceLabel, quran = false, plain = "${it.text}\n\n[${it.sourceLabel}]",
+                        grade = it.grade?.takeIf { g -> g.isNotBlank() }?.let { g -> "الحكم: $g" }) }
                 }, modifier = Modifier.testTag("daily_share")) { Icon(Icons.Filled.Share, tr("مشاركة", "Share"), tint = MaterialTheme.colorScheme.primary) }
             }
             if (tab == 0 && ayah != null) {

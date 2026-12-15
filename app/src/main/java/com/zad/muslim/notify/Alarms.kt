@@ -183,7 +183,7 @@ object Alarms {
             "prayer" -> {
                 val pr = Prayer.values().firstOrNull { it.key == key } ?: return
                 val title = if (pr == Prayer.SUNRISE) t("وقت الشروق", "Sunrise") else t("حان الآن وقت صلاة ${pr.ar}", "It is time for ${pr.en} prayer")
-                val playing = p.adhanMode == "sound" && pr != Prayer.SUNRISE && AdhanService.start(ctx, title, p.locName)
+                val playing = p.adhanMode == "sound" && pr != Prayer.SUNRISE && AdhanService.start(ctx, title, p.locName, pr.key)
                 // مع الأذان: إشعار عادي صامت يهتز، فتنقله ساعات Samsung وHuawei (إشعار تشغيل الأذان لا تنقله أغلب الساعات)
                 notify(ctx, 10 + pr.ordinal, if (playing) CH_PRAYER_SILENT else CH_PRAYER, title, p.locName, "prayer", stopAdhan = playing)
             }

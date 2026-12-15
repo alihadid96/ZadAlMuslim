@@ -11,7 +11,7 @@ usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/z
 import argparse, hashlib, json, os, re, sqlite3, sys, unicodedata, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 7
+CONTENT_VERSION = 8
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -86,7 +86,7 @@ SOURCES = [
     ("books_seerah", "كتب السيرة: مختصر سيرة الرسول ﷺ، الفصول في السيرة، زاد المعاد", "محمد بن عبد الوهاب؛ ابن كثير؛ ابن قيم الجوزية",
      "المكتبة الشاملة (31465، 9241، 21713) عبر OpenITI", "https://github.com/OpenITI",
      "نصوص كاملة مقسمة على عناوين الكتب الأصلية."),
-    ("adhan", "تسجيلات الأذان", "مؤذنو الحرم المكي والحرم المدني والمسجد الأقصى، والشيخ عبد الباسط عبد الصمد، والشيخ مشاري العفاسي",
+    ("adhan", "تسجيلات الأذان", "مؤذنو الحرم المكي والحرم المدني والمسجد الأقصى، والشيوخ: عبد الباسط عبد الصمد، ومشاري العفاسي، ومحمد صديق المنشاوي، ومحمود خليل الحصري، وناصر القطامي، وأذان الفجر من الحرم المكي",
      "Kiwifu/adhan-mp3 (مجموعة مفتوحة للتطبيقات الإسلامية)", "https://github.com/Kiwifu/adhan-mp3",
      "تُستخدم عند اختيار «الأذان بالصوت» في الإعدادات فقط."),
 ]
@@ -623,7 +623,8 @@ FIQH = [
     ("الصلاة", "صفة الصلاة", [("b", "صلوا كما رايتموني اصلي"), ("b", "ارجع فصل فانك لم تصل"), ("z", "دعاء الاستفتاح"), ("z", "دعاء الركوع"), ("z", "دعاء السجود"), ("z", "التشهد")]),
     ("الصلاة", "صلاة الجماعة والإمامة", [("b", "صلاه الجماعه تفضل صلاه الفذ"), ("m", "يؤم القوم اقرؤهم لكتاب الله")]),
     ("الصلاة", "المسبوق", [("b", "فما ادركتم فصلوا وما فاتكم فاتموا")]),
-    ("الصلاة", "سجود السهو", [("m", "اذا شك احدكم في صلاته")]),
+    ("الصلاة", "سجود السهو", [("R", "uthaymeen", "فان كثيرا من الناس يجهلون كثيرا من احكام سجود السهو في الصلاه", "وصلي الله وسلم علي نبينا محمد، وعلي اله، وصحبه اجمعين"),
+                              ("m", "اذا شك احدكم في صلاته")]),
     ("الصلاة", "صلاة الجمعة", [("q", 62, 9, 10, "اذا نودي للصلاه من يوم الجمعه"), ("b", "من اغتسل يوم الجمعه غسل الجنابه")]),
     ("الصلاة", "صلاة العيدين", [("b", "يخرج يوم الفطر والاضحي الي المصلي")]),
     ("الصلاة", "صلاة المريض", [("b", "صل قائما فان لم تستطع فقاعدا"), ("q", 2, 286, 286, "لا يكلف الله نفسا الا وسعها")]),
@@ -645,7 +646,8 @@ FIQH = [
                                              ("L", "bukhari", "يزيد في رمضان ولا في غيره علي احدي عشره ركعه")]),
     ("السنن والنوافل", "صلاة الاستخارة", [("L", "bukhari", "يعلمنا الاستخاره في الامور كلها"), ("z", "الاستخاره")]),
     # ---- صلاة المسافر
-    ("صلاة المسافر", "قصر الصلاة في السفر", [("q", 4, 101, 101, "فليس عليكم جناح ان تقصروا من الصلاه"),
+    ("صلاة المسافر", "قصر الصلاة في السفر", [("R", "uthaymeen_arkan", "صلاه المسافر ركعتان من حين ان يخرج من بلده الي ان يرجع اليه", "لان الله يحب ان تؤتي رخصه، والحمد لله رب العالمين"),
+                                             ("q", 4, 101, 101, "فليس عليكم جناح ان تقصروا من الصلاه"),
                                              ("L", "bukhari", "فرضت ركعتين فاقرت صلاه السفر"), ("L", "muslim", "صدقه تصدق الله بها عليكم فاقبلوا صدقته"),
                                              ("L", "bukhari", "فكان لا يزيد في السفر علي ركعتين"),
                                              ("F", "ibnbaz", "كان النبي صلي الله عليه وسلم اذا سافر يصلي الظهر ركعتين", "فكان يتركها في السفر عليه الصلاه والسلام")]),
@@ -721,7 +723,75 @@ class Library:
 FATWA_FILES = {
     "ibnbaz": ("1420IbnBaz.MajmucFatawa.Shamela0021537-ara1", "ابن باز، مجموع فتاوى ومقالات متنوعة"),
     "uthaymeen": ("1421MuhammadCuthaymin.MajmucFatawa.Shamela0012293-ara1", "العثيمين، مجموع فتاوى ورسائل"),
+    "uthaymeen_arkan": ("1421MuhammadCuthaymin.FatawaArkanIslam.Shamela0009924-ara1", "العثيمين، فتاوى أركان الإسلام"),
 }
+
+# تصحيحات طباعية ظاهرة في النسخة الرقمية فقط (لا يُمسّ المعنى)، ويُذكر في المرجع أنها صُحّحت
+TYPO_FIXES = {
+    "uthaymeen": [("وأسبابه ثلاثه:", "وأسبابه ثلاثة:")],
+}
+
+
+def passage(cache, key, start, end):
+    """نص متصل طويل (رسالة أو جواب كامل) من ملف OpenITI بفقراته، من العبارة الأولى حتى نهاية العبارة الأخيرة.
+    يُحذف ما ليس من النص: علامات الصفحات وأرقام الحواشي وفواصل «...» و«* * *»، وتُوصل الفقرة التي قطعها تغيّر الصفحة."""
+    fn, label = FATWA_FILES[key]
+    if key not in _FILE_CACHE:
+        _FILE_CACHE[key] = open(os.path.join(cache, "openiti", fn), encoding="utf-8").read().split("\n")
+    lines = _FILE_CACHE[key]
+    ns, ne = norm(start), norm(end)
+    i = next((k for k, l in enumerate(lines) if ns[:40] in norm(l)), None)
+    if i is None:
+        return None
+    paras, cur, j, pages = [], "", i, []
+    while j < len(lines) and j < i + 2000:
+        l = lines[j]
+        for m in re.finditer(r"PageV(\d+)P(\d+)", l):
+            pages.append((int(m.group(1)), int(m.group(2))))
+        t = re.sub(r"PageV\d+P\d+|ms\d+", " ", l)
+        if t.startswith("### "):
+            t = "# " + t[4:].lstrip("| ").strip()
+        if t.startswith("# "):
+            body = t[2:].strip()
+            if body in ("", "...", "…", "* * *"):
+                j += 1; continue
+            # فقرة قطعها تغيّر الصفحة: السابقة لا تنتهي بعلامة ترقيم، فتُوصل بها
+            if cur and not re.search(r"[.:؛!؟)»\]]\s*$", cur):
+                cur += " " + body
+            else:
+                if cur: paras.append(cur)
+                cur = body
+        elif t.startswith("~~"):
+            cur += " " + t[2:].strip()
+        if ne in norm(cur):
+            break
+        j += 1
+    else:
+        return None
+    if cur: paras.append(cur)
+    out = []
+    for x in paras:
+        x = re.sub(r"\s*\(\d+\)\s*", " ", x)          # أرقام الحواشي
+        x = re.sub(r"\s*(\.\.\.|…)\s*$", "", x)          # فاصل «...» في آخر الفقرة
+        x = re.sub(r"\s+([.،,؛:])", r"\1", x)
+        x = re.sub(r"\s+", " ", x).strip()
+        out.append(x)
+    text = "\n".join(out)
+    a = norm_index(text, ns)
+    if a: text = text[a:]
+    b = norm_index(text, ne, end=True)
+    if b: text = text[:b]
+    fixed = False
+    for w, rr in TYPO_FIXES.get(key, []):
+        if w in text:
+            text = text.replace(w, rr); fixed = True
+    first = pages[0] if pages else (0, 0)
+    # علامة الصفحة في OpenITI تأتي في آخر الصفحة: أول علامة بعد بداية النص هي صفحة بدايته (كما في fatwa)
+    v, pg = first
+    ref = f"{label}، ج{ar(v)} ص{ar(pg)}" if v else label
+    if fixed:
+        ref += " (مع تصحيح خطأ طباعي ظاهر في النسخة الرقمية)"
+    return text.strip(), ref
 _FILE_CACHE = {}
 
 
@@ -1180,6 +1250,13 @@ def build(args):
                     else:
                         ref += " — لم تُحدَّد درجته في المصدر"
                 rows.append(("hadith", ref, text.replace("\u200f", "").strip(), ck if ck in ("bukhari", "muslim") else "sunan"))
+            elif kind == "R":
+                _, key, a, b = it
+                r = passage(cache, key, a, b)
+                if not r:
+                    log(f"[topic] {title}: passage {key} '{a[:30]}' not found")
+                    continue
+                rows.append(("fatwa", r[1], r[0], "uthaymeen" if key.startswith("uthaymeen") else key))
             elif kind == "F":
                 _, key, a, b = it
                 r = fatwa(cache, key, a, b)

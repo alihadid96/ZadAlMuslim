@@ -53,6 +53,8 @@ class Prefs(ctx: Context) {
     /** off | notify | sound */
     var adhanMode: String get() = str("adhan_mode", "off"); set(v) = put("adhan_mode", v)
     var adhanVoice: Int get() = int("adhan_voice", 0); set(v) = put("adhan_voice", v)
+    /** أذان خاص للفجر (فيه «الصلاة خير من النوم»)؛ مفعّل افتراضياً. */
+    var fajrAdhan: Boolean get() = bool("fajr_adhan", true); set(v) = put("fajr_adhan", v)
     /** تشغيل الأذان حتى لو كان الهاتف على الصامت أو الاهتزاز (يُسأل المستخدم عند اختيار الأذان بالصوت) */
     var adhanInSilent: Boolean get() = bool("adhan_in_silent", false); set(v) = put("adhan_in_silent", v)
     var endReminder: Boolean get() = bool("end_reminder", false); set(v) = put("end_reminder", v)
@@ -150,7 +152,7 @@ class Prefs(ctx: Context) {
     companion object {
         /** مفاتيح الإعدادات التي تُستعاد من النسخة الاحتياطية (اختبار وحدة يتأكد أن كل مفتاح في هذا الملف مذكور هنا أو مستثنى عمداً). */
         val BACKUP_KEYS = setOf(
-            "adhan_in_silent", "adhan_mode", "adhan_voice", "asr_hanafi", "azkar_e_min", "azkar_e_on", "azkar_m_min", "azkar_m_on",
+            "adhan_in_silent", "adhan_mode", "adhan_voice", "fajr_adhan", "asr_hanafi", "azkar_e_min", "azkar_e_on", "azkar_m_min", "azkar_m_on",
             "calc_method", "daily_pages", "day_notes_notify", "end_reminder", "high_lat", "hijri_adj", "imsak_min", "lang",
             "last_ayah", "last_surah", "lat", "lng", "loc_mode", "loc_name", "madhab", "madhab_compare", "onboarded", "pre_alert",
             "qada_left", "qada_per_day", "qada_total", "quran_font", "show_translation", "silent_delay", "silent_jumuah_min",

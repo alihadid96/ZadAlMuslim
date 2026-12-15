@@ -73,7 +73,7 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
     val scope = rememberCoroutineScope()
     var toolbar by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Ayah?>(null) }
-    var shareAyah by remember { mutableStateOf<ShareCard?>(null) }
+    var shareAyah by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var hl by remember { mutableStateOf(if (highlightSurah > 0) highlightSurah to highlightAyah else null) }
     var pickSurah by remember { mutableStateOf(false) }
     var marks by remember { mutableStateOf(user.bookmarks().map { it.first }.toSet()) }
@@ -99,7 +99,7 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
                 }, onLongAyah = { s, a ->
                     // ضغط مطوّل على الآية: مشاركتها كصورة أو نص
                     hl = s to a
-                    repo.ayah(s * 1000 + a)?.let { ay -> shareAyah = ayahCard(ay, repo.surah(s).name) }
+                    shareAyah = s to a
                 })
             }
         }
@@ -140,7 +140,7 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
     }
 
     selected?.let { a -> AyahSheet(a) { selected = null; marks = user.bookmarks().map { it.first }.toSet() } }
-    shareAyah?.let { ShareSheet(it) { shareAyah = null; hl = null } }
+    shareAyah?.let { (s, a) -> AyahShareSheet(s, a) { shareAyah = null; hl = null } }
 
     if (pickSurah) {
         AlertDialog(onDismissRequest = { pickSurah = false }, confirmButton = { TextButton(onClick = { pickSurah = false }) { Text(tr("إغلاق", "Close")) } },
@@ -316,9 +316,34 @@ private fun SurahHeader(name: String, fontSp: Float) {
     }
 }
 
-/** بطاقة مشاركة الآية بنصها في مصحف المدينة ومرجعها. */
-internal fun ayahCard(a: Ayah, surahName: String): ShareCard {
-    val ref = "سورة $surahName، الآية ${Arabic.digits(a.ayah)}"
-    return ShareCard("آية", a.text + Arabic.ayahMark(a.ayah), "سورة $surahName • ${Arabic.digits(a.ayah)}", quran = true,
-        plain = "﴿${Arabic.quranForExport(a.text)}﴾\n[$ref]")
+/** بطاقة مشاركة آية أو آيات متصلة بنصها في مصحف المدينة ومرجعها. */
+internal fun ayahCard(ayahs: List<Ayah>, surahName: String): ShareCard {
+    val a = ayahs.first(); val b = ayahs.last()
+    val nums = if (a.ayah == b.ayah) Arabic.digits(a.ayah) else "${Arabic.digits(a.ayah)}–${Arabic.digits(b.ayah)}"
+    val ref = "سورة $surahName، ${if (a.ayah == b.ayah) "الآية" else "الآيات"} $nums"
+    return ShareCard("آية", ayahs.joinToString(" ") { it.text + Arabic.ayahMark(it.ayah) }, "سورة $surahName • $nums", quran = true,
+        plain = "﴿${ayahs.joinToString(" ") { Arabic.quranForExport(it.text) + " (" + Arabic.digits(it.ayah) + ")" }}﴾\n[$ref]")
+}
+
+/** مشاركة الآية مع إمكانية ضمّ ما قبلها وما بعدها (حتى ١٠ آيات)، أدباً مع النص وحفظاً لسياقه. */
+@Composable
+internal fun AyahShareSheet(surah: Int, ayah: Int, onDismiss: () -> Unit) {
+    val repo = LocalRepo.current
+    val sur = remember(surah) { repo.surah(surah) }
+    var before by remember { mutableIntStateOf(0) }
+    var after by remember { mutableIntStateOf(0) }
+    val first = (ayah - before).coerceAtLeast(1); val last = (ayah + after).coerceAtMost(sur.ayahCount)
+    val card = remember(first, last) { ayahCard((first..last).mapNotNull { repo.ayah(surah * 1000 + it) }, sur.name) }
+    val total = last - first + 1
+    ShareSheet(card, onDismiss) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { before++ }, enabled = first > 1 && total < 10, modifier = Modifier.weight(1f)) { Text("+ آية قبلها") }
+                OutlinedButton(onClick = { after++ }, enabled = last < sur.ayahCount && total < 10, modifier = Modifier.weight(1f)) { Text("+ آية بعدها") }
+            }
+            if (before + after > 0) TextButton(onClick = { before = 0; after = 0 }) { Text("الآية وحدها") }
+            Text("يُستحسن أن تُشارك الآية مع ما يتمّ به معناها من الآيات المتصلة بها.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

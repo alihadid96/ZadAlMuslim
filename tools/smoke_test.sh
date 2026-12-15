@@ -289,6 +289,24 @@ open_route "mushaf/50"; sleep 7; adb shell input swipe 700 1010 700 1010 1000; s
 open_route "lib/uid/bukhari:6412"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith
 open_route "lib/uid/bukhari:1"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith_long
 
+# ---- 1.10.0: حكم الحديث على الصورة، مشاركة آيات متصلة، أصوات الأذان، سجود السهو وصلاة المسافر، مراجع القضاء
+open_route "lib/uid/tirmidhi:1"; sleep 8; tap_desc "مشاركة"; sleep 3
+expect_text "مشاركة كصورة" "حديث صحيح من السنن يُشارك كصورة"; tap_text "مشاركة كصورة"; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1; pull_share share_tirmidhi_sahih
+open_route "lib/uid/abudawud:3"; sleep 8; tap_desc "مشاركة"; sleep 3
+expect_text "لا يُنشر كصورة لأن حكمه ضعيف" "الحديث الضعيف لا يُنشر كصورة"; expect_text_absent "مشاركة كصورة" "زر الصورة مخفي للضعيف"
+shot "${i}_share_weak_blocked" 1; i=$((i+1)); adb shell input keyevent KEYCODE_BACK; sleep 1
+open_route "mushaf/50"; sleep 7; adb shell input swipe 700 1010 700 1010 1000; sleep 3
+tap_text "+ آية بعدها"; sleep 1; tap_text "+ آية بعدها"; sleep 2; shot "${i}_share_ayah_range_sheet" 1; i=$((i+1))
+tap_text "مشاركة كصورة"; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1; pull_share share_ayah_range
+open_route settings; sleep 5
+for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "الشيخ ناصر القطامي")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+expect_text "الشيخ ناصر القطامي" "ثمانية أصوات للأذان"; expect_text "أذان خاص لصلاة الفجر" "خيار أذان الفجر"; shot "${i}_settings_adhan_voices" 1; i=$((i+1))
+open_route sahw_safar; sleep 5; expect_text "مسافة القصر ومدة الإقامة" "صفحة سجود السهو وصلاة المسافر"; shot "${i}_sahw_safar" 1; i=$((i+1))
+tap_text "سجود السهو"; sleep 4; expect_text "رسالة منقولة" "رسالة سجود السهو"; shot "${i}_sahw_risala" 1; i=$((i+1))
+open_route sahw_safar; sleep 4; tap_text "قصر الصلاة في السفر"; sleep 4; expect_text "فتاوى أركان الإسلام" "جواب صلاة المسافر"; shot "${i}_safar_fatwa" 1; i=$((i+1))
+open_route qada; sleep 5; for k in 1 2 3 4; do adb shell input swipe 540 1700 540 700 300; sleep 1; done
+expect_text "ج١٢ ص٩٣" "مرجع فتوى القضاء"; shot "${i}_qada_refs" 1; i=$((i+1))
+
 # ---- 1.9.3: الأذان كمنبّه ساعة (لا يؤخّره وضع توفير الطاقة)
 open_route home; sleep 4
 NAC=$(adb shell dumpsys alarm | grep -A3 "Next alarm clock information" | tr -d '\r')

@@ -256,7 +256,7 @@ fun LibraryHadithScreen(nav: Nav, id: Int) {
                 SourceLine("$ref\n${coll.numbering}")
                 Row {
                     // مشاركة كصورة: المتن من الصحابي (يُحذف السند فقط)، والنص الكامل يبقى للنسخ والمشاركة كنص
-                    ShareCardButton { ShareCard("حديث", ShareImage.fromCompanion(h.text ?: ""), ref, quran = false, plain = "${h.text ?: ""}\n\n[$ref]") }
+                    ShareCardButton { hadithCard(ShareImage.fromCompanion(h.text ?: ""), h.text ?: "", ref, h.gradeSummary, grades, sahihain = h.collection in setOf("bukhari", "muslim")) }
                 }
 
                 Row {

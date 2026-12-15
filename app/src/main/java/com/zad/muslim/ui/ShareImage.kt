@@ -42,7 +42,31 @@ import java.io.File
  * [quran] = يُرسم بخط مصحف المدينة؛ وإلا بخط النسخ.
  * [plain] = النص الذي يُنسخ أو يُرسل كتابة.
  */
-data class ShareCard(val label: String, val body: String, val ref: String, val quran: Boolean, val plain: String)
+data class ShareCard(
+    val label: String, val body: String, val ref: String, val quran: Boolean, val plain: String,
+    /** حكم الحديث كما يُكتب على الصورة (مثل «الحكم: صحيح – الألباني»). */
+    val grade: String? = null,
+    /** إن لم يكن null: لا يُشارك كصورة، ويُعرض هذا السبب (مثل الحديث الضعيف). */
+    val imageBlocked: String? = null,
+)
+
+/** بطاقة مشاركة حديث من المكتبة: الحكم على الصورة وفي النص، ولا يُنشر الضعيف والموضوع كصورة. */
+fun hadithCard(body: String, fullText: String, ref: String, summary: String, grades: List<com.zad.muslim.data.LibGrade>, sahihain: Boolean): ShareCard {
+    val g = grades.firstOrNull { it.grader.contains("Albani", true) } ?: grades.firstOrNull()
+    val label = g?.let { (it.ar ?: it.raw) + " – " + it.graderAr.substringBefore(" بن ").let { n -> if (n.contains("الألباني")) "الألباني" else it.graderAr } }
+    val grade = when {
+        sahihain || summary == "sahihain" -> "الحكم: صحيح"
+        label != null -> "الحكم: $label"
+        else -> "لم يُذكر حكمه في المصدر"
+    }
+    val blocked = when (summary) {
+        "daif", "daif_jiddan" -> "لا يُنشر كصورة لأن حكمه ضعيف. يمكنك نسخ النص مع حكمه."
+        "mawdu" -> "لا يُنشر كصورة لأنه موضوع (مكذوب). يمكنك نسخ النص مع حكمه للتنبيه عليه."
+        "none" -> if (sahihain) null else "لا يُنشر كصورة لأن حكمه غير مذكور في المصدر."
+        else -> null
+    }
+    return ShareCard("حديث", body, ref, quran = false, plain = "$fullText\n\n[$ref]\n$grade", grade = grade, imageBlocked = blocked)
+}
 
 object ShareImage {
     private const val W = 1080
@@ -98,7 +122,7 @@ object ShareImage {
 
         // النص: يصغر الخط حتى يتسع، وإن طال جداً يُختصر بعلامة «…»
         val top = 200f; val bottomLimit = 1060f; val boxW = W - 2 * 110
-        val avail = bottomLimit - top - 130f  // مساحة للمرجع تحت النص
+        val avail = bottomLimit - top - (if (card.grade != null) 180f else 130f)  // مساحة للمرجع والحكم تحت النص
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bodyFace; color = android.graphics.Color.WHITE }
         var body = clean(card.body)
         fun layout(text: String, size: Float): StaticLayout {
@@ -122,10 +146,14 @@ object ShareImage {
         val refText = card.ref.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
         val refLay = StaticLayout.Builder.obtain(refText, 0, refText.length, refP, boxW)
             .setAlignment(Layout.Alignment.ALIGN_CENTER).setTextDirection(TextDirectionHeuristics.RTL).setMaxLines(3).build()
-        val blockH = lay.height + 30f + refLay.height
+        val gradeP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = cairo; color = 0xFFCFE8D6.toInt(); textSize = 30f }
+        val gradeLay = card.grade?.let { g -> StaticLayout.Builder.obtain(g, 0, g.length, gradeP, boxW)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER).setTextDirection(TextDirectionHeuristics.RTL).setMaxLines(2).build() }
+        val blockH = lay.height + 30f + refLay.height + (gradeLay?.let { it.height + 12f } ?: 0f)
         val y0 = top + ((bottomLimit + 70f - top) - blockH) / 2f
         c.save(); c.translate(110f, y0); lay.draw(c); c.restore()
         c.save(); c.translate(110f, y0 + lay.height + 30f); refLay.draw(c); c.restore()
+        gradeLay?.let { c.save(); c.translate(110f, y0 + lay.height + 30f + refLay.height + 12f); it.draw(c); c.restore() }
 
         // التذييل: اسم التطبيق
         val foot = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = cairoBold; color = GOLD_LIGHT; textSize = 44f; textAlign = Paint.Align.CENTER }
@@ -148,20 +176,30 @@ object ShareImage {
 /** نافذة المشاركة: معاينة الصورة، ثم «مشاركة كصورة» أو «مشاركة كنص» أو «نسخ النص». */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShareSheet(card: ShareCard, onDismiss: () -> Unit) {
+fun ShareSheet(card: ShareCard, onDismiss: () -> Unit, controls: (@Composable () -> Unit)? = null) {
     val ctx = LocalContext.current
-    val bmp by produceState<Bitmap?>(null, card) { value = withContext(Dispatchers.Default) { runCatching { ShareImage.render(ctx, card) }.getOrNull() } }
+    val bmp by produceState<Bitmap?>(null, card) {
+        value = if (card.imageBlocked != null) null else withContext(Dispatchers.Default) { runCatching { ShareImage.render(ctx, card) }.getOrNull() }
+    }
     // تُفتح كاملة حتى تظهر الأزرار مباشرة، والمعاينة بارتفاع ثابت يناسب الشاشات الصغيرة
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("مشاركة", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.height(300.dp).aspectRatio(1080f / 1350f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            if (card.imageBlocked != null) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        card.grade?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+                        Text(card.imageBlocked, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            } else Box(Modifier.height(300.dp).aspectRatio(1080f / 1350f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                 val b = bmp
                 if (b != null) Image(b.asImageBitmap(), "معاينة الصورة", Modifier.fillMaxSize()) else CircularProgressIndicator()
             }
+            controls?.let { Spacer(Modifier.height(10.dp)); it() }
             Spacer(Modifier.height(14.dp))
-            Button(onClick = { bmp?.let { ShareImage.shareBitmap(ctx, it, "— من تطبيق منهل المسلم") }; onDismiss() }, enabled = bmp != null,
+            if (card.imageBlocked == null) Button(onClick = { bmp?.let { ShareImage.shareBitmap(ctx, it, "— من تطبيق منهل المسلم") }; onDismiss() }, enabled = bmp != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("share_image")) {
                 Icon(Icons.Filled.Image, null); Spacer(Modifier.width(8.dp)); Text("مشاركة كصورة")
             }

@@ -49,6 +49,14 @@ fun QadaScreen(nav: Nav) {
                 save(v); total = days * 5; prefs.qadaTotal = total; editing = false
             }, onCancel = if (total > 0) ({ editing = false }) else null)
             else Tracker(left, total, prefs.qadaPerDay, onChange = ::save, onPerDay = { prefs.qadaPerDay = it }, onReset = { confirmReset = true })
+            // إحالة فقط إلى فتاوى أهل العلم في المسألة (دون نقل نصها هنا)
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(tr("للاطلاع على أقوال أهل العلم في المسألة", "On what scholars said about this"), style = MaterialTheme.typography.titleSmall)
+                    Text("• ابن عثيمين، مجموع فتاوى ورسائل، ج١٢ ص٩٣، السؤال ٥٤: «من ترك الصلاة عمداً ثم تاب، هل يقضي ما ترك؟»", style = MaterialTheme.typography.bodySmall)
+                    Text("• ابن باز، مجموع فتاوى ومقالات متنوعة، ج١٠ ص٣٢٣: «كيف يقضي الصلاة من تركها لعدة سنوات».", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             Text(tr("الحساب تقريبي بعدد الأيام. وللحكم الفقهي في قضاء الفوائت يُرجع إلى أهل العلم.", "This is an approximate day count. For the ruling on making up prayers, consult scholars."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
