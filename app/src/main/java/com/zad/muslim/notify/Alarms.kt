@@ -60,14 +60,27 @@ object Alarms {
         return PendingIntent.getBroadcast(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun set(ctx: Context, at: ZonedDateTime, pending: PendingIntent) {
+    /**
+     * [clock] = منبّه الأذان: يُجدول كـ «منبّه ساعة» (setAlarmClock) فيوقظ الهاتف في الدقيقة نفسها حتى في وضع
+     * توفير الطاقة العميق (Doze)، ولا يخضع لحدّ «مرة كل ٩ دقائق» الذي كان يؤخّر الأذان أحياناً.
+     */
+    private fun set(ctx: Context, at: ZonedDateTime, pending: PendingIntent, clock: Boolean = false) {
         val am = ctx.getSystemService(AlarmManager::class.java)
         // حماية عامة: أي موعد في الماضي يُؤجَّل ٣٠ ثانية على الأقل، فلا يمكن أن تتكوّن حلقة إيقاظ متكررة
         val ms = maxOf(at.toInstant().toEpochMilli(), System.currentTimeMillis() + 30_000)
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        if (exact && clock) {
+            val show = PendingIntent.getActivity(ctx, 73, Intent(ctx, com.zad.muslim.ui.MainActivity::class.java).putExtra("open", "prayer")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            if (runCatching { am.setAlarmClock(AlarmManager.AlarmClockInfo(ms, show), pending) }.isSuccess) return
+        }
         if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
     }
+
+    /** هل يستثني النظام التطبيق من تحسين البطارية؟ (إن لم يكن، قد تؤخّر بعض الهواتف التنبيهات) */
+    fun batteryUnrestricted(ctx: Context): Boolean =
+        ctx.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
 
     fun canExact(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
@@ -115,7 +128,7 @@ object Alarms {
             Prayer.values().forEachIndexed { i, pr ->
                 if (alertsOn && p.prayerAlert(pr.key)) {
                     val t = today[pr].let { if (it.isAfter(now)) it else tomorrow[pr] }
-                    set(ctx, t, pi(ctx, 100 + i, "prayer", pr.key))
+                    set(ctx, t, pi(ctx, 100 + i, "prayer", pr.key), clock = true)
                     if (p.preAlertMin > 0 && pr != Prayer.SUNRISE) {
                         val pre = t.minusMinutes(p.preAlertMin.toLong()).let { if (it.isAfter(now)) it else tomorrow[pr].minusMinutes(p.preAlertMin.toLong()) }
                         set(ctx, pre, pi(ctx, 200 + i, "pre", pr.key))

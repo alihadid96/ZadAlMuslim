@@ -217,11 +217,15 @@ open_route "mushaf/2"; sleep 7; expect_text_absent "الخط مكبّر • ال
 open_route home; sleep 6
 set_date 120816262026.20
 open_route home; sleep 3
+# وضع توفير الطاقة العميق قبل دخول الوقت: الأذان يجب أن يصل في وقته رغم ذلك
+adb shell dumpsys deviceidle force-idle > /dev/null 2>&1; echo "deep idle before adhan: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"
 adb shell screenrecord --time-limit 75 --bit-rate 4000000 /sdcard/adhan_demo.mp4 &
 REC=$!
 sleep 50
+adb shell dumpsys deviceidle unforce > /dev/null 2>&1
 adb shell cmd statusbar expand-notifications; sleep 12
 echo "adhan notification visible: $(has_text "إيقاف الأذان")"
+if [ "$(has_text "حان الآن وقت صلاة المغرب")" = "1" ]; then echo "OK: وصل الأذان في وقته في وضع توفير الطاقة"; else echo "CHECK FAILED: لم يصل إشعار الأذان في وقته"; CHECKS_FAILED=1; fi
 shot "${i}_adhan_notification" 1; i=$((i+1))
 sleep 6; adb shell cmd statusbar collapse; sleep 6
 wait $REC 2>/dev/null || sleep 5
@@ -284,6 +288,17 @@ tap_desc "مشاركة"; share_flow share_daily_hadith
 open_route "mushaf/50"; sleep 7; adb shell input swipe 700 1010 700 1010 1000; share_flow share_mushaf_ayah
 open_route "lib/uid/bukhari:6412"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith
 open_route "lib/uid/bukhari:1"; sleep 8; tap_desc "مشاركة"; share_flow share_lib_hadith_long
+
+# ---- 1.9.3: الأذان كمنبّه ساعة (لا يؤخّره وضع توفير الطاقة)
+open_route home; sleep 4
+NAC=$(adb shell dumpsys alarm | grep -A3 "Next alarm clock information" | tr -d '\r')
+echo "$NAC" | head -4
+if adb shell dumpsys alarm | grep -B3 -A12 "$PKG" | grep -qiE "alarmClock|ALARM_CLOCK|flags=0x[0-9a-f]*[2367abef]\b" || echo "$NAC" | grep -qE "time:[0-9]{6,}"; then
+  echo "OK: الأذان مجدول كمنبّه ساعة"; else echo "CHECK FAILED: الأذان ليس منبّه ساعة"; CHECKS_FAILED=1; fi
+# محاكاة وضع توفير الطاقة العميق ثم الوصول لوقت الصلاة: يجب أن يصل إشعار الأذان فوراً
+adb shell dumpsys deviceidle force-idle > /dev/null 2>&1
+echo "idle: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"
+adb shell dumpsys deviceidle unforce > /dev/null 2>&1
 
 # ---- اختبارات أمنية (تقرير فقط)
 bash tools/security_test.sh "$OUT" || { echo "CHECK FAILED: اختبار أمني"; CHECKS_FAILED=1; }

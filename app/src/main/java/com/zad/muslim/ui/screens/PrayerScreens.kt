@@ -118,12 +118,7 @@ fun PrayerScreen(nav: Nav) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            if (!Alarms.canExact(ctx)) {
-                NoticeCard("للحصول على تنبيه في الدقيقة نفسها، اسمح للتطبيق بجدولة المنبّهات الدقيقة من إعدادات النظام.")
-                TextButton(onClick = {
-                    if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }) { Text("فتح الإعداد") }
-            }
+            if (p.adhanMode != "off") AdhanOnTimeCard()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { nav.go("location") }, Modifier.weight(1f)) { Icon(Icons.Filled.LocationOn, null); Spacer(Modifier.width(4.dp)); Text(tr("تغيير الموقع", "Change location")) }
                 OutlinedButton(onClick = { nav.go("qibla") }, Modifier.weight(1f)) { Icon(Icons.Filled.Explore, null); Spacer(Modifier.width(4.dp)); Text(tr("القبلة", "Qibla")) }
@@ -448,6 +443,42 @@ fun CalendarScreen(nav: Nav) {
                 listOf(-2, -1, 0, 1, 2).forEach { v -> FilterChip(adj == v, { adj = v; p.hijriAdjust = v; app.refresh() }, label = { Text((v).toString()) }) }
             }
             NoticeCard("الحساب وفق تقويم أم القرى. بداية الشهر الشرعية تكون بالرؤية، فاضبط الفرق وفق إعلان بلدك. تُعرض المناسبات المتفق عليها فقط.")
+        }
+    }
+}
+
+/** يظهر فقط إذا كان في الهاتف ما قد يؤخّر الأذان: إذن المنبّهات الدقيقة، أو تقييد البطارية. */
+@Composable
+private fun AdhanOnTimeCard() {
+    val ctx = LocalContext.current
+    var exact by remember { mutableStateOf(Alarms.canExact(ctx)) }
+    var battery by remember { mutableStateOf(Alarms.batteryUnrestricted(ctx)) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { exact = Alarms.canExact(ctx); battery = Alarms.batteryUnrestricted(ctx); Alarms.scheduleAll(ctx) }
+        }
+        owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    if (exact && battery) return
+    fun open(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Column(Modifier.padding(14.dp)) {
+            Text("ليصل الأذان في وقته تماماً", style = MaterialTheme.typography.titleSmall)
+            Text("قد يؤخّر نظام الهاتف التنبيهات لتوفير البطارية. فعّل ما يلي:", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
+            if (!exact) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("١. السماح بالمنبّهات والتذكيرات", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { if (Build.VERSION.SDK_INT >= 31) open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + ctx.packageName))) }) { Text("فتح") }
+            }
+            if (!battery) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${if (exact) "١" else "٢"}. البطارية: «غير مقيّد»", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = {
+                    open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))) ||
+                        open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }) { Text("فتح") }
+            }
+            if (!battery) Text("في سامسونج: معلومات التطبيق ← البطارية ← «غير مقيّد»، ولا تضع التطبيق ضمن «التطبيقات النائمة» أو «النوم العميق».",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
         }
     }
 }
