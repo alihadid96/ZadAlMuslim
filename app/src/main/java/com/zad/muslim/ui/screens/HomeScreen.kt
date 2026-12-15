@@ -287,5 +287,5 @@ private fun DailyVerseCard(ayah: com.zad.muslim.data.Zikr?, hadith: com.zad.musl
             }
         }
     }
-    share?.let { ShareSheet(it) { share = null } }
+    share?.let { ShareSheet(it, onDismiss = { share = null }) }
 }

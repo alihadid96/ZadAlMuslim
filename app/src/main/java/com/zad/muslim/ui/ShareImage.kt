@@ -222,5 +222,5 @@ fun ShareCardButton(card: () -> ShareCard) {
     var show by remember { mutableStateOf<ShareCard?>(null) }
     IconButton(onClick = { Share.copy(ctx, card().plain) }) { Icon(Icons.Filled.ContentCopy, "نسخ", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     IconButton(onClick = { show = card() }) { Icon(Icons.Filled.Share, "مشاركة", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-    show?.let { ShareSheet(it) { show = null } }
+    show?.let { ShareSheet(it, onDismiss = { show = null }) }
 }
