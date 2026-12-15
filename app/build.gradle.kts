@@ -19,8 +19,8 @@ android {
         applicationId = "com.zad.muslim"
         minSdk = 28
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.9.1"
+        versionCode = 18
+        versionName = "1.9.2"
         resourceConfigurations += listOf("ar", "en")
     }
 

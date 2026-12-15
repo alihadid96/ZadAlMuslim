@@ -246,6 +246,17 @@ sleep 4; adb shell cmd statusbar collapse; sleep 1
 R=$(ringer); if [ "$R" = "2" ]; then echo "OK: عاد الصوت بزر الإشعار"; else echo "CHECK FAILED: لم يعد الصوت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
 open_route home; sleep 6
 R=$(ringer); if [ "$R" = "2" ]; then echo "OK: لا يعود الصامت بعد أن أعاد المستخدم الصوت"; else echo "CHECK FAILED: عاد الصامت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+# البطارية: إن كان الهاتف على الاهتزاز أصلاً داخل فترة الصمت، يجب ألا يوقظ التطبيق الهاتف مراراً
+adb shell media volume --stream 2 --set 0 > /dev/null 2>&1; sleep 1
+echo "ringer now: $(ringer)"
+adb shell am force-stop $PKG; sleep 1
+adb shell "sed -i '/name=\"silent_state_/d' $PF"
+open_route home; sleep 5
+wk() { adb shell dumpsys alarm | grep -E "$PKG.*[0-9]+ wakeups" | head -1 | grep -oE "[0-9]+ wakeups" | grep -oE "[0-9]+"; }
+W1=$(wk); sleep 60; W2=$(wk); echo "alarm wakeups in 60s: ${W1:-0} -> ${W2:-0}"
+if [ -n "$W1" ] && [ -n "$W2" ] && [ $((W2 - W1)) -gt 3 ]; then echo "CHECK FAILED: التطبيق يوقظ الهاتف مراراً ($((W2 - W1)) مرة في دقيقة)"; CHECKS_FAILED=1; else echo "OK: لا إيقاظ متكرر للهاتف"; fi
+adb shell dumpsys alarm | grep -B1 -A2 "$PKG" | grep -E "when|tag|wakeup" | head -8
+adb shell media volume --stream 2 --set 5 > /dev/null 2>&1
 open_route settings; sleep 5
 for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "يبقى صامتاً لمدة")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
 expect_text "يبقى صامتاً لمدة" "إعدادات الوضع الصامت"; shot "${i}_settings_silent" 1; i=$((i+1))

@@ -62,7 +62,8 @@ object Alarms {
 
     private fun set(ctx: Context, at: ZonedDateTime, pending: PendingIntent) {
         val am = ctx.getSystemService(AlarmManager::class.java)
-        val ms = at.toInstant().toEpochMilli()
+        // حماية عامة: أي موعد في الماضي يُؤجَّل ٣٠ ثانية على الأقل، فلا يمكن أن تتكوّن حلقة إيقاظ متكررة
+        val ms = maxOf(at.toInstant().toEpochMilli(), System.currentTimeMillis() + 30_000)
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
         if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending)
@@ -145,8 +146,9 @@ object Alarms {
             // الوضع الصامت وقت الصلاة (متوقف افتراضياً)
             runCatching { SilentMode.schedule(ctx, today, tomorrow, now) }
             // تحديث الويدجت عند كل صلاة
+            // (لا يقل عن دقيقة من الآن، حتى لا يتكرر التنبيه في حلقة إن جاء الوقت المحسوب في الماضي)
             val (_, nextAt) = PrayerRepo.next(ctx)
-            set(ctx, nextAt.plusSeconds(5), pi(ctx, 400, "widget", "tick"))
+            set(ctx, maxOf(nextAt.plusSeconds(5), now.plusMinutes(1)), pi(ctx, 400, "widget", "tick"))
         }
         fun daily(min: Int): ZonedDateTime {
             val t = LocalDate.now(zone).atStartOfDay(zone).plusMinutes(min.toLong())

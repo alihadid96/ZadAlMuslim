@@ -114,15 +114,18 @@ object SilentMode {
         if (!p.silentOn) return
         val pr = PRAYERS.firstOrNull { it.key == prayerKey } ?: return
         val zone = PrayerRepo.zone(p); val now = ZonedDateTime.now(zone)
-        val adhan = runCatching { PrayerRepo.day(ctx, now.toLocalDate())[pr] }.getOrNull() ?: return
+        val adhan = runCatching { PrayerRepo.day(ctx, now.toLocalDate())[pr] }.getOrNull()
+            ?: run { p.sp.edit().putLong(K_SKIP, now.plusMinutes(p.silentMin.toLong() + 1).toInstant().toEpochMilli()).apply(); return }
         val end = window(p, pr, adhan).second.let { if (it.isAfter(now)) it else now.plusMinutes(p.silentMin.toLong()) }
         val audio = ctx.getSystemService(AudioManager::class.java)
         if (!active(ctx)) {
-            // الهاتف صامت أو على الاهتزاز أصلاً: لا نتدخل
-            if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+            // الهاتف صامت أو على الاهتزاز أصلاً، أو تعذّر التغيير: لا نتدخل، ونسجّل ذلك حتى لا نعيد المحاولة كل ثانيتين
+            // طوال المدة (كان هذا يوقظ الهاتف باستمرار ويستهلك البطارية)
+            val skip = { p.sp.edit().putLong(K_SKIP, end.toInstant().toEpochMilli()).apply() }
+            if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) { skip(); return }
             val target = if (p.silentMode == "silent" && hasDndAccess(ctx)) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
             val ok = runCatching { audio.ringerMode = target; true }.getOrDefault(false)
-            if (!ok) return
+            if (!ok) { skip(); return }
             p.sp.edit().putInt(K_PREV, AudioManager.RINGER_MODE_NORMAL).putInt(K_SET, audio.ringerMode).apply()
         }
         p.sp.edit().putLong(K_UNTIL, end.toInstant().toEpochMilli()).putString(K_PRAYER, pr.key).apply()
