@@ -83,8 +83,11 @@ jobs:
         if: success()
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ManhalAlMuslim-v1.10.1-release.apk
-          cp app/build/outputs/bundle/release/app-release.aab dist/ManhalAlMuslim-v1.10.1-googleplay.aab
+          VER=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          [ -n "$VER" ] || { echo "versionName not found"; exit 1; }
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk dist/ManhalAlMuslim-v$VER-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab dist/ManhalAlMuslim-v$VER-googleplay.aab
           CV=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/zad.db').execute(\"select value from meta where key='content_version'\").fetchone()[0])")
           cp app/src/main/assets/zad.db.gz dist/zad-content-v$CV.db.gz
           SHA=$(sha256sum dist/zad-content-v$CV.db.gz | cut -d' ' -f1)
@@ -100,13 +103,13 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          tag_name: v1.10.1-build${{ github.run_number }}
-          name: منهل المسلم 1.10.1 (build ${{ github.run_number }})
+          tag_name: v${{ env.VER }}-build${{ github.run_number }}
+          name: منهل المسلم ${{ env.VER }} (build ${{ github.run_number }})
           make_latest: true
           body_path: RELEASE_NOTES.md
           files: |
-            dist/ManhalAlMuslim-v1.10.1-release.apk
-            dist/ManhalAlMuslim-v1.10.1-googleplay.aab
+            dist/ManhalAlMuslim-v${{ env.VER }}-release.apk
+            dist/ManhalAlMuslim-v${{ env.VER }}-googleplay.aab
             dist/zad-content-v*.db.gz
             dist/content.json
             dist/SHA256SUMS.txt
