@@ -308,6 +308,15 @@ open_route qada; sleep 5; for k in 1 2 3 4; do adb shell input swipe 540 1700 54
 expect_text "فتاوى أهل العلم في المسألة" "فتاوى القضاء في الشاشة"; tap_text "العثيمين، مجموع فتاوى ورسائل"; sleep 2
 expect_text "على قولين لأهل العلم" "نص فتوى ابن عثيمين كاملاً"; shot "${i}_qada_fatwa_open" 1; i=$((i+1))
 
+# ---- 1.10.2: كتاب التوحيد في العقيدة وحدها، وسجود السهو في الرئيسية
+open_route topics/aqeedah; sleep 5; expect_text "كتاب التوحيد مع شرحه" "كتاب التوحيد في قسم العقيدة"
+tap_text "كتاب التوحيد مع شرحه"; sleep 6; shot "${i}_aqeedah_open_tawhid" 1; i=$((i+1))
+open_route topics/fiqh; sleep 5; expect_text_absent "كتاب التوحيد مع شرحه" "لا كتاب التوحيد في فقه العبادات"
+open_route more; sleep 5; expect_text_absent "كتاب التوحيد وشرحه" "لا كتاب التوحيد في المزيد"
+open_route home; sleep 6; for k in 1 2 3 4 5; do [ "$(has_text "سجود السهو وصلاة المسافر")" = "1" ] && break; adb shell input swipe 540 1600 540 1000 300; sleep 1; done
+expect_text "سجود السهو وصلاة المسافر" "مربع سجود السهو في الرئيسية"; expect_text_absent "كتاب التوحيد وشرحه" "لا مربع كتاب التوحيد في الرئيسية"; shot "${i}_home_sahw_tile" 1; i=$((i+1))
+tap_text "سجود السهو وصلاة المسافر"; sleep 5; expect_text "مسافة القصر ومدة الإقامة" "المربع يفتح صفحة السهو والسفر"
+
 # ---- 1.9.3: الأذان كمنبّه ساعة (لا يؤخّره وضع توفير الطاقة)
 open_route home; sleep 4
 NAC=$(adb shell dumpsys alarm | grep -A3 "Next alarm clock information" | tr -d '\r')

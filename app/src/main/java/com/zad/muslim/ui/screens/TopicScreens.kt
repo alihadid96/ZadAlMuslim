@@ -41,7 +41,7 @@ fun TopicsScreen(nav: Nav, section: String) {
             item {
                 Column(Modifier.padding(16.dp)) {
                     if (section != "newmuslim") NoticeCard("هذا القسم يعرض النصوص الأصلية (آيات وأحاديث وأذكار مخرّجة) لكل باب، وفي بعض الأبواب فتاوى منقولة حرفياً عن أهل العلم بإحالتها.")
-                    if (section == "aqeedah" || section == "fiqh") {
+                    if (section == "aqeedah") {
                         Spacer(Modifier.height(10.dp))
                         Card(onClick = { nav.go("book/tawhid") }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
