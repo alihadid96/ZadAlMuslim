@@ -11,7 +11,7 @@ usage: python3 tools/build_content.py --cache .cache --out app/src/main/assets/z
 import argparse, hashlib, json, os, re, sqlite3, sys, unicodedata, urllib.request, concurrent.futures as cf
 
 RAW = "https://raw.githubusercontent.com"
-CONTENT_VERSION = 8
+CONTENT_VERSION = 9
 
 SRC = {
     "quran_uthmani": f"{RAW}/fawazahmed0/quran-api/1/editions/ara-quranuthmanihaf.json",
@@ -623,6 +623,8 @@ FIQH = [
     ("الصلاة", "صفة الصلاة", [("b", "صلوا كما رايتموني اصلي"), ("b", "ارجع فصل فانك لم تصل"), ("z", "دعاء الاستفتاح"), ("z", "دعاء الركوع"), ("z", "دعاء السجود"), ("z", "التشهد")]),
     ("الصلاة", "صلاة الجماعة والإمامة", [("b", "صلاه الجماعه تفضل صلاه الفذ"), ("m", "يؤم القوم اقرؤهم لكتاب الله")]),
     ("الصلاة", "المسبوق", [("b", "فما ادركتم فصلوا وما فاتكم فاتموا")]),
+    ("الصلاة", "قضاء الصلوات الفائتة", [("R", "uthaymeen", "سئل فضيله الشيخ - حفظه الله - عن من ترك الصلاه عمدا ثم تاب هل يقضي ما ترك", "وبهذا نرجو ان الله تعالي يعفو عنه ويغفر له ما ترك من صلاه، والله الموفق"),
+                                        ("R", "ibnbaz", "س: الاخ: م. ب - من دمشق في سوريا يقول في سؤاله", "نسال الله ان يحفط علي المسلمين دينهم، وان يهدي ضالهم الي الحق، انه سميع مجيب")]),
     ("الصلاة", "سجود السهو", [("R", "uthaymeen", "فان كثيرا من الناس يجهلون كثيرا من احكام سجود السهو في الصلاه", "وصلي الله وسلم علي نبينا محمد، وعلي اله، وصحبه اجمعين"),
                               ("m", "اذا شك احدكم في صلاته")]),
     ("الصلاة", "صلاة الجمعة", [("q", 62, 9, 10, "اذا نودي للصلاه من يوم الجمعه"), ("b", "من اغتسل يوم الجمعه غسل الجنابه")]),
@@ -729,6 +731,7 @@ FATWA_FILES = {
 # تصحيحات طباعية ظاهرة في النسخة الرقمية فقط (لا يُمسّ المعنى)، ويُذكر في المرجع أنها صُحّحت
 TYPO_FIXES = {
     "uthaymeen": [("وأسبابه ثلاثه:", "وأسبابه ثلاثة:")],
+    "ibnbaz": [("أن يحفط على المسلمين", "أن يحفظ على المسلمين")],
 }
 
 
@@ -773,7 +776,7 @@ def passage(cache, key, start, end):
     for x in paras:
         x = re.sub(r"\s*\(\d+\)\s*", " ", x)          # أرقام الحواشي
         x = re.sub(r"\s*(\.\.\.|…)\s*$", "", x)          # فاصل «...» في آخر الفقرة
-        x = re.sub(r"\s+([.،,؛:])", r"\1", x)
+        x = re.sub(r"\s+([.،,؛:»)])", r"\1", x)
         x = re.sub(r"\s+", " ", x).strip()
         out.append(x)
     text = "\n".join(out)
@@ -785,6 +788,12 @@ def passage(cache, key, start, end):
     for w, rr in TYPO_FIXES.get(key, []):
         if w in text:
             text = text.replace(w, rr); fixed = True
+    if not pages:
+        # النص كله داخل صفحة واحدة: صفحته هي أول علامة بعده
+        for l in lines[j:j + 400]:
+            m = re.search(r"PageV(\d+)P(\d+)", l)
+            if m:
+                pages.append((int(m.group(1)), int(m.group(2)))); break
     first = pages[0] if pages else (0, 0)
     # علامة الصفحة في OpenITI تأتي في آخر الصفحة: أول علامة بعد بداية النص هي صفحة بدايته (كما في fatwa)
     v, pg = first

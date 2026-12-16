@@ -305,7 +305,8 @@ open_route sahw_safar; sleep 5; expect_text "مسافة القصر ومدة ال
 tap_text "سجود السهو"; sleep 4; expect_text "رسالة منقولة" "رسالة سجود السهو"; shot "${i}_sahw_risala" 1; i=$((i+1))
 open_route sahw_safar; sleep 4; tap_text "قصر الصلاة في السفر"; sleep 4; expect_text "صلاة المسافر ركعتان من حين أن يخرج" "جواب صلاة المسافر"; shot "${i}_safar_fatwa" 1; i=$((i+1))
 open_route qada; sleep 5; for k in 1 2 3 4; do adb shell input swipe 540 1700 540 700 300; sleep 1; done
-expect_text "ج١٢ ص٩٣" "مرجع فتوى القضاء"; shot "${i}_qada_refs" 1; i=$((i+1))
+expect_text "فتاوى أهل العلم في المسألة" "فتاوى القضاء في الشاشة"; tap_text "العثيمين، مجموع فتاوى ورسائل"; sleep 2
+expect_text "على قولين لأهل العلم" "نص فتوى ابن عثيمين كاملاً"; shot "${i}_qada_fatwa_open" 1; i=$((i+1))
 
 # ---- 1.9.3: الأذان كمنبّه ساعة (لا يؤخّره وضع توفير الطاقة)
 open_route home; sleep 4
