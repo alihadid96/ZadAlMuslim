@@ -241,6 +241,8 @@ adb shell am force-stop $PKG; sleep 1
 adb shell "sed -i '/name=\"silent_/d; s#</map>#    <boolean name=\"silent_on\" value=\"true\" />\n    <int name=\"silent_delay\" value=\"0\" />\n    <int name=\"silent_min\" value=\"15\" />\n</map>#' $PF"
 open_route settings; sleep 8
 R=$(ringer); if [ "$R" = "1" ]; then echo "OK: الهاتف على الاهتزاز وقت المغرب"; else echo "CHECK FAILED: الصامت لم يعمل (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+if adb logcat -d -s ZadSilent | grep -q "op=on fg=true"; then echo "OK: تغيير الرنين داخل خدمة أمامية (شرط Android 17)"; else echo "CHECK FAILED: لم تعمل خدمة الصامت الأمامية"; adb logcat -d -s ZadSilent | tail -5; CHECKS_FAILED=1; fi
+sleep 3; if adb shell dumpsys activity services $PKG | grep -q "SilentService"; then echo "CHECK FAILED: خدمة الصامت لم تتوقف"; CHECKS_FAILED=1; else echo "OK: خدمة الصامت توقفت بعد التغيير"; fi
 adb shell cmd statusbar expand-notifications; sleep 3
 expect_text "الهاتف على الاهتزاز لصلاة المغرب" "إشعار الوضع الصامت"; shot "${i}_silent_notification" 1; i=$((i+1))
 if [ "$(has_text "إعادة الصوت الآن")" = "1" ]; then tap_text "إعادة الصوت الآن"; else
@@ -248,6 +250,7 @@ if [ "$(has_text "إعادة الصوت الآن")" = "1" ]; then tap_text "إع
   adb shell am broadcast -n $PKG/.notify.AlarmReceiver --es kind silent_off --es key user > /dev/null; fi
 sleep 4; adb shell cmd statusbar collapse; sleep 1
 R=$(ringer); if [ "$R" = "2" ]; then echo "OK: عاد الصوت بزر الإشعار"; else echo "CHECK FAILED: لم يعد الصوت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+if adb logcat -d -s ZadSilent | grep -q "op=off"; then echo "OK: إعادة الصوت عبر الخدمة"; else echo "CHECK FAILED: إعادة الصوت لم تمر بالخدمة"; CHECKS_FAILED=1; fi
 open_route home; sleep 6
 R=$(ringer); if [ "$R" = "2" ]; then echo "OK: لا يعود الصامت بعد أن أعاد المستخدم الصوت"; else echo "CHECK FAILED: عاد الصامت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
 # البطارية: إن كان الهاتف على الاهتزاز أصلاً داخل فترة الصمت، يجب ألا يوقظ التطبيق الهاتف مراراً
@@ -316,6 +319,13 @@ open_route more; sleep 5; expect_text_absent "كتاب التوحيد وشرحه
 open_route home; sleep 6; for k in 1 2 3 4 5; do [ "$(has_text "سجود السهو وصلاة المسافر")" = "1" ] && break; adb shell input swipe 540 1600 540 1000 300; sleep 1; done
 expect_text "سجود السهو وصلاة المسافر" "مربع سجود السهو في الرئيسية"; expect_text_absent "كتاب التوحيد وشرحه" "لا مربع كتاب التوحيد في الرئيسية"; shot "${i}_home_sahw_tile" 1; i=$((i+1))
 tap_text "سجود السهو وصلاة المسافر"; sleep 5; expect_text "مسافة القصر ومدة الإقامة" "المربع يفتح صفحة السهو والسفر"
+
+# ---- 1.10.3: علامة القراءة في كتب السيرة
+open_route "book/msira/100"; sleep 6; adb shell input swipe 540 1700 540 500 300; sleep 1; adb shell input swipe 540 1700 540 500 300; sleep 2
+open_route "book/msira"; sleep 6; expect_text "تابع القراءة" "بطاقة «تابع القراءة» في فهرس السيرة"; shot "${i}_seerah_continue" 1; i=$((i+1))
+open_route "books/seerah"; sleep 6; expect_text "آخر قراءة" "آخر قراءة تحت الكتاب"; shot "${i}_seerah_books_last" 1; i=$((i+1))
+open_route "book/msira"; sleep 6; tap_text "تابع القراءة"; sleep 6; shot "${i}_seerah_resumed" 1; i=$((i+1))
+if adb shell cat /data/data/$PKG/shared_prefs/zad_prefs.xml | grep -q 'msira:100:0:[1-9]'; then echo "OK: حُفظ موضع التمرير في القسم"; else echo "CHECK FAILED: لم يُحفظ موضع القراءة"; adb shell cat /data/data/$PKG/shared_prefs/zad_prefs.xml | grep book_marks; CHECKS_FAILED=1; fi
 
 # ---- 1.9.3: الأذان كمنبّه ساعة (لا يؤخّره وضع توفير الطاقة)
 open_route home; sleep 4

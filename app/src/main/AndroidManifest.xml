@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -42,6 +43,11 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths" />
         </provider>
         <service android:name=".notify.AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- ثوانٍ عند بدء الوضع الصامت وقت الصلاة وعند انتهائه: Android 17 لا يقبل تغيير وضع الرنين من الخلفية إلا مع خدمة أمامية -->
+        <service android:name=".notify.SilentService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Switches the ringer to vibrate at the user-scheduled prayer time and restores it afterwards (a few seconds per prayer)." />
+        </service>
         <receiver android:name=".notify.BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

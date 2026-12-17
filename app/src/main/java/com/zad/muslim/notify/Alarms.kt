@@ -255,8 +255,9 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val (kind, key) = Alarms.extras(intent)
         if (kind == "widget") { ZadWidget.updateAll(context); Alarms.scheduleAll(context); return }
-        if (kind == "silent_on") { SilentMode.start(context, key); Alarms.scheduleAll(context); return }
-        if (kind == "silent_off") { SilentMode.restore(context, byUser = key == "user"); Alarms.scheduleAll(context); return }
+        // تغيير وضع الرنين يتم داخل خدمة أمامية قصيرة (شرط Android 17)، وهي تعيد الجدولة بعد التنفيذ
+        if (kind == "silent_on") { SilentService.run(context, "on", key); return }
+        if (kind == "silent_off") { SilentService.run(context, "off", key); return }
         Alarms.handle(context, kind, key)
     }
 }

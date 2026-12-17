@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.zad.muslim.data.BooksRepo
+import com.zad.muslim.data.Prefs
+import androidx.compose.runtime.snapshotFlow
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Ivory
 import com.zad.muslim.ui.theme.GoldSoft
@@ -46,8 +48,17 @@ private fun rememberBooks(): BooksRepo {
 @Composable
 fun BooksScreen(nav: Nav, category: String) {
     val repo = rememberBooks()
+    val ctx = LocalContext.current
     var books by remember { mutableStateOf<List<com.zad.muslim.data.Book>?>(null) }
-    LaunchedEffect(category) { books = withContext(Dispatchers.IO) { repo.books(category) } }
+    var lastTitles by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(category) {
+        withContext(Dispatchers.IO) {
+            val list = repo.books(category)
+            val marks = Prefs(ctx).bookMarks()
+            lastTitles = list.mapNotNull { b -> marks[b.id]?.let { m -> repo.toc(b.id).firstOrNull { it.first == m.idx }?.let { b.id to it.second } } }.toMap()
+            books = list
+        }
+    }
     ZadScaffold(catTitle(category), nav) { pad ->
         val list = books
         if (list == null) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -60,7 +71,8 @@ fun BooksScreen(nav: Nav, category: String) {
                 )
             }
             items(list, key = { it.id }) { b ->
-                ListRow(b.title, "${b.author}\n${Arabic.digits(b.sections)} ${tr("باباً وفصلاً", "sections")}" + (b.sharhTitle?.let { " • ${tr("مع شرح", "with commentary")}: $it" } ?: ""),
+                ListRow(b.title, "${b.author}\n${Arabic.digits(b.sections)} ${tr("باباً وفصلاً", "sections")}" + (b.sharhTitle?.let { " • ${tr("مع شرح", "with commentary")}: $it" } ?: "") +
+                    (lastTitles[b.id]?.let { "\n${tr("آخر قراءة", "Last read")}: $it" } ?: ""),
                     leading = { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = MaterialTheme.colorScheme.secondary) },
                     onClick = { nav.go("book/${b.id}") })
             }
@@ -75,6 +87,9 @@ fun BookTocScreen(nav: Nav, bookId: String) {
     var toc by remember { mutableStateOf<List<Triple<Int, String, Boolean>>>(emptyList()) }
     var query by rememberSaveable { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
+    val ctx = LocalContext.current
+    // تُقرأ عند كل عودة إلى الفهرس حتى تظهر آخر قراءة مباشرة
+    val mark = remember(bookId) { Prefs(ctx).bookMark(bookId) }
     LaunchedEffect(bookId) { withContext(Dispatchers.IO) { book = repo.book(bookId); toc = repo.toc(bookId) } }
     LaunchedEffect(query) { hits = if (query.trim().length < 2) null else withContext(Dispatchers.IO) { repo.search(bookId, query) } }
     val b = book
@@ -94,6 +109,20 @@ fun BookTocScreen(nav: Nav, bookId: String) {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
                     placeholder = { Text(tr("ابحث في هذا الكتاب", "Search this book")) }, leadingIcon = { Icon(Icons.Filled.Search, null) }, shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(8.dp))
+                val lastTitle = mark?.let { m -> toc.firstOrNull { it.first == m.idx }?.second }
+                if (mark != null && lastTitle != null && hits == null) {
+                    Card(onClick = { nav.go("book/$bookId/${mark.idx}") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Bookmark, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(tr("تابع القراءة", "Continue reading"), style = MaterialTheme.typography.titleMedium)
+                                Text(lastTitle + (if (mark.tab == 1) " • ${tr("الشرح", "Commentary")}" else ""), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
             }
             val h = hits
             if (h != null) {
@@ -104,6 +133,7 @@ fun BookTocScreen(nav: Nav, bookId: String) {
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
                 // في كتاب التوحيد يطابق الرقمُ رقمَ الباب (القسم الأول هو الترجمة «كتاب التوحيد»)
                 else ListRow(t, leading = { if (bookId == "tawhid" && idx == 1) StarOrnament(30.dp) else NumberBadge(Arabic.digits(if (bookId == "tawhid") idx - 1 else idx)) },
+                    trailing = if (mark?.idx == idx) ({ Icon(Icons.Filled.Bookmark, tr("آخر قراءة", "Last read"), tint = MaterialTheme.colorScheme.secondary) }) else null,
                     onClick = { nav.go("book/$bookId/$idx") })
             }
         }
@@ -147,12 +177,27 @@ fun BookSectionScreen(nav: Nav, bookId: String, idx: Int, highlight: String?) {
     var book by remember { mutableStateOf<com.zad.muslim.data.Book?>(null) }
     var sec by remember { mutableStateOf<com.zad.muslim.data.BookSection?>(null) }
     var count by remember { mutableIntStateOf(0) }
-    var tab by rememberSaveable(bookId, idx) { mutableIntStateOf(0) }
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    // علامة القراءة: إن كان هذا آخر قسم قُرئ نعود إلى التبويب والموضع نفسيهما
+    val saved = remember(bookId, idx) { prefs.bookMark(bookId)?.takeIf { it.idx == idx } }
+    var tab by rememberSaveable(bookId, idx) { mutableIntStateOf(saved?.tab ?: 0) }
+    var restored by remember(bookId, idx) { mutableStateOf(false) }
     LaunchedEffect(bookId, idx) { withContext(Dispatchers.IO) { book = repo.book(bookId); sec = repo.section(bookId, idx); count = book?.sections ?: 0 } }
     val s = sec
     val b = book
     val listState = rememberLazyListState()
-    LaunchedEffect(tab) { listState.scrollToItem(0) }
+    LaunchedEffect(tab) { if (restored) listState.scrollToItem(0) }
+    LaunchedEffect(s) {
+        if (s == null || restored) return@LaunchedEffect
+        if (s.sharh == null && tab == 1) tab = 0
+        saved?.item?.takeIf { it > 0 && saved.tab == tab }?.let { runCatching { listState.scrollToItem(it) } }
+        restored = true
+    }
+    LaunchedEffect(s, tab, restored) {
+        if (s == null || !restored) return@LaunchedEffect
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { prefs.setBookMark(bookId, Prefs.BookMark(idx, tab, it)) }
+    }
     ZadScaffold(s?.title ?: "", nav, actions = {
         if (s != null) ShareCopyButtons("${s.title}\n\n${(if (tab == 1) s.sharh else s.text)?.take(3000)}\n\n[${if (tab == 1) b?.sharhTitle else b?.title}${(if (tab == 1) s.sharhPage else s.page)?.let { "، $it" } ?: ""}]")
     }) { pad ->

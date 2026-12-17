@@ -103,6 +103,21 @@ class Prefs(ctx: Context) {
     var dailyPagesGoal: Int get() = int("daily_pages", 4); set(v) = put("daily_pages", v)
     var tafsirSource: String get() = str("tafsir_src", "muyassar"); set(v) = put("tafsir_src", v)
 
+    // علامة القراءة في الكتب (السيرة وغيرها): لكل كتاب آخر قسم فُتح، والتبويب (متن/شرح)، وموضع التمرير
+    data class BookMark(val idx: Int, val tab: Int, val item: Int)
+    fun bookMarks(): Map<String, BookMark> = str("book_marks", "").split(';').mapNotNull { e ->
+        val p = e.split(':')
+        if (p.size != 4 || !BOOK_ID.matches(p[0])) return@mapNotNull null
+        val idx = p[1].toIntOrNull(); val tab = p[2].toIntOrNull(); val item = p[3].toIntOrNull()
+        if (idx == null || tab == null || item == null || idx < 1 || tab !in 0..1 || item < 0) null else p[0] to BookMark(idx, tab, item)
+    }.toMap()
+    fun bookMark(bookId: String): BookMark? = bookMarks()[bookId]
+    fun setBookMark(bookId: String, m: BookMark) {
+        if (!BOOK_ID.matches(bookId)) return
+        val all = bookMarks().toMutableMap().apply { put(bookId, m) }
+        put("book_marks", all.entries.joinToString(";") { (k, v) -> "$k:${v.idx}:${v.tab}:${v.item}" })
+    }
+
     // المسبحة
     var tasbeehTotal: Long get() = sp.getLong("tasbeeh_total", 0); set(v) = sp.edit().putLong("tasbeeh_total", v).apply()
     var tasbeehTarget: Int get() = int("tasbeeh_target", 33); set(v) = put("tasbeeh_target", v)
@@ -152,12 +167,13 @@ class Prefs(ctx: Context) {
     companion object {
         /** مفاتيح الإعدادات التي تُستعاد من النسخة الاحتياطية (اختبار وحدة يتأكد أن كل مفتاح في هذا الملف مذكور هنا أو مستثنى عمداً). */
         val BACKUP_KEYS = setOf(
-            "adhan_in_silent", "adhan_mode", "adhan_voice", "fajr_adhan", "asr_hanafi", "azkar_e_min", "azkar_e_on", "azkar_m_min", "azkar_m_on",
+            "adhan_in_silent", "adhan_mode", "book_marks", "adhan_voice", "fajr_adhan", "asr_hanafi", "azkar_e_min", "azkar_e_on", "azkar_m_min", "azkar_m_on",
             "calc_method", "daily_pages", "day_notes_notify", "end_reminder", "high_lat", "hijri_adj", "imsak_min", "lang",
             "last_ayah", "last_surah", "lat", "lng", "loc_mode", "loc_name", "madhab", "madhab_compare", "onboarded", "pre_alert",
             "qada_left", "qada_per_day", "qada_total", "quran_font", "show_translation", "silent_delay", "silent_jumuah_min",
             "silent_min", "silent_mode", "silent_on", "silent_prayers", "suhoor_min", "tafsir_src", "tasbeeh_target",
             "tasbeeh_total", "text_scale", "theme", "tz_id", "use_12h", "use_city_tz", "vibrate")
+        private val BOOK_ID = Regex("[a-z0-9_]{1,40}")
         /** مفاتيح خاصة بالجهاز لا تُستعاد. */
         val DEVICE_KEYS = setOf("content_version", "day_card_hidden", "last_backup", "books_version", "hadith_lib_version")
     }

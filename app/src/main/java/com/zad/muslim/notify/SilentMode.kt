@@ -65,6 +65,21 @@ object SilentMode {
         NotificationManagerCompat.from(ctx).notify(NOTIF_ID, n)
     }
 
+    private fun notifyRestoreFailed(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        ensureChannel(ctx)
+        val en = Prefs(ctx).lang == "en"
+        val open = PendingIntent.getActivity(ctx, NOTIF_ID + 3, Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(ctx, CH)
+            .setSmallIcon(R.drawable.ic_stat_zad).setColor(0xFF0E3B2E.toInt())
+            .setContentTitle(if (en) "Sound wasn't restored" else "لم يُعِد الهاتف الصوت تلقائياً")
+            .setContentText(if (en) "Your phone is still on vibrate. Tap to restore sound." else "هاتفك ما زال على الاهتزاز. اضغط لإعادة الصوت.")
+            .setContentIntent(open).setAutoCancel(true).build()
+        NotificationManagerCompat.from(ctx).notify(NOTIF_ID + 2, n)
+    }
+
     val PRAYERS = listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)
 
     fun ensureChannel(ctx: Context) {
@@ -130,12 +145,17 @@ object SilentMode {
         // استعادة الصوت إن فات موعدها (مثلاً بعد إعادة تشغيل الهاتف)
         val until = p.sp.getLong(K_UNTIL, 0L)
         if (until > 0) {
-            if (until <= System.currentTimeMillis()) restore(ctx)
+            if (until <= System.currentTimeMillis()) SilentService.run(ctx, "off", "auto")
             else setAlarm(ctx, ZonedDateTime.ofInstant(Instant.ofEpochMilli(until), now.zone), pi(ctx, REQ_OFF, "silent_off", "auto"))
         }
     }
 
     fun active(ctx: Context) = Prefs(ctx).sp.getLong(K_UNTIL, 0L) > 0
+
+    /** تُنفَّذ من داخل SilentService (خدمة أمامية قصيرة) حتى يقبل النظام تغيير وضع الرنين. */
+    fun perform(ctx: Context, op: String, key: String) {
+        if (op == "on") start(ctx, key) else restore(ctx, byUser = key == "user")
+    }
 
     fun start(ctx: Context, prayerKey: String) {
         val p = Prefs(ctx)
@@ -183,7 +203,13 @@ object SilentMode {
         if (p.sp.getString(K_MECH, "ringer") == "dnd") {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALARMS) runCatching { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) }
-        } else if (prev >= 0 && audio.ringerMode == set) runCatching { audio.ringerMode = prev }
+        } else if (prev >= 0 && audio.ringerMode == set) {
+            runCatching { audio.ringerMode = prev }
+            // نتحقق أن الصوت عاد فعلاً؛ إن رفض النظام نُعلم المستخدم بدل أن يبقى هاتفه صامتاً دون علمه
+            var now = audio.ringerMode
+            repeat(6) { if (now != set) return@repeat; Thread.sleep(250); now = audio.ringerMode }
+            if (now == set && set != prev) notifyRestoreFailed(ctx)
+        }
         p.sp.edit().remove(K_PREV).remove(K_SET).remove(K_UNTIL).remove(K_PRAYER).remove(K_MECH).apply()
         ctx.getSystemService(AlarmManager::class.java).cancel(pi(ctx, REQ_OFF, "silent_off", "auto"))
         NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
