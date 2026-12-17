@@ -74,7 +74,7 @@ fun BooksScreen(nav: Nav, category: String) {
                 ListRow(b.title, "${b.author}\n${Arabic.digits(b.sections)} ${tr("باباً وفصلاً", "sections")}" + (b.sharhTitle?.let { " • ${tr("مع شرح", "with commentary")}: $it" } ?: "") +
                     (lastTitles[b.id]?.let { "\n${tr("آخر قراءة", "Last read")}: $it" } ?: ""),
                     leading = { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = MaterialTheme.colorScheme.secondary) },
-                    onClick = { nav.go("book/${b.id}") })
+                    onClick = { nav.go("book/${b.id}") }, subtitleLines = if (lastTitles[b.id] != null) 4 else 2)
             }
         }
     }
