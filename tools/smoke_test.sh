@@ -269,6 +269,8 @@ for k in 1 2 3 4 5 6 7 8; do [ "$(has_text "يبقى صامتاً لمدة")" = 
 expect_text "يبقى صامتاً لمدة" "إعدادات الوضع الصامت"; shot "${i}_settings_silent" 1; i=$((i+1))
 adb shell input swipe 540 1500 540 900 300; shot "${i}_settings_silent_next" 2; i=$((i+1))
 for k in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(has_text "لم تحفظ نسخة احتياطية بعد")" = "1" ] && break; adb shell input swipe 540 1700 540 900 300; sleep 1; done
+# النص قد يظهر عند حافة الشاشة السفلى والأزرار تحته: تمريرة إضافية قصيرة حتى يظهر زر «استعادة»
+for k in 1 2 3; do [ "$(has_text "استعادة")" = "1" ] && break; adb shell input swipe 540 1500 540 1100 300; sleep 1; done
 tap_text "استعادة"; sleep 2; expect_text "اختيار الملف" "تأكيد قبل الاستعادة"; shot "${i}_backup_restore_confirm" 1; i=$((i+1))
 tap_text "إلغاء"; sleep 1
 
