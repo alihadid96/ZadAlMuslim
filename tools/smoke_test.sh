@@ -239,11 +239,15 @@ echo "ringer before: $(ringer)"
 PF=/data/data/$PKG/shared_prefs/zad_prefs.xml
 adb shell am force-stop $PKG; sleep 1
 adb shell "sed -i '/name=\"silent_/d; s#</map>#    <boolean name=\"silent_on\" value=\"true\" />\n    <int name=\"silent_delay\" value=\"0\" />\n    <int name=\"silent_min\" value=\"15\" />\n</map>#' $PF"
+# فيديو لإعلان خدمة المقدمة «specialUse» في Google Play: التحويل إلى الاهتزاز ثم إعادة الصوت
+adb shell screenrecord --time-limit 60 --bit-rate 4000000 /sdcard/silent_demo.mp4 &
+SREC=$!
+sleep 2
 open_route settings; sleep 8
 R=$(ringer); if [ "$R" = "1" ]; then echo "OK: الهاتف على الاهتزاز وقت المغرب"; else echo "CHECK FAILED: الصامت لم يعمل (mode_ringer=$R)"; CHECKS_FAILED=1; fi
 if adb logcat -d -s ZadSilent | grep -q "op=on fg=true"; then echo "OK: تغيير الرنين داخل خدمة أمامية (شرط Android 17)"; else echo "CHECK FAILED: لم تعمل خدمة الصامت الأمامية"; adb logcat -d -s ZadSilent | tail -5; CHECKS_FAILED=1; fi
 sleep 3; if adb shell dumpsys activity services $PKG | grep -q "SilentService"; then echo "CHECK FAILED: خدمة الصامت لم تتوقف"; CHECKS_FAILED=1; else echo "OK: خدمة الصامت توقفت بعد التغيير"; fi
-adb shell cmd statusbar expand-notifications; sleep 3
+adb shell cmd statusbar expand-notifications; sleep 6
 expect_text "الهاتف على الاهتزاز لصلاة المغرب" "إشعار الوضع الصامت"; shot "${i}_silent_notification" 1; i=$((i+1))
 if [ "$(has_text "إعادة الصوت الآن")" = "1" ]; then tap_text "إعادة الصوت الآن"; else
   echo "note: action collapsed in shade; sending the same action directly"
@@ -253,6 +257,9 @@ R=$(ringer); if [ "$R" = "2" ]; then echo "OK: عاد الصوت بزر الإش
 if adb logcat -d -s ZadSilent | grep -q "op=off"; then echo "OK: إعادة الصوت عبر الخدمة"; else echo "CHECK FAILED: إعادة الصوت لم تمر بالخدمة"; CHECKS_FAILED=1; fi
 open_route home; sleep 6
 R=$(ringer); if [ "$R" = "2" ]; then echo "OK: لا يعود الصامت بعد أن أعاد المستخدم الصوت"; else echo "CHECK FAILED: عاد الصامت (mode_ringer=$R)"; CHECKS_FAILED=1; fi
+adb shell pkill -INT screenrecord > /dev/null 2>&1; wait $SREC 2>/dev/null; sleep 2
+adb pull /sdcard/silent_demo.mp4 "$OUT/silent_demo.mp4" > /dev/null 2>&1 || true
+ls -l "$OUT/silent_demo.mp4" || true
 # البطارية: إن كان الهاتف على الاهتزاز أصلاً داخل فترة الصمت، يجب ألا يوقظ التطبيق الهاتف مراراً
 adb shell media volume --stream 2 --set 0 > /dev/null 2>&1; sleep 1
 echo "ringer now: $(ringer)"
