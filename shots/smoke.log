@@ -1,0 +1,166 @@
+Performing Streamed Install
+Success
+tapped Damascus at 889 1810
+tapped 'ابحث باسم المدينة أو الدولة أو المقاطعة' at 552 1620
+tapped 'الأذان بالصوت' at 793 1436
+tapped 'نعم، يعمل دائماً' at 326 1207
+tapped 'نظام 12 ساعة' at 921 848
+tapped 'English' at 712 474
+tapped 'العربية' at 146 474
+tapped 'القرآن' at 760 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب القرآن
+tapped 'الأذكار' at 539 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب الأذكار
+tapped 'الحديث' at 319 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب الحديث
+tapped 'المزيد' at 99 2082
+tapped 'الرئيسية' at 981 2082
+OK: زر الرئيسية بعد تبويب المزيد
+OK: day_friday
+tapped desc 'مشاركة التذكير' at 281 1170
+tapped 'اقرأ سورة الكهف' at 498 1841
+OK: ramadan_day6
+OK: شاشة الإمساكية
+OK: ramadan29_eid_eve
+OK: eid_fitr_day
+OK: arafah_day
+OK: eid_adha_day
+OK: sunday_fast_monday
+OK: ordinary_day
+OK: لا بطاقة في يوم عادي
+OK: بحث الأذكار: الخروج من المنزل
+OK: بحث الأذكار في العناوين الفرعية
+OK: البحث بين أقواس
+OK: آية البقرة ١٠٤ في النتائج
+OK: الكتب الستة ضمن البحث الشامل
+tapped 'سنوات' at 893 562
+OK: قضاء: ١٠ سنوات هجرية = ١٧٧٢٠ صلاة
+tapped 'ابدأ متابعة القضاء' at 499 1533
+tapped 'قضيت يوماً كاملاً (خمس صلوات)' at 498 920
+OK: قضاء: بعد يوم كامل
+OK: زر تصفير المسبحة ظاهر بخط النظام الكبير
+OK: مجموعة ورد الإمام النووي في قائمة الأذكار
+OK: نص الورد ظاهر
+tapped 'تفعيل (دون إنترنت)' at 818 1360
+OK: فك حزمة ابن كثير بصيغة xz
+-rw------- 1 u0_a167 u0_a167 26386432 2026-12-08 15:03 /data/data/com.zad.muslim/no_backup/ibnkathir.db
+OK: ابن كثير 6236 آية
+OK: المصحف بالخط المكبّر
+rotation: mCurrentRotation=ROTATION_90
+screen still portrait; using a wide display size
+OK: الأفقي بالخط المكبّر يحافظ على الأسطر
+OK: الأفقي يحافظ على الأسطر
+OK: الحجم الافتراضي يطابق المطبوع
+deep idle before adhan: ACTIVE
+adhan notification visible: 1
+OK: وصل الأذان في وقته في وضع توفير الطاقة
+-rw-r--r-- 1 runner runner 1375338 Dec 18 13:26 shots/adhan_demo.mp4
+ringer before: 2
+OK: الهاتف على الاهتزاز وقت المغرب
+OK: تغيير الرنين داخل خدمة أمامية (شرط Android 17)
+OK: خدمة الصامت توقفت بعد التغيير
+OK: إشعار الوضع الصامت
+note: action collapsed in shade; sending the same action directly
+OK: عاد الصوت بزر الإشعار
+OK: إعادة الصوت عبر الخدمة
+OK: لا يعود الصامت بعد أن أعاد المستخدم الصوت
+-rw-r--r-- 1 runner runner 1230540 Dec 18 13:27 shots/silent_demo.mp4
+ringer now: 2
+alarm wakeups in 60s: 1 -> 1
+OK: لا إيقاظ متكرر للهاتف
+    RTC_WAKEUP #0: Alarm{542219 type 0 when 1796740930000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+12m35s32ms expectedMaxWhenElapsed=+12m35s32ms whenElapsed=+12m35s32ms maxWhenElapsed=+12m35s32ms when=2026-12-08 14:42:10.000
+    RTC_WAKEUP #0: Alarm{37bc6d5 type 0 when 1796742000000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+30m25s32ms expectedMaxWhenElapsed=+30m25s32ms whenElapsed=+30m25s32ms maxWhenElapsed=+30m25s32ms when=2026-12-08 15:00:00.000
+    ELAPSED_WAKEUP #0: Alarm{83efb51 type 2 when 3649887 com.google.android.gms}
+    RTC_WAKEUP #0: Alarm{ed79fa8 type 0 when 1796745060000 com.zad.muslim}
+OK: إعدادات الوضع الصامت
+tapped 'استعادة' at 655 2104
+OK: تأكيد قبل الاستعادة
+tapped 'إلغاء' at 499 1320
+OK: بطاقة آية اليوم
+tapped desc 'مشاركة' at 154 1562
+OK: نافذة المشاركة (share_daily_ayah)
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_daily_ayah
+tapped 'حديث اليوم' at 619 1552
+tapped desc 'مشاركة' at 154 1552
+OK: نافذة المشاركة (share_daily_hadith)
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_daily_hadith
+OK: نافذة المشاركة (share_mushaf_ayah)
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_mushaf_ayah
+tapped desc 'مشاركة' at 838 1582
+OK: نافذة المشاركة (share_lib_hadith)
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_lib_hadith
+tapped desc 'مشاركة' at 838 1720
+OK: نافذة المشاركة (share_lib_hadith_long)
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_lib_hadith_long
+tapped desc 'مشاركة' at 838 1696
+OK: حديث صحيح من السنن يُشارك كصورة
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_tirmidhi_sahih
+tapped desc 'مشاركة' at 838 1552
+OK: الحديث الضعيف لا يُنشر كصورة
+OK: زر الصورة مخفي للضعيف
+tapped '+ آية بعدها' at 290 1629
+tapped '+ آية بعدها' at 290 1497
+tapped 'مشاركة كصورة' at 496 1862
+OK: صورة المشاركة share_ayah_range
+OK: ثمانية أصوات للأذان
+OK: خيار أذان الفجر
+OK: صفحة سجود السهو وصلاة المسافر
+tapped 'سجود السهو' at 866 655
+OK: رسالة سجود السهو
+tapped 'قصر الصلاة في السفر' at 791 865
+OK: جواب صلاة المسافر
+OK: فتاوى القضاء في الشاشة
+tapped 'العثيمين، مجموع فتاوى ورسائل' at 573 1228
+OK: نص فتوى ابن عثيمين كاملاً
+OK: كتاب التوحيد في قسم العقيدة
+tapped 'كتاب التوحيد مع شرحه' at 699 639
+OK: لا كتاب التوحيد في فقه العبادات
+OK: لا كتاب التوحيد في المزيد
+OK: مربع سجود السهو في الرئيسية
+OK: لا مربع كتاب التوحيد في الرئيسية
+tapped 'سجود السهو وصلاة المسافر' at 200 1627
+OK: المربع يفتح صفحة السهو والسفر
+OK: بطاقة «تابع القراءة» في فهرس السيرة
+OK: آخر قراءة تحت الكتاب
+tapped 'تابع القراءة' at 800 1045
+OK: حُفظ موضع التمرير في القسم
+  Next alarm clock information: 
+    user:0 pendingSend:false time:1796745060000 = 2026-12-08 15:51:00.000 = +1h13m8s325ms
+
+  Pending alarm batches: 51
+OK: الأذان مجدول كمنبّه ساعة
+idle: IDLE
+SEC: ok deep-link route:hadith/abc
+SEC: ok deep-link route:mushaf/99999
+SEC: ok deep-link route:mushaf/-5
+SEC: ok deep-link route:zikr/notanumber
+SEC: ok deep-link route:lib/uid/%00
+SEC: ok deep-link route:book/xyz
+SEC: ok deep-link route:topic/9999999
+SEC: ok deep-link route:search/%25%27%22
+SEC: ok deep-link route:settings/../../x
+SEC: ok deep-link route:reader/abc?ayah=zz
+SEC: ok deep-link route:lib/search?q=%22%22%22&coll=../../x
+SEC: info BootReceiver now ignores any action that is not a system event
+SEC: ok exported receivers: no crash on spoofed broadcasts
+SEC: ok AlarmReceiver not reachable by other apps
+SEC: info FileProvider read succeeded only because the test shell is root (provider is exported=false)
+SEC: ok private files mode checked
+SEC: ok no world-readable files
+SEC: ok not debuggable (run-as refused)
+SEC: ok location not in logcat
+SEC: done
+SMOKE TEST PASSED (153 screens)

@@ -1,0 +1,40 @@
+    RTC_WAKEUP #0: Alarm{4b5c85a type 0 when 1796740930000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+3m10s723ms expectedMaxWhenElapsed=+3m10s723ms whenElapsed=+3m10s723ms maxWhenElapsed=+3m10s723ms when=2026-12-08 14:42:10.000
+      window=0 repeatInterval=0 count=0 flags=0x5
+      operation=PendingIntent{40dea8b: PendingIntentRecord{8b31cbf com.zad.muslim broadcastIntent}}
+Batch{9e56768 num=1 start=2442108 end=2442108 flgs=0x1}:
+    ELAPSED_WAKEUP #0: Alarm{e9ee781 type 2 when 2442108 com.google.android.gms}
+--
+    RTC_WAKEUP #0: Alarm{ff6fdfe type 0 when 1796742000000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+21m0s723ms expectedMaxWhenElapsed=+21m0s723ms whenElapsed=+21m0s723ms maxWhenElapsed=+21m0s723ms when=2026-12-08 15:00:00.000
+      window=0 repeatInterval=0 count=0 flags=0x5
+      operation=PendingIntent{e01b95f: PendingIntentRecord{406c5db com.zad.muslim broadcastIntent}}
+Batch{bb10fac num=1 start=3649887 end=3649887 flgs=0x1}:
+    ELAPSED_WAKEUP #0: Alarm{83efb51 type 2 when 3649887 com.google.android.gms}
+--
+    RTC_WAKEUP #0: Alarm{97aced6 type 0 when 1796745060000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+1h12m0s723ms expectedMaxWhenElapsed=+1h12m0s723ms whenElapsed=+1h12m0s723ms maxWhenElapsed=+1h12m0s723ms when=2026-12-08 15:51:00.000
+      window=0 repeatInterval=0 count=0 flags=0x3
+--
+        showIntent=PendingIntent{3d37557: PendingIntentRecord{8a7a266 com.zad.muslim startActivity}}
+      operation=PendingIntent{713a844: PendingIntentRecord{8db0e54 com.zad.muslim broadcastIntent}}
+Batch{93b8d2d num=1 start=6415395 end=6415395 flgs=0x5}:
+    RTC_WAKEUP #0: Alarm{12d0262 type 0 when 1796745065000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+1h12m5s723ms expectedMaxWhenElapsed=+1h12m5s723ms whenElapsed=+1h12m5s723ms maxWhenElapsed=+1h12m5s723ms when=2026-12-08 15:51:05.000
+      window=0 repeatInterval=0 count=0 flags=0x5
+      operation=PendingIntent{b00ff3: PendingIntentRecord{704bbc0 com.zad.muslim broadcastIntent}}
+Batch{8c504b0 num=1 start=6420395 end=6420395 flgs=0x5}:
+    RTC_WAKEUP #0: Alarm{370cf29 type 0 when 1796745070000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
+      type=0 expectedWhenElapsed=+1h12m10s723ms expectedMaxWhenElapsed=+1h12m10s723ms whenElapsed=+1h12m10s723ms maxWhenElapsed=+1h12m10s723ms when=2026-12-08 15:51:10.000
+      window=0 repeatInterval=0 count=0 flags=0x5
+      operation=PendingIntent{8dce2ae: PendingIntentRecord{d59d3ec com.zad.muslim broadcastIntent}}
+Batch{3b1b84f num=2 start=9301534 end=9587893}:
+    ELAPSED_WAKEUP #1: Alarm{a87fa4a type 2 when 9301534 com.google.android.gms}
+--
+    RTC_WAKEUP #0: Alarm{6471b9d type 0 when 1796785140000 com.zad.muslim}
+      tag=*walarm*:com.zad.muslim/.notify.AlarmReceiver
