@@ -1,0 +1,27 @@
+name: Promo voice-over
+on:
+  push:
+    branches: [ promo-voice ]
+permissions:
+  contents: read
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts
+      - name: Synthesize
+        run: |
+          mkdir -p out
+          while IFS=$'\t' read -r id text; do
+            [ -z "$id" ] && continue
+            for i in 1 2 3; do
+              edge-tts --voice ar-SA-HamedNeural --rate=-6% --text "$text" --write-media out/$id.mp3 && break
+              sleep 5
+            done
+          done < lines.tsv
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: out
