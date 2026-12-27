@@ -1,0 +1,187 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-27 17:54:05.465 Df ManhalAlMuslim[10264:860e] [com.apple.xpc:connection] [0x106004c20] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-27 17:54:05.472 A  ManhalAlMuslim[10264:860f] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-27 17:54:05.476 Df ManhalAlMuslim[10264:8610] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-27 17:54:05.476 Df ManhalAlMuslim[10264:8610] [com.apple.xpc:connection] [0x106005810] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-27 17:54:05.479 Df ManhalAlMuslim[10264:85f1] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-27 17:54:05.485 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-27 17:54:05.485 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-27 17:54:05.485 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x600002101400>
+2026-12-27 17:54:05.485 Df ManhalAlMuslim[10264:860e] [com.apple.runningboard:connection] Initializing connection
+2026-12-27 17:54:05.486 Df ManhalAlMuslim[10264:860e] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-27 17:54:05.486 Df ManhalAlMuslim[10264:860e] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-27 17:54:05.487 Df ManhalAlMuslim[10264:860e] [com.apple.xpc:connection] [0x106005bc0] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-27 17:54:05.487 Df ManhalAlMuslim[10264:8611] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-27 17:54:05.489 A  ManhalAlMuslim[10264:8610] (RunningBoardServices) didChangeInheritances
+2026-12-27 17:54:05.490 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-27 17:54:05.490 Df ManhalAlMuslim[10264:8611] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-27 17:54:05.490 Df ManhalAlMuslim[10264:8611] [com.apple.runningboard:connection] Identity resolved as app<com.zad.muslim((null))>
+2026-12-27 17:54:05.491 Df ManhalAlMuslim[10264:85f1] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-27 17:54:05.492 Df ManhalAlMuslim[10264:85f1] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-27 17:54:05.492 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x600002101400>
+2026-12-27 17:54:05.493 Df ManhalAlMuslim[10264:85f1] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-27 17:54:05.493 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001700380>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 542 (elapsed = 0).
+2026-12-27 17:54:05.494 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-27 17:54:05.497 Df ManhalAlMuslim[10264:85f1] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x600000210600; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-27 17:54:05.497 Df ManhalAlMuslim[10264:85f1] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600003008240 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-27 17:54:05.497 Df ManhalAlMuslim[10264:85f1] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600003008240 com.apple.frontboard.systemappservices> sent handshake
+2026-12-27 17:54:05.498 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-27 17:54:05.498 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-27 17:54:05.498 Df ManhalAlMuslim[10264:85f1] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x60000020e7e0>
+2026-12-27 17:54:05.499 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-27 17:54:05.499 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-27 17:54:05.501 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-27 17:54:05.501 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-27 17:54:05.502 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-27 17:54:05.503 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-27 17:54:05.503 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-27 17:54:05.504 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-27 17:54:05.504 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-27 17:54:05.504 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-27 17:54:05.505 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-27 17:54:05.505 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-27 17:54:05.505 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x104e06940> for initial
+2026-12-27 17:54:05.506 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-27 17:54:05.506 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x104e06940> for CADisplay KVO
+2026-12-27 17:54:05.507 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-27 17:54:05.509 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-27 17:54:05.510 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-27 17:54:05.510 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-27 17:54:05.511 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-27 17:54:05.512 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-27 17:54:05.512 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-27 17:54:05.513 Df ManhalAlMuslim[10264:860e] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-27 17:54:05.513 Df ManhalAlMuslim[10264:85f1] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-27 17:54:05.513 Df ManhalAlMuslim[10264:85f1] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-27 17:54:05.514 Df ManhalAlMuslim[10264:8610] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-27 17:54:05.516 Df ManhalAlMuslim[10264:8610] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-27 17:54:05.525 Df ManhalAlMuslim[10264:85f1] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-27 17:54:05.526 Df ManhalAlMuslim[10264:85f1] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-27 17:54:05.534 Df ManhalAlMuslim[10264:8610] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-27 17:54:05.534 Df ManhalAlMuslim[10264:85f1] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-27 17:54:05.535 Df ManhalAlMuslim[10264:8610] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-27 17:54:05.535 Df ManhalAlMuslim[10264:85f1] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-27 17:54:05.536 Df ManhalAlMuslim[10264:8610] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-27 17:54:05.537 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-27 17:54:05.544 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-27 17:54:05.550 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-27 17:54:05.550 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-27 17:54:05.550 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-27 17:54:05.555 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x104e09c40] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-27 17:54:05.701 Df ManhalAlMuslim[10264:85f1] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-27 17:54:05.701 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x104e0aa60] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-27 17:54:05.702 Df ManhalAlMuslim[10264:8611] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-27 17:54:05.717 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Persistent SceneSession Map Update, expirationHandler: <__NSGlobalBlock__: 0x1e61729e0>
+2026-12-27 17:54:05.717 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:BackgroundTask] Reusing background assertion <BKSProcessAssertion: 0x600002101400>
+2026-12-27 17:54:05.717 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x600002101400>
+2026-12-27 17:54:05.717 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x60000171dc00>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 543 (elapsed = 0).
+2026-12-27 17:54:05.718 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-27 17:54:05.718 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.719 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.719 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x600002911ab0>; with scene: <UIWindowScene: 0x104e0c290>
+2026-12-27 17:54:05.720 Df ManhalAlMuslim[10264:85f1] [com.apple.BacklightServices:scenes] 0x600000c1d9e0 setDelegate:<0x600000c1a4f0 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:com.zad.muslim-default
+2026-12-27 17:54:05.722 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.722 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:EventDeferring] [0x60000290d3b0] Initialized with scene: <UIWindowScene: 0x104e0c290>; behavior: <_UIEventDeferringBehavior_iOS: 0x600000214900>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:860e] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x60000260d920; process scope; status: target> was:none
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x104e0c290; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.zad.muslim-default
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:EventDeferring] [0x60000290d3b0] Scene target of event deferring environments did update: scene: 0x104e0c290; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104e0c290; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.zad.muslim-default
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x600000c0f240: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-27 17:54:05.725 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x104e0c290; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x104e0c290: Window scene became target of keyboard environment
+2026-12-27 17:54:05.726 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.726 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.796 Df ManhalAlMuslim[10264:85f1] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIApplicationSceneDisplaySettings> on FBSSceneSettings
+2026-12-27 17:54:05.815 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Orientation] <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6) Scene updated orientation preferences: none -> ( Pu )
+2026-12-27 17:54:05.815 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-27 17:54:05.815 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x104e0c290: Window became key in scene: UIWindow: 0x104f0b980; contextId: 0x39E9DBDE: reason: UIWindowScene: 0x104e0c290: Window requested to become key in scene: 0x104f0b980
+2026-12-27 17:54:05.815 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x104e0c290; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x104f0b980; reason: UIWindowScene: 0x104e0c290: Window requested to become key in scene: 0x104f0b980
+2026-12-27 17:54:05.815 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x104f0b980; contextId: 0x39E9DBDE; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.zad.muslim-default
+2026-12-27 17:54:05.815 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:EventDeferring] [0x60000290d3b0] Begin local event deferring requested for token: 0x600002600d80; environments: 1; reason: UIWindowScene: 0x104e0c290: Begin event deferring in keyboardFocus for window: 0x104f0b980
+2026-12-27 17:54:05.818 Df ManhalAlMuslim[10264:8611] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x60000260d920; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.zad.muslim-default; status: ancestor> was:target
+2026-12-27 17:54:05.819 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.823 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.zad.muslim-default  persistentID: 4522B55C-5306-4E9A-A732-459761BA3CB6
+2026-12-27 17:54:05.823 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-27 17:54:05.823 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-27 17:54:05.823 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-27 17:54:05.824 Df ManhalAlMuslim[10264:85f1] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-27 17:54:05.827 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:05.834 Df ManhalAlMuslim[10264:8604] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-27 17:54:05.835 Df ManhalAlMuslim[10264:8604] [com.apple.xpc:session] [0x600002118000] Session created.
+2026-12-27 17:54:05.835 Df ManhalAlMuslim[10264:8604] [com.apple.xpc:session] [0x600002118000] Session created from connection [0x104f0e850]
+2026-12-27 17:54:05.835 Df ManhalAlMuslim[10264:8604] [com.apple.xpc:connection] [0x104f0e850] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-27 17:54:05.835 Df ManhalAlMuslim[10264:8604] [com.apple.xpc:session] [0x600002118000] Session activated
+2026-12-27 17:54:05.850 A  ManhalAlMuslim[10264:85f1] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-27 17:54:06.142 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x104e107d0] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-27 17:54:06.152 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x106010080] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-27 17:54:06.153 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x1060101b0] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-27 17:54:06.235 Df ManhalAlMuslim[10264:8611] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 2
+2026-12-27 17:54:06.235 Df ManhalAlMuslim[10264:8611] [com.apple.UIKit:BackgroundTask] Ending task with identifier 2 and description: <_UIBackgroundTaskInfo: 0x60000171dc00>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 543 (elapsed = 0), _expireHandler: <__NSGlobalBlock__: 0x1e61729e0>
+2026-12-27 17:54:06.237 Df ManhalAlMuslim[10264:8611] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002101400> (used by background task with identifier 2: <_UIBackgroundTaskInfo: 0x60000171dc00>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 543 (elapsed = 0))
+2026-12-27 17:54:06.238 Df ManhalAlMuslim[10264:860e] [com.apple.xpc:connection] [0x104e145d0] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-27 17:54:06.269 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <Sharedandroidx.compose.ui.window.UserInputView9: 0x104e128c0; frame = (0 0; 393 852); > force:N
+2026-12-27 17:54:06.270 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _reloadInputViewsForKeyWindowSceneResponder: 1 force: 0, fromBecomeFirstResponder: 1 (automaticKeyboard: 1, reloadIdentifier: 29C7F658-7ABB-42FD-B989-C3D6D6F7AEEA)
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder: <Sharedandroidx.compose.ui.window.UserInputView9: 0x104e128c0; frame = (0 0; 393 852); >, automaticKeyboard: 1, force: 0
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, found custom inputView: <(null): 0x0>, customInputViewController: <(null): 0x0>
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, found inputAccessoryView: <(null): 0x0>
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, responderRequiresKeyboard 0 (automaticKeyboardEnabled: 1, activeInstance: <(null): 0x0>, self.isOnScreen: 0, requiresKBWhenFirstResponder: 0)
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, useKeyboard 0 (allowsSystemInputView: 1, !inputView <(null): 0x0>, responderRequiresKeyboard 0)
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, configuring _responderWithoutAutomaticAppearanceEnabled: <(null): 0x0> (_automaticAppearEnabled: 1)
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, needsIVPlaceholder: 0, needsIAVPlaceholder: 0, needsInputSetWithPlaceholder: 0
+2026-12-27 17:54:06.271 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder returning: <<UIInputViewSet: 0x60000372e880>; (empty)>
+2026-12-27 17:54:06.392 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x104e1a2f0] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-27 17:54:06.421 E  ManhalAlMuslim[10264:85f1] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-27 17:54:06.421 E  ManhalAlMuslim[10264:85f1] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-27 17:54:06.421 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x106046ee0] activating connection: mach=false listener=false peer=false name=com.apple.MTLCompilerService
+2026-12-27 17:54:06.496 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-27 17:54:06.496 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x600001700380>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 542 (elapsed = 1), _expireHandler: (null)
+2026-12-27 17:54:06.497 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002101400> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x600001700380>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 542 (elapsed = 1))
+2026-12-27 17:54:06.497 Df ManhalAlMuslim[10264:860e] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x600002101400> for task identifier: 1
+2026-12-27 17:54:06.513 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:06.605 A  ManhalAlMuslim[10264:860e] (RunningBoardServices) didChangeInheritances
+2026-12-27 17:54:07.508 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.518 E  ManhalAlMuslim[10264:85f1] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-27 17:54:07.518 E  ManhalAlMuslim[10264:85f1] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-27 17:54:07.519 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.538 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.556 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.565 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.579 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.581 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.591 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.609 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.640 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.643 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.652 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.665 A  ManhalAlMuslim[10264:85f1] (Metal) compiling shader
+2026-12-27 17:54:07.800 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [3E72BF0E-2A8C-4AC6-8982-A3AECCC9F51F] (reporting strategy default)>
+2026-12-27 17:54:07.800 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [2BC9A8F2-9919-4E5B-8676-2E675B809ACA] (reporting strategy default)>
+2026-12-27 17:54:07.800 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] Set activity <nw_activity 50:1 [3E72BF0E-2A8C-4AC6-8982-A3AECCC9F51F] (reporting strategy default)> as the global parent
+2026-12-27 17:54:07.800 Df ManhalAlMuslim[10264:860e] [com.apple.CoreAnalytics:client] No XPC connection in Simulator
+2026-12-27 17:54:07.800 E  ManhalAlMuslim[10264:860e] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-27 17:54:07.801 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-27 17:54:07.802 A  ManhalAlMuslim[10264:8604] (RunningBoardServices) didChangeInheritances
+2026-12-27 17:54:07.812 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:EventDeferring] [0x60000290d3b0] Scene target of event deferring environments did update: scene: 0x104e0c290; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-27 17:54:07.812 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104e0c290; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.zad.muslim-default
+2026-12-27 17:54:07.812 Df ManhalAlMuslim[10264:85f1] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-27 17:54:07.813 Df ManhalAlMuslim[10264:85f1] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-27 17:54:07.815 Df ManhalAlMuslim[10264:85f1] [com.apple.xpc:connection] [0x104e08c80] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-27 17:54:07.818 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.zad.muslim-default  persistentID: 4522B55C-5306-4E9A-A732-459761BA3CB6
+2026-12-27 17:54:07.818 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:07.820 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104e0c290> (4522B55C-5306-4E9A-A732-459761BA3CB6)
+2026-12-27 17:54:07.821 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.zad.muslim-default  persistentID: 4522B55C-5306-4E9A-A732-459761BA3CB6
+2026-12-27 17:54:07.822 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-27 17:54:07.822 Df ManhalAlMuslim[10264:85f1] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-27 17:54:07.822 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-27 17:54:07.823 Df ManhalAlMuslim[10264:85f1] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-27 17:54:07.826 A  ManhalAlMuslim[10264:8604] (RunningBoardServices) didChangeInheritances
+2026-12-27 17:54:07.826 Df ManhalAlMuslim[10264:85f1] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-27 17:54:07.867 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] <nw_activity 50:1 [3E72BF0E-2A8C-4AC6-8982-A3AECCC9F51F] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 3255ms
+2026-12-27 17:54:07.867 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] <nw_activity 50:2 [2BC9A8F2-9919-4E5B-8676-2E675B809ACA] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 3254ms
+2026-12-27 17:54:07.867 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [3E72BF0E-2A8C-4AC6-8982-A3AECCC9F51F] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-27 17:54:07.867 Df ManhalAlMuslim[10264:85f1] [com.apple.network:activity] Unset the global parent activity
+2026-12-27 17:54:07.867 E  ManhalAlMuslim[10264:860e] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-27 17:54:08.079 A  ManhalAlMuslim[10264:8604] (RunningBoardServices) didChangeInheritances
