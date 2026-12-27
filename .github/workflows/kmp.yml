@@ -141,7 +141,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../out/xcodebuild.log | grep -E "error:|e: |BUILD" || true
           test -d build/Build/Products/Debug-iphonesimulator/ManhalAlMuslim.app
 
-      - name: Run on the simulator and take a screenshot
+      - name: Run on the simulator and take screenshots
         working-directory: iosApp
         run: |
           xcrun simctl boot "$UDID" || true
@@ -150,10 +150,30 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ManhalAlMuslim.app
           xcrun simctl launch "$UDID" com.zad.muslim | tee ../out/launch.txt
           sleep 25
-          xcrun simctl spawn "$UDID" launchctl list | grep -i zad > ../out/running.txt || echo "NOT RUNNING" > ../out/running.txt
-          cp ~/Library/Logs/DiagnosticReports/ManhalAlMuslim* ../out/ 2>/dev/null || true
           xcrun simctl io "$UDID" screenshot ../out/ios-home.png
-          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true
+          xcrun simctl spawn "$UDID" launchctl list | grep -i zad > ../out/running.txt || echo "NOT RUNNING" > ../out/running.txt
+          # كل شاشة: تشغيل التطبيق مفتوحاً عليها مباشرة ثم لقطة
+          shot() {
+            xcrun simctl terminate "$UDID" com.zad.muslim || true
+            xcrun simctl launch "$UDID" com.zad.muslim -route "$2" > /dev/null
+            sleep "${3:-6}"
+            xcrun simctl io "$UDID" screenshot "../out/ios-$1.png"
+          }
+          shot quran quran
+          shot mushaf-1 mushaf/1
+          shot mushaf-50 mushaf/50
+          shot reader-2-255 "reader_list/2?ayah=255"
+          shot azkar azkar
+          shot azkar-morning azkar/1
+          shot hadith hadith
+          shot nawawi "hadith/list/nawawi"
+          shot hadith-1 hadith/1
+          shot topics-fiqh topics/fiqh
+          shot asma asma
+          shot asma-1 asma/1
+          shot pending prayer
+          cp ~/Library/Logs/DiagnosticReports/ManhalAlMuslim* ../out/ 2>/dev/null || true
+          xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true
 
       - name: Publish results
         if: always()

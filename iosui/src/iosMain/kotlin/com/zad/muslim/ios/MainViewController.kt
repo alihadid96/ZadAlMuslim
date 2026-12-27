@@ -11,7 +11,10 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -32,6 +35,7 @@ import com.zad.muslim.util.tr
 import platform.Foundation.NSBundle
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDomainMask
 
 /** قاعدة المحتوى المضمّنة في حزمة التطبيق (zad.db نفسها التي في أندرويد). */
@@ -104,15 +108,24 @@ private fun IosHome(nav: Nav, more: Boolean) {
     }
 }
 
+/** مسار يُفتح مباشرة عند التشغيل: ‎-route quran (للاختبار الآلي ولقطات الشاشة). */
+private fun launchRoute(): String? {
+    val args = NSProcessInfo.processInfo.arguments.map { it.toString() }
+    val i = args.indexOf("-route")
+    return if (i >= 0 && i + 1 < args.size) args[i + 1] else null
+}
+
 fun MainViewController() = ComposeUIViewController {
     remember { SharedLang.english = { L.en }; 0 }
+    val route = remember { launchRoute() }
+    var open by remember { mutableStateOf(route?.let { "route:$it" }) }
     ZadAppContent(
         state = state,
         repo = repo,
         user = user,
-        open = null,
-        consumed = {},
-        showIntro = true,
+        open = open,
+        consumed = { open = null },
+        showIntro = route == null,
         platformRoutes = { nav -> iosRoutes(nav) },
     )
 }
