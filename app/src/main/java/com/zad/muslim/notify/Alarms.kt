@@ -1,5 +1,6 @@
 package com.zad.muslim.notify
 
+import com.zad.muslim.util.time
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -96,7 +97,7 @@ object Alarms {
     }
 
     /** موعد تذكير زكاة الفطر: قبل عيد الفطر بيومين (الساعة العاشرة صباحاً) بحسب التقويم الهجري في التطبيق. */
-    fun zakatFitrAt(p: Prefs, zone: java.time.ZoneId, now: ZonedDateTime = ZonedDateTime.now(zone)): ZonedDateTime {
+    fun zakatFitrAt(p: com.zad.muslim.data.ZadPrefs, zone: java.time.ZoneId, now: ZonedDateTime = ZonedDateTime.now(zone)): ZonedDateTime {
         val h = Hijri.of(now.toLocalDate(), p.hijriAdjust)
         var y = h.year
         while (true) {

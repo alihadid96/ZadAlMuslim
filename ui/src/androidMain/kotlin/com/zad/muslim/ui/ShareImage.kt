@@ -11,62 +11,14 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
-import com.zad.muslim.R
+import com.zad.muslim.uikit.R
 import com.zad.muslim.util.Arabic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-
-/**
- * بطاقة مشاركة: النص كما هو في التطبيق مع مرجعه.
- * [quran] = يُرسم بخط مصحف المدينة؛ وإلا بخط النسخ.
- * [plain] = النص الذي يُنسخ أو يُرسل كتابة.
- */
-data class ShareCard(
-    val label: String, val body: String, val ref: String, val quran: Boolean, val plain: String,
-    /** حكم الحديث كما يُكتب على الصورة (مثل «الحكم: صحيح – الألباني»). */
-    val grade: String? = null,
-    /** إن لم يكن null: لا يُشارك كصورة، ويُعرض هذا السبب (مثل الحديث الضعيف). */
-    val imageBlocked: String? = null,
-)
-
-/** بطاقة مشاركة حديث من المكتبة: الحكم على الصورة وفي النص، ولا يُنشر الضعيف والموضوع كصورة. */
-fun hadithCard(body: String, fullText: String, ref: String, summary: String, grades: List<com.zad.muslim.data.LibGrade>, sahihain: Boolean): ShareCard {
-    val g = grades.firstOrNull { it.grader.contains("Albani", true) } ?: grades.firstOrNull()
-    val label = g?.let { (it.ar ?: it.raw) + " – " + it.graderAr.substringBefore(" بن ").let { n -> if (n.contains("الألباني")) "الألباني" else it.graderAr } }
-    val grade = when {
-        sahihain || summary == "sahihain" -> "الحكم: صحيح"
-        label != null -> "الحكم: $label"
-        else -> "لم يُذكر حكمه في المصدر"
-    }
-    val blocked = when (summary) {
-        "daif", "daif_jiddan" -> "لا يُنشر كصورة لأن حكمه ضعيف. يمكنك نسخ النص مع حكمه."
-        "mawdu" -> "لا يُنشر كصورة لأنه موضوع (مكذوب). يمكنك نسخ النص مع حكمه للتنبيه عليه."
-        "none" -> if (sahihain) null else "لا يُنشر كصورة لأن حكمه غير مذكور في المصدر."
-        else -> null
-    }
-    return ShareCard("حديث", body, ref, quran = false, plain = "$fullText\n\n[$ref]\n$grade", grade = grade, imageBlocked = blocked)
-}
 
 object ShareImage {
     private const val W = 1080
@@ -173,54 +125,3 @@ object ShareImage {
     }
 }
 
-/** نافذة المشاركة: معاينة الصورة، ثم «مشاركة كصورة» أو «مشاركة كنص» أو «نسخ النص». */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ShareSheet(card: ShareCard, onDismiss: () -> Unit, controls: (@Composable () -> Unit)? = null) {
-    val ctx = LocalContext.current
-    val bmp by produceState<Bitmap?>(null, card) {
-        value = if (card.imageBlocked != null) null else withContext(Dispatchers.Default) { runCatching { ShareImage.render(ctx, card) }.getOrNull() }
-    }
-    // تُفتح كاملة حتى تظهر الأزرار مباشرة، والمعاينة بارتفاع ثابت يناسب الشاشات الصغيرة
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("مشاركة", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
-            if (card.imageBlocked != null) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp)) {
-                        card.grade?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
-                        Text(card.imageBlocked, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-            } else Box(Modifier.height(300.dp).aspectRatio(1080f / 1350f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                val b = bmp
-                if (b != null) Image(b.asImageBitmap(), "معاينة الصورة", Modifier.fillMaxSize()) else CircularProgressIndicator()
-            }
-            controls?.let { Spacer(Modifier.height(10.dp)); it() }
-            Spacer(Modifier.height(14.dp))
-            if (card.imageBlocked == null) Button(onClick = { bmp?.let { ShareImage.shareBitmap(ctx, it, "— من تطبيق منهل المسلم") }; onDismiss() }, enabled = bmp != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("share_image")) {
-                Icon(Icons.Filled.Image, null); Spacer(Modifier.width(8.dp)); Text("مشاركة كصورة")
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { Share.text(ctx, card.plain); onDismiss() }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Share, null); Spacer(Modifier.width(6.dp)); Text("مشاركة كنص")
-                }
-                OutlinedButton(onClick = { Share.copy(ctx, card.plain); onDismiss() }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text("نسخ النص")
-                }
-            }
-        }
-    }
-}
-
-/** زر المشاركة الموحّد: يفتح نافذة المشاركة (صورة أو نص أو نسخ). */
-@Composable
-fun ShareCardButton(card: () -> ShareCard) {
-    val ctx = LocalContext.current
-    var show by remember { mutableStateOf<ShareCard?>(null) }
-    IconButton(onClick = { Share.copy(ctx, card().plain) }) { Icon(Icons.Filled.ContentCopy, "نسخ", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-    IconButton(onClick = { show = card() }) { Icon(Icons.Filled.Share, "مشاركة", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-    show?.let { ShareSheet(it, onDismiss = { show = null }) }
-}

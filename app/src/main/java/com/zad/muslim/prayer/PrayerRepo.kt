@@ -10,9 +10,9 @@ import java.time.ZonedDateTime
 object PrayerRepo {
     fun hasLocation(ctx: Context) = Prefs(ctx).locMode != "none"
 
-    fun zone(p: Prefs): ZoneId = runCatching { if (!p.useCityTz || p.tzId.isBlank()) ZoneId.systemDefault() else ZoneId.of(p.tzId) }.getOrDefault(ZoneId.systemDefault())
+    fun zone(p: com.zad.muslim.data.ZadPrefs): ZoneId = runCatching { if (!p.useCityTz || p.tzId.isBlank()) ZoneId.systemDefault() else ZoneId.of(p.tzId) }.getOrDefault(ZoneId.systemDefault())
 
-    fun params(p: Prefs) = CalcParams(
+    fun params(p: com.zad.muslim.data.ZadPrefs) = CalcParams(
         method = Methods.byId(p.calcMethod),
         asrFactor = if (p.asrHanafi) 2 else 1,
         highLat = p.highLat,

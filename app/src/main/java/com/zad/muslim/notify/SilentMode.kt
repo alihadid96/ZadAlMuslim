@@ -1,5 +1,6 @@
 package com.zad.muslim.notify
 
+import com.zad.muslim.util.time
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -95,14 +96,14 @@ object SilentMode {
     fun isFriday(t: ZonedDateTime) = t.dayOfWeek == DayOfWeek.FRIDAY
 
     /** مدة الصمت لصلاة معيّنة: الجمعة لها مدة خاصة وتبدأ مع الأذان (الخطبة تبدأ عنده). */
-    fun window(p: Prefs, pr: Prayer, adhan: ZonedDateTime): Pair<ZonedDateTime, ZonedDateTime> {
+    fun window(p: com.zad.muslim.data.ZadPrefs, pr: Prayer, adhan: ZonedDateTime): Pair<ZonedDateTime, ZonedDateTime> {
         val jumuah = pr == Prayer.DHUHR && isFriday(adhan)
         val start = adhan.plusMinutes(if (jumuah) 0 else p.silentDelay.toLong()).plusSeconds(10)
         return start to start.plusMinutes((if (jumuah) p.silentJumuahMin else p.silentMin).toLong())
     }
 
     /** أقرب فترة صمت قادمة (للعرض في الإعدادات). */
-    fun nextWindow(ctx: Context, p: Prefs): Triple<Prayer, ZonedDateTime, ZonedDateTime>? {
+    fun nextWindow(ctx: Context, p: com.zad.muslim.data.ZadPrefs): Triple<Prayer, ZonedDateTime, ZonedDateTime>? {
         if (!PrayerRepo.hasLocation(ctx)) return null
         val zone = PrayerRepo.zone(p); val now = ZonedDateTime.now(zone)
         return (0L..2L).asSequence().flatMap { d ->
@@ -133,7 +134,7 @@ object SilentMode {
             if (pr.key !in p.silentPrayers) return@forEachIndexed
             val (s1, e1) = window(p, pr, today[pr])
             val inWindow = !s1.isAfter(now) && e1.isAfter(now)
-            val skipped = p.sp.getLong(K_SKIP, 0L) >= e1.toInstant().toEpochMilli() - 1000
+            val skipped = (p as Prefs).sp.getLong(K_SKIP, 0L) >= e1.toInstant().toEpochMilli() - 1000
             val start = when {
                 s1.isAfter(now) -> s1
                 // داخل الفترة الآن (مثلاً بعد تفعيل الميزة) ولم يُعِد المستخدم الصوت بنفسه: نبدأ فوراً
@@ -143,7 +144,7 @@ object SilentMode {
             setAlarm(ctx, start, pi(ctx, REQ_ON + i, "silent_on", pr.key))
         }
         // استعادة الصوت إن فات موعدها (مثلاً بعد إعادة تشغيل الهاتف)
-        val until = p.sp.getLong(K_UNTIL, 0L)
+        val until = (p as Prefs).sp.getLong(K_UNTIL, 0L)
         if (until > 0) {
             if (until <= System.currentTimeMillis()) SilentService.run(ctx, "off", "auto")
             else setAlarm(ctx, ZonedDateTime.ofInstant(Instant.ofEpochMilli(until), now.zone), pi(ctx, REQ_OFF, "silent_off", "auto"))
@@ -163,13 +164,13 @@ object SilentMode {
         val pr = PRAYERS.firstOrNull { it.key == prayerKey } ?: return
         val zone = PrayerRepo.zone(p); val now = ZonedDateTime.now(zone)
         val adhan = runCatching { PrayerRepo.day(ctx, now.toLocalDate())[pr] }.getOrNull()
-            ?: run { p.sp.edit().putLong(K_SKIP, now.plusMinutes(p.silentMin.toLong() + 1).toInstant().toEpochMilli()).apply(); return }
+            ?: run { (p as Prefs).sp.edit().putLong(K_SKIP, now.plusMinutes(p.silentMin.toLong() + 1).toInstant().toEpochMilli()).apply(); return }
         val end = window(p, pr, adhan).second.let { if (it.isAfter(now)) it else now.plusMinutes(p.silentMin.toLong()) }
         val audio = ctx.getSystemService(AudioManager::class.java)
         if (!active(ctx)) {
             // الهاتف صامت أو على الاهتزاز أصلاً، أو تعذّر التغيير: لا نتدخل، ونسجّل ذلك حتى لا نعيد المحاولة كل ثانيتين
             // طوال المدة (كان هذا يوقظ الهاتف باستمرار ويستهلك البطارية)
-            val skip = { p.sp.edit().putLong(K_SKIP, end.toInstant().toEpochMilli()).apply() }
+            val skip = { (p as Prefs).sp.edit().putLong(K_SKIP, end.toInstant().toEpochMilli()).apply() }
             if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) { skip(); return }
             val target = if (p.silentMode == "silent" && hasDndAccess(ctx)) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
             runCatching { audio.ringerMode = target }
@@ -184,11 +185,11 @@ object SilentMode {
             }
             if (mode == AudioManager.RINGER_MODE_NORMAL) {
                 // لم يتغير شيء: لا نُظهر إشعاراً كاذباً، بل نطلب من المستخدم الإذن اللازم
-                skip(); p.sp.edit().putBoolean(K_FAILED, true).apply(); notifyNeedsPermission(ctx); return
+                skip(); (p as Prefs).sp.edit().putBoolean(K_FAILED, true).apply(); notifyNeedsPermission(ctx); return
             }
-            p.sp.edit().putInt(K_PREV, AudioManager.RINGER_MODE_NORMAL).putInt(K_SET, mode).putString(K_MECH, mech).putBoolean(K_FAILED, false).apply()
+            (p as Prefs).sp.edit().putInt(K_PREV, AudioManager.RINGER_MODE_NORMAL).putInt(K_SET, mode).putString(K_MECH, mech).putBoolean(K_FAILED, false).apply()
         }
-        p.sp.edit().putLong(K_UNTIL, end.toInstant().toEpochMilli()).putString(K_PRAYER, pr.key).apply()
+        (p as Prefs).sp.edit().putLong(K_UNTIL, end.toInstant().toEpochMilli()).putString(K_PRAYER, pr.key).apply()
         setAlarm(ctx, end, pi(ctx, REQ_OFF, "silent_off", "auto"))
         showNotification(ctx, pr, end)
     }
@@ -197,10 +198,10 @@ object SilentMode {
     fun restore(ctx: Context, byUser: Boolean = false) {
         val p = Prefs(ctx)
         // إن أعاد المستخدم الصوت بنفسه لا نعيد الصمت لهذه الصلاة
-        if (byUser) p.sp.getLong(K_UNTIL, 0L).takeIf { it > 0 }?.let { p.sp.edit().putLong(K_SKIP, it).apply() }
-        val prev = p.sp.getInt(K_PREV, -1); val set = p.sp.getInt(K_SET, -1)
+        if (byUser) (p as Prefs).sp.getLong(K_UNTIL, 0L).takeIf { it > 0 }?.let { (p as Prefs).sp.edit().putLong(K_SKIP, it).apply() }
+        val prev = (p as Prefs).sp.getInt(K_PREV, -1); val set = (p as Prefs).sp.getInt(K_SET, -1)
         val audio = ctx.getSystemService(AudioManager::class.java)
-        if (p.sp.getString(K_MECH, "ringer") == "dnd") {
+        if ((p as Prefs).sp.getString(K_MECH, "ringer") == "dnd") {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALARMS) runCatching { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) }
         } else if (prev >= 0 && audio.ringerMode == set) {
@@ -210,7 +211,7 @@ object SilentMode {
             repeat(6) { if (now != set) return@repeat; Thread.sleep(250); now = audio.ringerMode }
             if (now == set && set != prev) notifyRestoreFailed(ctx)
         }
-        p.sp.edit().remove(K_PREV).remove(K_SET).remove(K_UNTIL).remove(K_PRAYER).remove(K_MECH).apply()
+        (p as Prefs).sp.edit().remove(K_PREV).remove(K_SET).remove(K_UNTIL).remove(K_PRAYER).remove(K_MECH).apply()
         ctx.getSystemService(AlarmManager::class.java).cancel(pi(ctx, REQ_OFF, "silent_off", "auto"))
         NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
     }

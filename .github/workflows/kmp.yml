@@ -122,6 +122,7 @@ jobs:
           gradle wrapper --gradle-version 8.11.1 2>&1 | tail -5 | tee out/wrapper.log
           # قاعدة المحتوى نفسها التي يضمّنها أندرويد، مفكوكة داخل حزمة تطبيق iOS
           gunzip -c app/src/main/assets/zad.db.gz > iosApp/iosApp/zad.db
+          cp app/src/main/res/font/*.ttf iosApp/iosApp/
           ls -la iosApp/iosApp
           brew install xcodegen
           (cd iosApp && xcodegen generate) 2>&1 | tee out/xcodegen.log

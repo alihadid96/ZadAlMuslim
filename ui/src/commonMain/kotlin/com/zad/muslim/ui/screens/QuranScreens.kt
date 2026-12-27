@@ -2,6 +2,12 @@
 
 package com.zad.muslim.ui.screens
 
+import com.zad.muslim.ui.AppHooks
+import com.zad.muslim.ui.IoDispatcher
+import com.zad.muslim.ui.LocalPlatform
+import com.zad.muslim.ui.LocalUser
+import com.zad.muslim.ui.isLandscapeScreen
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,22 +27,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zad.muslim.data.Ayah
-import com.zad.muslim.data.ContentDb
-import com.zad.muslim.data.UserDb
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.LocalZadText
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.tr
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,8 +46,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun QuranIndexScreen(nav: Nav) {
     val repo = LocalRepo.current
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf("") }
     var showGoto by remember { mutableStateOf(false) }
@@ -140,8 +141,7 @@ fun GotoDialog(onDismiss: () -> Unit, onGo: (Int, Int) -> Unit) {
 fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
     val repo = LocalRepo.current
     val app = LocalApp.current
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     val surah = repo.surah(surahId)
     val ayat = remember(surahId) { repo.ayat(surahId) }
     val hasBasmala = surahId != 1 && surahId != 9
@@ -158,7 +158,7 @@ fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
         snapshotFlow { firstVisible }.distinctUntilChanged().collect { a ->
             if (a != null) {
                 app.prefs.lastSurah = a.surah; app.prefs.lastAyah = a.ayah
-                withContext(Dispatchers.IO) { user.markPage(a.page) }
+                withContext(IoDispatcher) { user.markPage(a.page) }
             }
         }
     }
@@ -227,16 +227,15 @@ fun ReaderScreen(nav: Nav, surahId: Int, startAyah: Int) {
 fun AyahSheet(a: Ayah, onDismiss: () -> Unit) {
     val repo = LocalRepo.current
     val app = LocalApp.current
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     val scope = rememberCoroutineScope()
     val surah = repo.surah(a.surah)
     val ref = "سورة ${surah.name}، الآية ${Arabic.digits(a.ayah)}"
     var src by remember { mutableStateOf(app.prefs.tafsirSource) }
-    var ikReady by remember { mutableStateOf(ContentDb.ibnKathirReady(ctx)) }
+    var ikReady by remember { mutableStateOf(AppHooks.ibnKathirReady()) }
     var ikProgress by remember { mutableStateOf<Float?>(null) }
     var tafsir by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(src, ikReady) { tafsir = withContext(Dispatchers.IO) { repo.tafsir(src, a.surah, a.ayah) } }
+    LaunchedEffect(src, ikReady) { tafsir = withContext(IoDispatcher) { repo.tafsir(src, a.surah, a.ayah) } }
     var bookmarked by remember { mutableStateOf(user.isBookmarked(a.id)) }
     var note by remember { mutableStateOf(user.note(a.id) ?: "") }
     var editing by remember { mutableStateOf(false) }
@@ -279,9 +278,9 @@ fun AyahSheet(a: Ayah, onDismiss: () -> Unit) {
                 if (p != null) LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
                 else Button(onClick = {
                     ikProgress = 0f
-                    scope.launch(Dispatchers.IO) {
-                        runCatching { ContentDb.installIbnKathir(ctx) { ikProgress = it } }
-                        ikReady = ContentDb.ibnKathirReady(ctx); ikProgress = null
+                    scope.launch(IoDispatcher) {
+                        runCatching { AppHooks.installIbnKathir { ikProgress = it } }
+                        ikReady = AppHooks.ibnKathirReady(); ikProgress = null
                     }
                 }) { Text("تفعيل تفسير ابن كثير") }
             } else {

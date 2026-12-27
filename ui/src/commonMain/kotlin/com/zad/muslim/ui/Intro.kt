@@ -16,12 +16,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.res.painterResource
+
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zad.muslim.R
 import com.zad.muslim.ui.theme.Cairo
 import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.GoldSoft
@@ -63,7 +62,7 @@ fun IntroSplash(onDone: () -> Unit) {
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(R.drawable.ic_logo), null, Modifier.size(112.dp).scale(logoScale.value), tint = Color0)
+            Icon(logoPainter(), null, Modifier.size(112.dp).scale(logoScale.value), tint = Color0)
             Spacer(Modifier.height(22.dp))
             Column(Modifier.alpha(nameAlpha.value).offset(y = nameShift.value.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("منهل المسلم", style = TextStyle(fontFamily = Naskh, fontWeight = FontWeight.Bold, fontSize = 38.sp, color = GoldSoft))

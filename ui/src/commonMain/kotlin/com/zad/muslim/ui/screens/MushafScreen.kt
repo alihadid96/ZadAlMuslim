@@ -2,6 +2,12 @@
 
 package com.zad.muslim.ui.screens
 
+import com.zad.muslim.ui.AppHooks
+import com.zad.muslim.ui.IoDispatcher
+import com.zad.muslim.ui.LocalPlatform
+import com.zad.muslim.ui.LocalUser
+import com.zad.muslim.ui.isLandscapeScreen
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,8 +20,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import android.content.res.Configuration
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.pager.HorizontalPager
 import com.zad.muslim.data.MushafSeg
@@ -32,7 +36,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -44,14 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zad.muslim.data.Ayah
 import com.zad.muslim.data.MushafLine
-import com.zad.muslim.data.UserDb
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.Naskh
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.tr
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,8 +68,7 @@ private const val BASMALA = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰن�
 fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAyah: Int = 0) {
     val repo = LocalRepo.current
     val app = LocalApp.current
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     val pager = rememberPagerState(initialPage = (startPage - 1).coerceIn(0, PAGES - 1)) { PAGES }
     val scope = rememberCoroutineScope()
     var toolbar by remember { mutableStateOf(false) }
@@ -81,9 +81,9 @@ fun MushafScreen(nav: Nav, startPage: Int, highlightSurah: Int = 0, highlightAya
     // آخر موضع قراءة وتسجيل الورد اليومي
     LaunchedEffect(Unit) {
         snapshotFlow { pager.currentPage }.distinctUntilChanged().collect { i ->
-            val first = withContext(Dispatchers.IO) { repo.firstAyahOfPage(i + 1) }
+            val first = withContext(IoDispatcher) { repo.firstAyahOfPage(i + 1) }
             if (first != null) { app.prefs.lastSurah = first.surah; app.prefs.lastAyah = first.ayah }
-            withContext(Dispatchers.IO) { user.markPage(i + 1) }
+            withContext(IoDispatcher) { user.markPage(i + 1) }
         }
     }
     DisposableEffect(Unit) { onDispose { app.refresh() } }
@@ -185,8 +185,7 @@ private fun MushafPageView(page: Int, hl: Pair<Int, Int>?, marks: Set<Int>, onTa
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             // بعض الأجهزة (مثل vivo) قد تعطي قيوداً غير متوقعة للصفحة؛ نعتمد اتجاه الشاشة نفسه أيضاً
-            val cfg = LocalConfiguration.current
-            val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE || cfg.screenWidthDp > cfg.screenHeightDp ||
+            val landscape = isLandscapeScreen() ||
                 (maxHeight != Dp.Infinity && maxWidth > maxHeight)
             val slots = if (page <= 2) 15 else lines.size.coerceAtLeast(15)
             val widthPx = with(density) { maxWidth.toPx() }
@@ -317,7 +316,7 @@ private fun SurahHeader(name: String, fontSp: Float) {
 }
 
 /** بطاقة مشاركة آية أو آيات متصلة بنصها في مصحف المدينة ومرجعها. */
-internal fun ayahCard(ayahs: List<Ayah>, surahName: String): ShareCard {
+fun ayahCard(ayahs: List<Ayah>, surahName: String): ShareCard {
     val a = ayahs.first(); val b = ayahs.last()
     val nums = if (a.ayah == b.ayah) Arabic.digits(a.ayah) else "${Arabic.digits(a.ayah)}–${Arabic.digits(b.ayah)}"
     val ref = "سورة $surahName، ${if (a.ayah == b.ayah) "الآية" else "الآيات"} $nums"
@@ -327,7 +326,7 @@ internal fun ayahCard(ayahs: List<Ayah>, surahName: String): ShareCard {
 
 /** مشاركة الآية مع إمكانية ضمّ ما قبلها وما بعدها (حتى ١٠ آيات)، أدباً مع النص وحفظاً لسياقه. */
 @Composable
-internal fun AyahShareSheet(surah: Int, ayah: Int, onDismiss: () -> Unit) {
+fun AyahShareSheet(surah: Int, ayah: Int, onDismiss: () -> Unit) {
     val repo = LocalRepo.current
     val sur = remember(surah) { repo.surah(surah) }
     var before by remember { mutableIntStateOf(0) }

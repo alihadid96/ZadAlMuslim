@@ -11,6 +11,19 @@ class AndroidSqlDb(private val db: SQLiteDatabase) : SqlDb {
             buildList { while (c.moveToNext()) add(map(row)) }
         }
 
+    override fun exec(sql: String, args: Array<Any?>) = db.execSQL(sql, args)
+
+    override fun <T> transaction(block: () -> T): T {
+        db.beginTransaction()
+        try {
+            val r = block()
+            db.setTransactionSuccessful()
+            return r
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     private class CursorRow(private val c: Cursor) : SqlRow {
         override fun getInt(i: Int) = c.getInt(i)
         override fun getLong(i: Int) = c.getLong(i)

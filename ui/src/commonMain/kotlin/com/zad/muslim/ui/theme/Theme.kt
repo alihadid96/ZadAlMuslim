@@ -11,12 +11,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zad.muslim.R
 
 val Green900 = Color(0xFF0E3B2E)
 val Green700 = Color(0xFF1F5A45)
@@ -27,14 +25,11 @@ val Ivory = Color(0xFFFBF7EE)
 val IvoryDeep = Color(0xFFF3ECDD)
 val Ink = Color(0xFF1C2520)
 
-val Cairo = FontFamily(
-    Font(R.font.cairo_regular, FontWeight.Normal),
-    Font(R.font.cairo_semibold, FontWeight.SemiBold),
-    Font(R.font.cairo_bold, FontWeight.Bold),
-)
-val Naskh = FontFamily(Font(R.font.naskh_regular, FontWeight.Normal), Font(R.font.naskh_bold, FontWeight.Bold))
+/** خطوط التطبيق: أندرويد من موارد التطبيق (R.font) كما كانت، و iOS من ملفات الخطوط نفسها داخل حزمة التطبيق. */
+expect val Cairo: FontFamily
+expect val Naskh: FontFamily
 /** خط مصحف المدينة الرسمي من مجمع الملك فهد (Uthmanic Hafs v18): يرسم النص وأرقام الآيات كما في المصحف المطبوع. */
-val QuranFont = FontFamily(Font(R.font.hafs, FontWeight.Normal))
+expect val QuranFont: FontFamily
 
 private val LightColors = lightColorScheme(
     primary = Green900, onPrimary = Ivory, primaryContainer = Color(0xFFDCEBE2), onPrimaryContainer = Green900,

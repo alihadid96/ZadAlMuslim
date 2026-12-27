@@ -1,4 +1,4 @@
-// واجهة iOS (Compose Multiplatform). وحدة خاصة بـ iOS فلا تمس مكتبات واجهة أندرويد.
+// نقطة دخول iOS: تجمع الشاشات المشتركة (:ui) في إطار ManhalKit الذي يستخدمه تطبيق Xcode.
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -15,17 +15,8 @@ kotlin {
 
     sourceSets {
         iosMain.dependencies {
-            implementation(project(":shared"))
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.components.resources)
+            implementation(project(":ui"))
+            implementation("androidx.sqlite:sqlite-bundled:2.5.0")
         }
     }
-}
-
-compose.resources {
-    publicResClass = false
-    packageOfResClass = "com.zad.muslim.ios.res"
-    generateResClass = always
 }

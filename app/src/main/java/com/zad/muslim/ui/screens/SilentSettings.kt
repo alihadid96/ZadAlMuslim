@@ -1,5 +1,6 @@
 package com.zad.muslim.ui.screens
 
+import com.zad.muslim.util.time
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
@@ -24,7 +25,7 @@ import com.zad.muslim.util.tr
 /** قسم «الوضع الصامت وقت الصلاة» في الإعدادات: متوقف افتراضياً، ويبيّن للمستخدم متى يبدأ ومتى يعود الصوت. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SilentSettingsSection(p: Prefs, reschedule: () -> Unit) {
+fun SilentSettingsSection(p: com.zad.muslim.data.ZadPrefs, reschedule: () -> Unit) {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(p.silentOn) }
     var mode by remember { mutableStateOf(p.silentMode) }

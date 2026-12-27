@@ -2,6 +2,8 @@
 
 package com.zad.muslim.ui.screens
 
+import com.zad.muslim.util.time
+import com.zad.muslim.util.duration
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap

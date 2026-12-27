@@ -16,3 +16,4 @@ iosApp/iosApp/zad.db
 gradlew
 gradlew.bat
 gradle/wrapper/
+iosApp/iosApp/*.ttf

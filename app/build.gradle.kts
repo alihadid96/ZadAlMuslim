@@ -55,7 +55,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":shared"))
+    implementation(project(":ui"))
     val bom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.13.1")

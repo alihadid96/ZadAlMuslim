@@ -2,7 +2,13 @@
 
 package com.zad.muslim.ui.screens
 
-import android.net.Uri
+import com.zad.muslim.ui.AppHooks
+import com.zad.muslim.ui.IoDispatcher
+import com.zad.muslim.ui.LocalPlatform
+import com.zad.muslim.ui.LocalUser
+import com.zad.muslim.ui.isLandscapeScreen
+
+import com.zad.muslim.util.urlEncode
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,11 +20,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zad.muslim.data.Hadith
-import com.zad.muslim.data.UserDb
 import com.zad.muslim.ui.*
 import com.zad.muslim.util.Arabic
 
@@ -34,7 +38,7 @@ fun HadithHomeScreen(nav: Nav) {
                 Tab(tab == 2, { tab = 2 }, text = { Text("مختارات") })
             }
             if (tab == 0) {
-                LibraryHomeContent(nav)
+                AppHooks.libraryHome(nav)
             } else if (tab == 1) {
                 val list = remember { repo.hadiths("nawawi") }
                 HadithList(nav, list)
@@ -44,7 +48,7 @@ fun HadithHomeScreen(nav: Nav) {
                     item { NoticeCard("٢٥٠ حديثاً مختاراً من صحيح البخاري وصحيح مسلم حصراً، بالنص الكامل مع الإسناد ورقم الحديث. ويُذكر عند كل حديث إن ورد بلفظه في الصحيح الآخر.", Modifier.padding(16.dp)) }
                     items(topics) { (t, n) ->
                         ListRow(t, "${Arabic.digits(n)} حديثاً", leading = { com.zad.muslim.ui.StarOrnament(22.dp, MaterialTheme.colorScheme.secondary) },
-                            onClick = { nav.go("hadith/list/sahihain?topic=${Uri.encode(t)}") })
+                            onClick = { nav.go("hadith/list/sahihain?topic=${urlEncode(t)}") })
                     }
                 }
             }
@@ -74,10 +78,10 @@ private fun HadithList(nav: Nav, list: List<Hadith>) {
 @Composable
 fun HadithDetailScreen(nav: Nav, id: Int) {
     val repo = LocalRepo.current
-    val ctx = LocalContext.current
+    val user = LocalUser.current
     val h = remember { repo.hadith(id) }
     var full by rememberSaveable { mutableStateOf(h?.matn == null) }
-    LaunchedEffect(id) { if (h != null) UserDb.get(ctx).addHistory("hadith", "$id", h.sourceLabel) }
+    LaunchedEffect(id) { if (h != null) user.addHistory("hadith", "$id", h.sourceLabel) }
     ZadScaffold(if (h?.collection == "nawawi") "الأربعون النووية" else "حديث شريف", nav, actions = {
         if (h != null) FavButton("hadith", "$id", h.sourceLabel)
     }) { pad ->

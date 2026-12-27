@@ -2,11 +2,6 @@
 
 package com.zad.muslim.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +27,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,7 +51,7 @@ fun ZadScaffold(
             CenterAlignedTopAppBar(
                 title = {
                     if (brand) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(androidx.compose.ui.res.painterResource(com.zad.muslim.R.drawable.ic_logo), null, Modifier.size(28.dp), tint = Gold)
+                        Icon(logoPainter(), null, Modifier.size(28.dp), tint = Gold)
                         Spacer(Modifier.width(8.dp))
                         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     } else Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -243,32 +237,18 @@ fun EmptyState(text: String) {
 
 @Composable
 fun FavButton(kind: String, id: String, title: String) {
-    val ctx = LocalContext.current
-    val db = remember { com.zad.muslim.data.UserDb.get(ctx) }
+    val db = LocalUser.current
     var fav by remember(kind, id) { mutableStateOf(db.isFav(kind, id)) }
     IconButton(onClick = { fav = db.toggleFav(kind, id, title) }) {
         Icon(if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "المفضلة", tint = if (fav) Color(0xFFC0392B) else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-object Share {
-    fun text(ctx: Context, body: String) {
-        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${com.zad.muslim.util.Arabic.quranForExport(body)}\n\n— من تطبيق منهل المسلم")
-        ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-
-    fun copy(ctx: Context, body: String) {
-        val cm = ctx.getSystemService(ClipboardManager::class.java)
-        cm.setPrimaryClip(ClipData.newPlainText("منهل المسلم", com.zad.muslim.util.Arabic.quranForExport(body)))
-        Toast.makeText(ctx, "تم النسخ مع المصدر", Toast.LENGTH_SHORT).show()
-    }
-}
-
 @Composable
 fun ShareCopyButtons(body: String) {
-    val ctx = LocalContext.current
-    IconButton(onClick = { Share.copy(ctx, body) }) { Icon(Icons.Filled.ContentCopy, "نسخ", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-    IconButton(onClick = { Share.text(ctx, body) }) { Icon(Icons.Filled.Share, "مشاركة", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    val platform = LocalPlatform.current
+    IconButton(onClick = { platform.copyText(body) }) { Icon(Icons.Filled.ContentCopy, "نسخ", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    IconButton(onClick = { platform.shareText(body) }) { Icon(Icons.Filled.Share, "مشاركة", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = this.clickable(

@@ -2,9 +2,12 @@
 
 package com.zad.muslim.ui.screens
 
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
+import com.zad.muslim.ui.AppHooks
+import com.zad.muslim.ui.IoDispatcher
+import com.zad.muslim.ui.LocalPlatform
+import com.zad.muslim.ui.LocalUser
+import com.zad.muslim.ui.isLandscapeScreen
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,16 +22,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zad.muslim.data.SearchHit
-import com.zad.muslim.data.UserDb
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.testTag
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.zad.muslim.data.Zikr
@@ -40,10 +40,10 @@ private val AZKAR_STOP = setOf("ذكر", "الذكر", "اذكار", "الاذك
 @Composable
 fun AzkarGroupsScreen(nav: Nav, initialQuery: String = "") {
     val repo = LocalRepo.current
-    val ctx = LocalContext.current
+    val user = LocalUser.current
     val app = LocalApp.current
     val groups = remember { repo.zikrGroups() }
-    val done = remember(app.tick) { UserDb.get(ctx).groupsDone() }
+    val done = remember(app.tick) { user.groupsDone() }
     ZadScaffold(com.zad.muslim.util.tr("الأذكار والأدعية", "Adhkar & duas"), nav, showBack = false, actions = {
         IconButton(onClick = { nav.go("tasbeeh") }) { Icon(Icons.Filled.TouchApp, "المسبحة") }
     }) { pad ->
@@ -57,7 +57,7 @@ fun AzkarGroupsScreen(nav: Nav, initialQuery: String = "") {
         val shown = remember(words) { if (words.isEmpty()) groups else groups.filter { g -> Arabic.normalize(g.title).let { t -> words.all { it in t } } } }
         // نصوص الأذكار وعناوينها الفرعية (مثل «دعاء دخول المسجد») تُفهرس مرة واحدة في الذاكرة
         val index by produceState<List<Triple<Zikr, String, String>>>(emptyList()) {
-            value = withContext(Dispatchers.IO) { repo.allAzkar().map { Triple(it, Arabic.normalize(it.subtitle), Arabic.normalize(it.text)) } }
+            value = withContext(IoDispatcher) { repo.allAzkar().map { Triple(it, Arabic.normalize(it.subtitle), Arabic.normalize(it.text)) } }
         }
         val gTitle = remember(groups) { groups.associate { it.id to it.title } }
         val zikrHits = remember(q, index) {
@@ -97,17 +97,12 @@ fun AzkarGroupsScreen(nav: Nav, initialQuery: String = "") {
     }
 }
 
-private fun vibrate(ctx: android.content.Context, ms: Long) {
-    val v = ctx.getSystemService(Vibrator::class.java) ?: return
-    if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
-}
-
 @Composable
 fun AzkarScreen(nav: Nav, groupId: Int) {
     val repo = LocalRepo.current
     val app = LocalApp.current
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
+    val platform = LocalPlatform.current
     val group = remember { repo.zikrGroup(groupId) }
     val list = remember { repo.azkar(groupId) }
     val counts = remember { mutableStateMapOf<Int, Int>().apply { putAll(user.zikrCounts()) } }
@@ -131,7 +126,7 @@ fun AzkarScreen(nav: Nav, groupId: Int) {
             items(list, key = { it.id }) { z ->
                 ZikrCard(z, counts[z.id] ?: 0) { c ->
                     counts[z.id] = c; user.setZikrCount(z.id, c)
-                    if (app.prefs.vibrate) vibrate(ctx, if (c >= z.count) 60 else 15)
+                    if (app.prefs.vibrate) platform.vibrate(if (c >= z.count) 60 else 15)
                 }
             }
         }

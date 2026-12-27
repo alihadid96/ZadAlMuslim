@@ -196,7 +196,7 @@ fun BookSectionScreen(nav: Nav, bookId: String, idx: Int, highlight: String?) {
     }
     LaunchedEffect(s, tab, restored) {
         if (s == null || !restored) return@LaunchedEffect
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { prefs.setBookMark(bookId, Prefs.BookMark(idx, tab, it)) }
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { prefs.setBookMark(bookId, com.zad.muslim.data.ZadPrefs.BookMark(idx, tab, it)) }
     }
     ZadScaffold(s?.title ?: "", nav, actions = {
         if (s != null) ShareCopyButtons("${s.title}\n\n${(if (tab == 1) s.sharh else s.text)?.take(3000)}\n\n[${if (tab == 1) b?.sharhTitle else b?.title}${(if (tab == 1) s.sharhPage else s.page)?.let { "، $it" } ?: ""}]")
