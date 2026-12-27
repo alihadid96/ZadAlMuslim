@@ -83,10 +83,11 @@ fun HadithDetailScreen(nav: Nav, id: Int) {
     }) { pad ->
         if (h == null) { EmptyState("غير موجود"); return@ZadScaffold }
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            if (h.topic != null) Pill(h.topic)
+            h.topic?.let { Pill(it) }
             Spacer(Modifier.height(10.dp))
-            if (h.narrator != null && h.collection != "nawawi") {
-                Text("عن ${h.narrator} رضي الله عنه" + if (h.narrator.startsWith("عائشة") || h.narrator.startsWith("أم ") || h.narrator.startsWith("أسماء") || h.narrator.startsWith("ميمونة") || h.narrator.startsWith("حفصة")) "ا" else "",
+            val narrator = h.narrator
+            if (narrator != null && h.collection != "nawawi") {
+                Text("عن $narrator رضي الله عنه" + if (narrator.startsWith("عائشة") || narrator.startsWith("أم ") || narrator.startsWith("أسماء") || narrator.startsWith("ميمونة") || narrator.startsWith("حفصة")) "ا" else "",
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(6.dp))
             }
@@ -102,7 +103,8 @@ fun HadithDetailScreen(nav: Nav, id: Int) {
             Spacer(Modifier.height(12.dp))
             Text("الشرح والفوائد", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(6.dp))
-            if (h.sharh != null) Text(h.sharh, style = MaterialTheme.typography.bodyLarge)
+            val sharh = h.sharh
+            if (sharh != null) Text(sharh, style = MaterialTheme.typography.bodyLarge)
             else NoticeCard("لم يُدرج شرح لهذا الحديث بعد؛ لأن التطبيق لا يعرض إلا شروحاً منقولة من مصدر موثق ومراجَع، ولم يتوفر بعد شرح بصيغة رقمية مرخّصة. سيُضاف عبر تحديث المحتوى.")
             Spacer(Modifier.height(12.dp))
             Row {

@@ -58,9 +58,10 @@ fun TopicsScreen(nav: Nav, section: String) {
             }
             var lastParent: String? = null
             topics.forEach { t ->
-                if (t.parent != null && t.parent != lastParent) {
-                    lastParent = t.parent
-                    item(key = "h_${t.parent}") { Text(t.parent, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) }
+                val parent = t.parent
+                if (parent != null && parent != lastParent) {
+                    lastParent = parent
+                    item(key = "h_$parent") { Text(parent, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) }
                 }
                 item(key = t.id) { ListRow(t.title, leading = { StarOrnament(20.dp, MaterialTheme.colorScheme.secondary) }, onClick = { nav.go("topic/${t.id}") }) }
             }
