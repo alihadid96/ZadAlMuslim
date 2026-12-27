@@ -147,8 +147,10 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ManhalAlMuslim.app
-          xcrun simctl launch --console-pty "$UDID" com.zad.muslim > ../out/app-console.log 2>&1 &
+          xcrun simctl launch "$UDID" com.zad.muslim | tee ../out/launch.txt
           sleep 25
+          xcrun simctl spawn "$UDID" launchctl list | grep -i zad > ../out/running.txt || echo "NOT RUNNING" > ../out/running.txt
+          cp ~/Library/Logs/DiagnosticReports/ManhalAlMuslim* ../out/ 2>/dev/null || true
           xcrun simctl io "$UDID" screenshot ../out/ios-home.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true
 
