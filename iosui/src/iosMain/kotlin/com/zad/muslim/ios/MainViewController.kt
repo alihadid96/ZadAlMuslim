@@ -19,6 +19,8 @@ import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSTimeZone
+import platform.Foundation.localTimeZone
+import platform.Foundation.timeZoneWithName
 
 /** قاعدة المحتوى المضمّنة في حزمة التطبيق (zad.db)، تُقرأ عبر الكود المشترك نفسه الذي يستخدمه أندرويد. */
 private val contentDb: IosSqlDb by lazy {
@@ -30,12 +32,12 @@ private val repo by lazy { ContentRepo({ contentDb }) }
 /** مواقيت اليوم لمدينة (دقائق منذ منتصف الليل المحلي) عبر PrayerMath المشترك. */
 private fun todayTimes(cityName: String): Pair<String, Map<Prayer, Long>> {
     val city = Cities.all.first { it.name == cityName }
-    val tz = NSTimeZone(name = city.tz)
+    val tz = NSTimeZone.timeZoneWithName(city.tz) ?: NSTimeZone.localTimeZone
     val cal = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)
     cal.timeZone = tz
     val now = NSDate()
     val c = cal.components(NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay, fromDate = now)
-    val tzHours = tz.secondsFromGMTForDate(now) / 3600.0
+    val tzHours = tz.secondsFromGMT / 3600.0
     val minutes = PrayerMath.minutes(c.year.toInt(), c.month.toInt(), c.day.toInt(), city.lat, city.lng, tzHours, CalcParams(Methods.byId(city.method)))
     return "${c.day}/${c.month}/${c.year}" to minutes
 }
