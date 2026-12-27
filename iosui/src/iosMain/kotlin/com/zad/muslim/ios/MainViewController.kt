@@ -112,7 +112,9 @@ private fun IosHome(nav: Nav, more: Boolean) {
 private fun launchRoute(): String? {
     val args = NSProcessInfo.processInfo.arguments.map { it.toString() }
     val i = args.indexOf("-route")
-    return if (i >= 0 && i + 1 < args.size) args[i + 1] else null
+    val r = if (i >= 0 && i + 1 < args.size) args[i + 1] else null
+    println("Manhal launch args=$args route=$r")
+    return r
 }
 
 fun MainViewController() = ComposeUIViewController {

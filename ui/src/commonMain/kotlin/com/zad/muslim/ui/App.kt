@@ -127,7 +127,7 @@ fun ZadRoot(open: String?, consumed: () -> Unit, platformRoutes: NavGraphBuilder
                 val r = open.removePrefix("route:")
                 // الرابط قد يأتي من تطبيق آخر (النشاط مُصدَّر): نقبل المسارات المعروفة فقط، ونتجاهل المشوَّه بدل أن ينهار التطبيق
                 if (r.length <= 300 && !r.contains("..") && allowedPrefixes.any { r == it || r.startsWith("$it/") || r.startsWith("$it?") })
-                    runCatching { nav.go(r) }
+                    runCatching { nav.go(r) }.onFailure { println("ZadRoot: cannot open route $r: $it") }
             }
         }
         if (open != null) consumed()
