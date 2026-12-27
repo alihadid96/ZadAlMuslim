@@ -90,7 +90,8 @@ fun BookTocScreen(nav: Nav, bookId: String) {
     val ctx = LocalContext.current
     // تُقرأ عند كل عودة إلى الفهرس حتى تظهر آخر قراءة مباشرة
     val mark = remember(bookId) { Prefs(ctx).bookMark(bookId) }
-    LaunchedEffect(bookId) { withContext(Dispatchers.IO) { book = repo.book(bookId); toc = repo.toc(bookId) } }
+    // الكتاب وفهرسه يظهران معاً، حتى لا تبقى القائمة مُمرَّرة تحت بطاقة الكتاب إن وصل الفهرس قبلها
+    LaunchedEffect(bookId) { val (b, t) = withContext(Dispatchers.IO) { repo.book(bookId) to repo.toc(bookId) }; book = b; toc = t }
     LaunchedEffect(query) { hits = if (query.trim().length < 2) null else withContext(Dispatchers.IO) { repo.search(bookId, query) } }
     val b = book
     ZadScaffold(b?.title ?: "", nav, actions = { if (b != null) FavButton("book", bookId, b.title) }) { pad ->
