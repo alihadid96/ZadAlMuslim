@@ -52,7 +52,8 @@ private val FATIHA = listOf(
 
 private const val HADITH = "إنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى"
 
-private fun arabicDigits(n: Int) = n.toString().map { '٠' + (it - '0') }.joinToString("")
+// نفس طريقة التطبيق (util/Arabic.kt): خط حفص يرسم رقم الآية المزخرف من الرمز 0xFC00 + n − 1
+private fun ayahMark(n: Int): String = "\u00A0" + (0xFC00 + n - 1).toChar()
 
 @Composable
 fun App() {
@@ -75,7 +76,7 @@ fun App() {
                 Card(ui, "سورة الفاتحة") {
                     FATIHA.forEachIndexed { i, ayah ->
                         Text(
-                            "$ayah \u06DD${arabicDigits(i + 1)}",
+                            ayah + ayahMark(i + 1),
                             fontFamily = quran, fontSize = 24.sp, lineHeight = 46.sp, color = Ink,
                             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                         )
