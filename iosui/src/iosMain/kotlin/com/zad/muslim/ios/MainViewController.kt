@@ -20,6 +20,7 @@ import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSTimeZone
 import platform.Foundation.localTimeZone
+import platform.Foundation.secondsFromGMT
 import platform.Foundation.timeZoneWithName
 
 /** قاعدة المحتوى المضمّنة في حزمة التطبيق (zad.db)، تُقرأ عبر الكود المشترك نفسه الذي يستخدمه أندرويد. */
