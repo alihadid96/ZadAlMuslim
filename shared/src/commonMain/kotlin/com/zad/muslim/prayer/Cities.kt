@@ -2,6 +2,9 @@ package com.zad.muslim.prayer
 
 import kotlin.math.*
 
+private fun toRadians(d: Double) = d * PI / 180.0
+private fun toDegrees(r: Double) = r * 180.0 / PI
+
 data class City(val name: String, val country: String, val lat: Double, val lng: Double, val tz: String, val method: String, val region: String = "")
 
 /** مدن مختارة للاختيار اليدوي دون إنترنت (الإحداثيات تقريبية لمركز المدينة). */
@@ -203,8 +206,8 @@ object Cities {
 
     fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
         val r = 6371.0
-        val dLat = Math.toRadians(lat2 - lat1); val dLng = Math.toRadians(lng2 - lng1)
-        val a = sin(dLat / 2).pow(2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
+        val dLat = toRadians(lat2 - lat1); val dLng = toRadians(lng2 - lng1)
+        val a = sin(dLat / 2).pow(2) + cos(toRadians(lat1)) * cos(toRadians(lat2)) * sin(dLng / 2).pow(2)
         return 2 * r * asin(sqrt(a))
     }
 }
@@ -215,11 +218,11 @@ object Qibla {
 
     /** اتجاه القبلة بالدرجات من الشمال الجغرافي (مسار الدائرة العظمى). */
     fun bearing(lat: Double, lng: Double): Double {
-        val p1 = Math.toRadians(lat); val p2 = Math.toRadians(KAABA_LAT)
-        val dl = Math.toRadians(KAABA_LNG - lng)
+        val p1 = toRadians(lat); val p2 = toRadians(KAABA_LAT)
+        val dl = toRadians(KAABA_LNG - lng)
         val y = sin(dl)
         val x = cos(p1) * tan(p2) - sin(p1) * cos(dl)
-        return (Math.toDegrees(atan2(y, x)) + 360) % 360
+        return (toDegrees(atan2(y, x)) + 360) % 360
     }
 
     fun distanceKm(lat: Double, lng: Double) = Cities.distanceKm(lat, lng, KAABA_LAT, KAABA_LNG)

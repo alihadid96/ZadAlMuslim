@@ -1,0 +1,168 @@
+name: Multiplatform (Android + iOS)
+
+# فرع النقل إلى الكود المشترك: يبني أندرويد ويختبره كما في build.yml (دون نشر إصدار)،
+# ويبني نسخة iOS على خادم macOS ويلتقط صورها. النتائج في الفرعين ci-kmp-shots و ci-kmp-ios.
+on:
+  push:
+    branches: [ kmp ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: "8.11.1"
+
+      # نفس خطوة التوقيع في build.yml: الأسرار لهذه الخطوة وحدها، ويُحذف المفتاح بعدها
+      - name: Build and sign release, run unit tests
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD_SECRET: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -o pipefail
+          KS="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KS"' EXIT
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          clean() { printf %s "$1" | tr -d '\r\n'; }
+          SP=$(clean "$KEYSTORE_PASSWORD_SECRET"); KP=$(clean "$KEY_PASSWORD_SECRET"); KA=$(clean "$KEY_ALIAS_SECRET")
+          export KEYSTORE_FILE="$KS" KEYSTORE_PASSWORD="$SP" KEY_PASSWORD="${KP:-$SP}" KEY_ALIAS="${KA:-zad}"
+          unset SP KP KA KEYSTORE_BASE64 KEYSTORE_PASSWORD_SECRET KEY_PASSWORD_SECRET KEY_ALIAS_SECRET
+          gradle :app:testReleaseUnitTest :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: success()
+        with:
+          name: apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish build log
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/logrepo && cd /tmp/logrepo
+          tail -c 300000 $GITHUB_WORKSPACE/build.log > build.log 2>/dev/null || true
+          echo "${{ job.status }} ${{ github.sha }} run ${{ github.run_number }}" > status.txt
+          git init -q && git config user.name ci-bot && git config user.email ci-bot@users.noreply.github.com
+          git add -A && git commit -qm "kmp android build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:ci-kmp-log
+
+  smoke-test:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on Android emulator (API 30)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tools/smoke_test.sh app-release.apk shots
+      - name: Publish screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/shotrepo && cd /tmp/shotrepo
+          cp -r $GITHUB_WORKSPACE/shots . 2>/dev/null || mkdir shots
+          cp $GITHUB_WORKSPACE/smoke.log . 2>/dev/null || true
+          echo "${{ job.status }} ${{ github.sha }} run ${{ github.run_number }}" > status.txt
+          git init -q && git config user.name ci-bot && git config user.email ci-bot@users.noreply.github.com
+          git add -A && git commit -qm "kmp smoke run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:ci-kmp-shots
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      IOS_ONLY: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Prepare
+        run: |
+          mkdir -p out
+          { xcodebuild -version; sw_vers; } | tee out/versions.txt
+          gradle wrapper --gradle-version 8.11.1 2>&1 | tail -5 | tee out/wrapper.log
+          # قاعدة المحتوى نفسها التي يضمّنها أندرويد، مفكوكة داخل حزمة تطبيق iOS
+          gunzip -c app/src/main/assets/zad.db.gz > iosApp/iosApp/zad.db
+          ls -la iosApp/iosApp
+          brew install xcodegen
+          (cd iosApp && xcodegen generate) 2>&1 | tee out/xcodegen.log
+          LIST=$(xcrun simctl list devices available -j)
+          UDID=$(echo "$LIST" | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone 1[5-9]$"))] | last | .udid // empty')
+          [ -n "$UDID" ] || UDID=$(echo "$LIST" | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))] | last | .udid')
+          xcrun simctl list devices available | grep "$UDID" | tee out/simulator.txt
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build for the simulator
+        working-directory: iosApp
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../out/xcodebuild.log | grep -E "error:|e: |BUILD" || true
+          test -d build/Build/Products/Debug-iphonesimulator/ManhalAlMuslim.app
+
+      - name: Run on the simulator and take a screenshot
+        working-directory: iosApp
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ManhalAlMuslim.app
+          xcrun simctl launch --console-pty "$UDID" com.zad.muslim > ../out/app-console.log 2>&1 &
+          sleep 25
+          xcrun simctl io "$UDID" screenshot ../out/ios-home.png
+          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true
+
+      - name: Publish results
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/res && cp -r out/. /tmp/res/ 2>/dev/null || true
+          cd /tmp/res
+          grep -E "^e: |error:|warning: .*kotlin" xcodebuild.log > xcodebuild-errors.log 2>/dev/null || true
+          tail -c 200000 xcodebuild.log > xcodebuild-tail.log 2>/dev/null || true
+          rm -f xcodebuild.log
+          echo "${{ job.status }} ${{ github.sha }} run ${{ github.run_number }}" > status.txt
+          git init -q && git config user.name ci-bot && git config user.email ci-bot@users.noreply.github.com
+          git add -A && git commit -qm "kmp iOS run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:ci-kmp-ios

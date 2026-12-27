@@ -6,4 +6,7 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "ZadAlMuslim"
-include(":app")
+// بناء iOS على خادم macOS لا يحتاج تطبيق أندرويد (IOS_ONLY=1)
+if (System.getenv("IOS_ONLY") == null) include(":app")
+include(":shared")
+include(":iosui")

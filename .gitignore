@@ -8,3 +8,11 @@ local.properties
 app/build/
 keystore/
 __pycache__/
+
+# iOS: ملفات تُولَّد على خادم macOS
+iosApp/iosApp.xcodeproj/
+iosApp/build/
+iosApp/iosApp/zad.db
+gradlew
+gradlew.bat
+gradle/wrapper/
