@@ -30,6 +30,8 @@ import com.zad.muslim.ui.theme.ZadTheme
 import com.zad.muslim.util.L
 import com.zad.muslim.util.TimeFmt
 import com.zad.muslim.util.tr
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** حالة عامة بسيطة تُحدّث الواجهة عند تغيير الإعدادات. */
 class AppState(val prefs: ZadPrefs) {
@@ -119,6 +121,8 @@ fun ZadRoot(open: String?, consumed: () -> Unit, platformRoutes: NavGraphBuilder
     val entry by controller.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     LaunchedEffect(open) {
+        // ننتظر حتى يُركَّب مخطط التنقل (على iOS قد يصل الطلب قبله بإطار واحد)
+        if (open != null) withTimeoutOrNull(3000) { controller.currentBackStackEntryFlow.first() }
         when (open) {
             "azkar_morning" -> runCatching { nav.go("azkar/1") }
             "azkar_evening" -> runCatching { nav.go("azkar/2") }
