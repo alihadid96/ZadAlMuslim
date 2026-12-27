@@ -6,12 +6,18 @@ on:
   push:
     branches: [ kmp ]
   workflow_dispatch:
+    inputs:
+      ios_only:
+        description: "iOS only (skip the Android build and test)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   android:
+    if: ${{ !inputs.ios_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
