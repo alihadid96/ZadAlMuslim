@@ -256,7 +256,7 @@ fun LibraryHadithScreen(nav: Nav, id: Int) {
                 SourceLine("$ref\n${coll.numbering}")
                 Row {
                     // مشاركة كصورة: المتن من الصحابي (يُحذف السند فقط)، والنص الكامل يبقى للنسخ والمشاركة كنص
-                    ShareCardButton { hadithCard(ShareImage.fromCompanion(h.text ?: ""), h.text ?: "", ref, h.gradeSummary, grades, sahihain = h.collection in setOf("bukhari", "muslim")) }
+                    ShareCardButton { hadithCard(ShareText.fromCompanion(h.text ?: ""), h.text ?: "", ref, h.gradeSummary, grades, sahihain = h.collection in setOf("bukhari", "muslim")) }
                 }
 
                 Row {
@@ -338,8 +338,9 @@ fun LibraryCompareScreen(nav: Nav, a: Int, b: Int) {
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
             val ha = remember { lib.hadith(a) }; val hb = remember { lib.hadith(b) }
-            if (ha?.text == null || hb?.text == null) { EmptyState("أحد النصين غير متوفر"); return@Box }
-            val diff = remember { WordDiff.diff(ha.text, hb.text) }
+            val ta = ha?.text; val tb = hb?.text
+            if (ha == null || hb == null || ta == null || tb == null) { EmptyState("أحد النصين غير متوفر"); return@Box }
+            val diff = remember { WordDiff.diff(ta, tb) }
             val hl = MaterialTheme.colorScheme.secondaryContainer
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                 NoticeCard("الكلمات المظللة لم ترد في الرواية الأخرى (مقارنة بعد تجاهل التشكيل والهمزات). يشمل ذلك اختلاف الإسناد.")

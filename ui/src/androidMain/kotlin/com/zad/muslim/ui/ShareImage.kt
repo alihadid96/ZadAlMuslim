@@ -27,30 +27,6 @@ object ShareImage {
     private const val GOLD = 0xFFC9A24B.toInt()
     private const val GOLD_LIGHT = 0xFFE8CD86.toInt()
 
-    /** يبدأ نص الحديث من الصحابي إن كان المتن بين علامتي تنصيص (يُحذف السند فقط، والباقي كما هو). */
-    private inline fun String.indexOfFirst(from: Int, pred: (Char) -> Boolean): Int {
-        for (i in from until length) if (pred(this[i])) return i
-        return -1
-    }
-
-    fun fromCompanion(text: String): String {
-        val q = text.indexOfFirst { it == '"' || it == '«' }
-        if (q <= 0) return text
-        val head = text.substring(0, q)
-        val plainHead = Arabic.stripTashkeel(head)
-        // آخر «عن» قبل المتن (بعد إزالة التشكيل تبقى المواضع نفسها تقريباً، فنبحث في النص الأصلي بنمط يتجاوز الحركات)
-        val re = Regex("(^|[\\s،,])ع[\\u064B-\\u0652]*ن[\\u064B-\\u0652]*\\s")
-        val m = re.findAll(head).lastOrNull() ?: return text
-        if (!plainHead.contains("عن")) return text
-        val start = m.range.first + (if (m.groupValues[1].isEmpty()) 0 else 1)
-        // ينتهي عند علامة التنصيص التي تغلق المتن (ما بعدها غالباً إسناد آخر)
-        // نقطع فقط إن كان في النص زوج واحد من علامات التنصيص، حتى لا يُقطع متن فيه اقتباس داخلي
-        val quotes = text.count { it == '"' || it == '«' || it == '»' }
-        val close = text.indexOfFirst(q + 1) { it == '"' || it == '»' }
-        val end = if (quotes == 2 && close > q) close + 1 else text.length
-        return text.substring(start, end).trim()
-    }
-
     private fun clean(s: String) = s.replace("‏", "").replace("‎", "").replace(Regex("\\s+"), " ").trim()
 
     fun render(ctx: Context, card: ShareCard): Bitmap {

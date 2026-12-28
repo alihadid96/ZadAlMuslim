@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.zad.muslim.util.Arabic
 
 /**
  * بطاقة مشاركة: النص كما هو في التطبيق مع مرجعه.
@@ -84,3 +85,49 @@ fun ShareCardButton(card: () -> ShareCard) {
     IconButton(onClick = { show = card() }) { Icon(Icons.Filled.Share, "مشاركة", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     show?.let { ShareSheet(it, onDismiss = { show = null }) }
 }
+
+/** نص المشاركة: متن الحديث من الصحابي. */
+object ShareText {
+    /** يبدأ نص الحديث من الصحابي إن كان المتن بين علامتي تنصيص (يُحذف السند فقط، والباقي كما هو). */
+    private inline fun String.indexOfFirst(from: Int, pred: (Char) -> Boolean): Int {
+        for (i in from until length) if (pred(this[i])) return i
+        return -1
+    }
+
+    fun fromCompanion(text: String): String {
+        val q = text.indexOfFirst { it == '"' || it == '«' }
+        if (q <= 0) return text
+        val head = text.substring(0, q)
+        val plainHead = Arabic.stripTashkeel(head)
+        // آخر «عن» قبل المتن (بعد إزالة التشكيل تبقى المواضع نفسها تقريباً، فنبحث في النص الأصلي بنمط يتجاوز الحركات)
+        val re = Regex("(^|[\\s،,])ع[\\u064B-\\u0652]*ن[\\u064B-\\u0652]*\\s")
+        val m = re.findAll(head).lastOrNull() ?: return text
+        if (!plainHead.contains("عن")) return text
+        val start = m.range.first + (if (m.groupValues[1].isEmpty()) 0 else 1)
+        // ينتهي عند علامة التنصيص التي تغلق المتن (ما بعدها غالباً إسناد آخر)
+        // نقطع فقط إن كان في النص زوج واحد من علامات التنصيص، حتى لا يُقطع متن فيه اقتباس داخلي
+        val quotes = text.count { it == '"' || it == '«' || it == '»' }
+        val close = text.indexOfFirst(q + 1) { it == '"' || it == '»' }
+        val end = if (quotes == 2 && close > q) close + 1 else text.length
+        return text.substring(start, end).trim()
+    }
+}
+
+/** بطاقة مشاركة حديث من المكتبة: الحكم على الصورة وفي النص، ولا يُنشر الضعيف والموضوع كصورة. */
+fun hadithCard(body: String, fullText: String, ref: String, summary: String, grades: List<com.zad.muslim.data.LibGrade>, sahihain: Boolean): ShareCard {
+    val g = grades.firstOrNull { it.grader.contains("Albani", true) } ?: grades.firstOrNull()
+    val label = g?.let { (it.ar ?: it.raw) + " – " + it.graderAr.substringBefore(" بن ").let { n -> if (n.contains("الألباني")) "الألباني" else it.graderAr } }
+    val grade = when {
+        sahihain || summary == "sahihain" -> "الحكم: صحيح"
+        label != null -> "الحكم: $label"
+        else -> "لم يُذكر حكمه في المصدر"
+    }
+    val blocked = when (summary) {
+        "daif", "daif_jiddan" -> "لا يُنشر كصورة لأن حكمه ضعيف. يمكنك نسخ النص مع حكمه."
+        "mawdu" -> "لا يُنشر كصورة لأنه موضوع (مكذوب). يمكنك نسخ النص مع حكمه للتنبيه عليه."
+        "none" -> if (sahihain) null else "لا يُنشر كصورة لأن حكمه غير مذكور في المصدر."
+        else -> null
+    }
+    return ShareCard("حديث", body, ref, quran = false, plain = "$fullText\n\n[$ref]\n$grade", grade = grade, imageBlocked = blocked)
+}
+
