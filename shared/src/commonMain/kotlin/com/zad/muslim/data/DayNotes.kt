@@ -1,10 +1,9 @@
 package com.zad.muslim.data
 
-import android.content.Context
 import com.zad.muslim.util.HDate
 import com.zad.muslim.util.Hijri
-import java.time.DayOfWeek
-import java.time.LocalDate
+import com.zad.muslim.time.DayOfWeek
+import com.zad.muslim.time.LocalDate
 
 /** نص من «تذكير اليوم»: مقتطف حرفي من حديث في الكتب الستة أو من فتوى، مع إحالته. */
 data class DayNote(val title: String, val kind: String, val ref: String, val excerpt: String, val text: String, val link: String?)
@@ -69,10 +68,11 @@ object Occasions {
     fun isRamadan(date: LocalDate, adjust: Int) = Hijri.of(date, adjust).month == 9
 }
 
-class DayNotesRepo(private val ctx: Context) {
+/** نصوص «تذكير اليوم» من جدول day_note في قاعدة المحتوى. */
+class DayNotesRepo(private val db: () -> SqlDb) {
     fun notes(occasion: String): List<DayNote> = runCatching {
-        ContentDb.get(ctx).rawQuery("SELECT title,kind,ref,excerpt,text,link FROM day_note WHERE occasion=? ORDER BY sort", arrayOf(occasion)).use { c ->
-            buildList { while (c.moveToNext()) add(DayNote(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5))) }
+        db().query("SELECT title,kind,ref,excerpt,text,link FROM day_note WHERE occasion=? ORDER BY sort", arrayOf(occasion)) {
+            DayNote(it.getString(0).orEmpty(), it.getString(1).orEmpty(), it.getString(2).orEmpty(), it.getString(3).orEmpty(), it.getString(4).orEmpty(), it.getString(5))
         }
     }.getOrDefault(emptyList())
 

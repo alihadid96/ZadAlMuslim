@@ -60,50 +60,16 @@ private val user by lazy { ZadUserData({ userDb }) }
 
 /** مسارات الشاشات التي لم تُنقل بعد إلى الكود المشترك: تُعرض مكانها شاشة «قيد النقل». */
 private val pendingRoutes = listOf(
-    "prayer", "prayer/month", "location", "qibla", "calendar", "imsakiya", "qada", "sahw_safar", "search", "search/{q}",
-    "favorites", "tasbeeh", "tasks", "stats", "settings", "sources", "lib", "lib/coll/{id}", "lib/book/{id}?abwab={abwab}",
-    "lib/chapter/{id}", "lib/h/{id}", "lib/uid/{uid}", "lib/cmp/{a}/{b}", "lib/search?q={q}&coll={coll}", "lib/report",
-    "contact", "books/{cat}", "book/{id}", "book/{id}/{idx}?q={q}",
+    "settings", "sources", "lib", "lib/coll/{id}", "lib/book/{id}?abwab={abwab}", "lib/chapter/{id}", "lib/h/{id}", "lib/uid/{uid}",
+    "lib/cmp/{a}/{b}", "lib/search?q={q}&coll={coll}", "lib/report", "books/{cat}", "book/{id}", "book/{id}/{idx}?q={q}",
 )
 
 private fun NavGraphBuilder.iosRoutes(nav: Nav) {
-    composable("home") { IosHome(nav, more = false) }
-    composable("more") { IosHome(nav, more = true) }
     for (r in pendingRoutes) {
         // معاملات ما بعد «?» اختيارية، فتُعرَّف نصاً يقبل الغياب حتى يطابق المسارُ دون قيمها
         val optional = r.substringAfter('?', "").let { q -> Regex("\\{(\\w+)}").findAll(q).map { it.groupValues[1] }.toList() }
         composable(r, arguments = optional.map { a -> navArgument(a) { type = NavType.StringType; nullable = true; defaultValue = null } }) {
             ZadScaffold(tr("قريباً", "Coming soon"), nav) { pad -> Box(Modifier.padding(pad)) { ComingSoon() } }
-        }
-    }
-}
-
-/** الرئيسية على iOS: أقسام التطبيق الجاهزة الآن، وتُضاف البقية مع نقلها. */
-@Composable
-private fun IosHome(nav: Nav, more: Boolean) {
-    val tiles: List<Triple<String, ImageVector, String>> = listOf(
-        Triple(tr("القرآن الكريم", "Quran"), Icons.Filled.AutoStories, "quran"),
-        Triple(tr("المصحف", "Mushaf"), Icons.AutoMirrored.Filled.MenuBook, "mushaf/1"),
-        Triple(tr("الأذكار والأدعية", "Adhkar"), Icons.Filled.Spa, "azkar"),
-        Triple(tr("الأحاديث النبوية", "Hadith"), Icons.Filled.LocalLibrary, "hadith"),
-        Triple(tr("فقه العبادات", "Fiqh of worship"), Icons.Filled.LocalLibrary, "topics/fiqh"),
-        Triple(tr("العقيدة الإسلامية", "Islamic creed"), Icons.Filled.Lightbulb, "topics/aqeedah"),
-        Triple(tr("تعليم المسلم الجديد", "New Muslim guide"), Icons.Filled.School, "topics/newmuslim"),
-        Triple(tr("أسماء الله الحسنى", "Names of Allah"), Icons.Filled.Star, "asma"),
-    )
-    ZadScaffold(if (more) tr("المزيد", "More") else tr("منهل المسلم", "Manhal Al Muslim"), nav, showBack = false, brand = !more) { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!more) HeroCard {
-                Text(tr("مرحباً بك", "Welcome"), style = MaterialTheme.typography.headlineSmall, color = com.zad.muslim.ui.theme.Gold)
-                Text(tr("القرآن والأذكار والأحاديث بين يديك دون إنترنت.", "Quran, adhkar and hadith, offline."),
-                    style = MaterialTheme.typography.bodyMedium, color = com.zad.muslim.ui.theme.Ivory)
-            }
-            tiles.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (t, ic, r) -> SectionTile(t, ic, Modifier.weight(1f)) { nav.go(r) } }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
         }
     }
 }

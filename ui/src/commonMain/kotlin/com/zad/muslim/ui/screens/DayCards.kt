@@ -4,11 +4,6 @@ package com.zad.muslim.ui.screens
 
 import com.zad.muslim.util.time
 import com.zad.muslim.util.duration
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,17 +29,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import com.zad.muslim.data.DayNote
-import com.zad.muslim.data.DayNotesRepo
 import com.zad.muslim.data.Occasion
 import com.zad.muslim.data.Occasions
-import com.zad.muslim.data.Prefs
-import com.zad.muslim.notify.Alarms
-import com.zad.muslim.prayer.DayTimes
+import com.zad.muslim.prayer.PrayerDay
 import com.zad.muslim.prayer.Methods
 import com.zad.muslim.prayer.Prayer
-import com.zad.muslim.prayer.PrayerRepo
+import com.zad.muslim.prayer.Prayers
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.GoldSoft
@@ -56,11 +46,9 @@ import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.Hijri
 import com.zad.muslim.util.TimeFmt
 import com.zad.muslim.util.tr
-import java.io.File
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZonedDateTime
-import java.time.chrono.HijrahDate
+import com.zad.muslim.time.Duration
+import com.zad.muslim.time.LocalDate
+import com.zad.muslim.time.ZonedDateTime
 
 /** فتح إحالة نص من «تذكير اليوم»: الحديث في المكتبة، أو السورة في المصحف، أو الفتوى كاملة في نافذة. */
 @Composable
@@ -89,9 +77,9 @@ private fun NoteItem(n: DayNote, nav: Nav, onFatwa: (DayNote) -> Unit) {
 @Composable
 private fun FatwaDialog(n: DayNote?, onClose: () -> Unit) {
     if (n == null) return
-    val ctx = LocalContext.current
+    val platform = LocalPlatform.current
     AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text(tr("إغلاق", "Close")) } },
-        dismissButton = { TextButton(onClick = { shareText(ctx, n.title + "\n\n" + n.text + "\n\n" + n.ref + "\n\n— من تطبيق منهل المسلم") }) {
+        dismissButton = { TextButton(onClick = { platform.shareRaw(n.title + "\n\n" + n.text + "\n\n" + n.ref + "\n\n— من تطبيق منهل المسلم") }) {
             Icon(Icons.Filled.Share, null); Spacer(Modifier.width(4.dp)); Text(tr("مشاركة", "Share")) } },
         title = { Text(n.title) },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(n.text, style = MaterialTheme.typography.bodyLarge); SourceLine(n.ref) } })
@@ -100,9 +88,9 @@ private fun FatwaDialog(n: DayNote?, onClose: () -> Unit) {
 /** بطاقة «تذكير اليوم» في الرئيسية: تظهر فقط في الأيام التي لها مناسبة، ويمكن إخفاؤها لليوم. */
 @Composable
 fun DayReminderCard(nav: Nav, date: LocalDate, tick: Int) {
-    val ctx = LocalContext.current
-    val prefs = remember { Prefs(ctx) }
-    val repo = remember { DayNotesRepo(ctx) }
+    val prefs = LocalApp.current.prefs
+    val repo = LocalRepo.current.dayNotes
+    val platform = LocalPlatform.current
     var hidden by remember(date) { mutableStateOf(prefs.dayCardHidden == date.toString()) }
     val occ = remember(date, tick) { Occasions.forDate(date, prefs.hijriAdjust) }
     var fatwa by remember { mutableStateOf<DayNote?>(null) }
@@ -118,7 +106,7 @@ fun DayReminderCard(nav: Nav, date: LocalDate, tick: Int) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StarOrnament(18.dp); Spacer(Modifier.width(6.dp))
                     Text((if (i == 0) tr("تذكير اليوم · ", "Today · ") else "") + tr(o.ar, o.en), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    if (i == 0) IconButton(onClick = { shareDayCard(ctx, date, prefs.hijriAdjust, rest.map { it to repo.forOccasion(it) }) }, Modifier.testTag("day_share")) {
+                    if (i == 0) IconButton(onClick = { platform.shareRaw(dayCardText(date, prefs.hijriAdjust, rest.map { it to repo.forOccasion(it) })) }, Modifier.testTag("day_share")) {
                         Icon(Icons.Filled.Share, tr("مشاركة التذكير", "Share reminder"), tint = MaterialTheme.colorScheme.primary)
                     }
                     if (i == 0) IconButton(onClick = { hidden = true; prefs.dayCardHidden = date.toString() }) { Icon(Icons.Filled.Close, tr("إخفاء لليوم", "Hide for today")) }
@@ -134,7 +122,7 @@ fun DayReminderCard(nav: Nav, date: LocalDate, tick: Int) {
 /** بطاقة المعايدة يوم العيد. */
 @Composable
 private fun EidCard(o: Occasion, notes: List<DayNote>, onFatwa: (DayNote) -> Unit) {
-    val ctx = LocalContext.current
+    val platform = LocalPlatform.current
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
         .background(Brush.linearGradient(listOf(Color(0xFFF6E9C8), Color(0xFFEBD49A)))).border(1.5.dp, Gold, RoundedCornerShape(20.dp))) {
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -150,7 +138,7 @@ private fun EidCard(o: Occasion, notes: List<DayNote>, onFatwa: (DayNote) -> Uni
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Button(onClick = { shareGreeting(ctx) }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+            Button(onClick = { platform.shareRaw("عيدكم مبارك، تقبّل الله منا ومنكم") }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Green900, contentColor = Ivory)) {
                 Icon(Icons.Filled.Share, null); Spacer(Modifier.width(6.dp)); Text(tr("مشاركة المعايدة", "Share Eid greeting"))
             }
@@ -159,7 +147,7 @@ private fun EidCard(o: Occasion, notes: List<DayNote>, onFatwa: (DayNote) -> Uni
 }
 
 /** نص «تذكير اليوم» كما يظهر في البطاقة: المناسبة، ثم كل نص بعنوانه ومرجعه. */
-internal fun dayCardText(date: LocalDate, adjust: Int, items: List<Pair<Occasion, List<DayNote>>>): String = buildString {
+fun dayCardText(date: LocalDate, adjust: Int, items: List<Pair<Occasion, List<DayNote>>>): String = buildString {
     val h = Hijri.of(date, adjust)
     append("تذكير اليوم – ").append(h.format()).append(" • ").append(Hijri.gregFormat(date)).append('\n')
     items.forEach { (o, notes) ->
@@ -173,30 +161,17 @@ internal fun dayCardText(date: LocalDate, adjust: Int, items: List<Pair<Occasion
     append('\n').append("— من تطبيق منهل المسلم")
 }
 
-private fun shareText(ctx: Context, text: String) {
-    val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-}
-
-private fun shareDayCard(ctx: Context, date: LocalDate, adjust: Int, items: List<Pair<Occasion, List<DayNote>>>) =
-    shareText(ctx, dayCardText(date, adjust, items))
-
-private fun shareGreeting(ctx: Context) {
-    val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "عيدكم مبارك، تقبّل الله منا ومنكم")
-    ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-}
-
 /** بطاقة رمضان في الرئيسية: اليوم، والعد التنازلي للإفطار، وآخر وقت للسحور، ودعاء الإفطار. */
 @Composable
 fun RamadanCard(nav: Nav, date: LocalDate, now: ZonedDateTime, hasLoc: Boolean, tick: Int) {
-    val ctx = LocalContext.current
-    val prefs = remember { Prefs(ctx) }
+    val prefs = LocalApp.current.prefs
+    val dayNotes = LocalRepo.current.dayNotes
     if (!Occasions.isRamadan(date, prefs.hijriAdjust)) return
     val h = remember(date, tick) { Hijri.of(date, prefs.hijriAdjust) }
     val len = remember(h) { Hijri.monthLength(h) }
-    val today = remember(date, tick, hasLoc) { if (hasLoc) PrayerRepo.day(ctx, date) else null }
-    val tomorrow = remember(date, tick, hasLoc) { if (hasLoc) PrayerRepo.day(ctx, date.plusDays(1)) else null }
-    val dua = remember(tick) { DayNotesRepo(ctx).notes("ramadan").firstOrNull() }
+    val today = remember(date, tick, hasLoc) { if (hasLoc) Prayers.day(prefs, date) else null }
+    val tomorrow = remember(date, tick, hasLoc) { if (hasLoc) Prayers.day(prefs, date.plusDays(1)) else null }
+    val dua = remember(tick) { dayNotes.notes("ramadan").firstOrNull() }
     var fatwa by remember { mutableStateOf<DayNote?>(null) }
     var askSuhoor by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.5.dp, Gold)) {
@@ -254,8 +229,7 @@ private fun daysLeft(n: Int): String = when {
 /** اختيار تذكير السحور: متوقف أو قبل الفجر بـ ٣٠ / ٤٥ / ٦٠ دقيقة. */
 @Composable
 fun SuhoorDialog(onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    val prefs = remember { Prefs(ctx) }
+    val prefs = LocalApp.current.prefs
     var sel by remember { mutableIntStateOf(prefs.suhoorMin) }
     AlertDialog(onDismissRequest = onClose,
         title = { Text(tr("تذكير السحور", "Suhoor reminder")) },
@@ -270,33 +244,33 @@ fun SuhoorDialog(onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { prefs.suhoorMin = sel; Alarms.scheduleAll(ctx); onClose() }) { Text(tr("حفظ", "Save")) } },
+        confirmButton = { TextButton(onClick = { prefs.suhoorMin = sel; AppHooks.scheduleAlarms(); onClose() }) { Text(tr("حفظ", "Save")) } },
         dismissButton = { TextButton(onClick = onClose) { Text(tr("إلغاء", "Cancel")) } })
 }
 
-private data class ImsakRow(val day: Int, val date: LocalDate, val t: DayTimes)
+private data class ImsakRow(val day: Int, val date: LocalDate, val t: PrayerDay)
 
 /** الإمساكية: مواقيت رمضان كاملاً لموقع المستخدم وطريقة الحساب في الإعدادات، محسوبة على الجهاز. */
 @Composable
 fun ImsakiyaScreen(nav: Nav) {
-    val ctx = LocalContext.current
+    val platform = LocalPlatform.current
     val app = LocalApp.current
     val prefs = app.prefs
-    val today = LocalDate.now(PrayerRepo.zone(prefs))
-    val hasLoc = remember(app.tick) { PrayerRepo.hasLocation(ctx) }
+    val today = LocalDate.now(Prayers.zone(prefs))
+    val hasLoc = remember(app.tick) { Prayers.hasLocation(prefs) }
     var imsak by remember { mutableIntStateOf(prefs.imsakMin) }
     val h = remember(app.tick) { Hijri.of(today, prefs.hijriAdjust) }
     val year = if (h.month <= 9) h.year else h.year + 1
     val rows = remember(app.tick, hasLoc, year) {
         if (!hasLoc) emptyList() else {
             val start = Hijri.toGregorian(year, 9, 1, prefs.hijriAdjust)
-            val len = runCatching { HijrahDate.of(year, 9, 1).lengthOfMonth() }.getOrDefault(30)
-            (0 until len).map { i -> val d = start.plusDays(i.toLong()); ImsakRow(i + 1, d, PrayerRepo.day(ctx, d)) }
+            val len = Hijri.monthLength(com.zad.muslim.util.HDate(1, 9, year))
+            (0 until len).map { i -> val d = start.plusDays(i.toLong()); ImsakRow(i + 1, d, Prayers.day(prefs, d)) }
         }
     }
     val title = tr("إمساكية رمضان ${year}هـ", "Ramadan ${year} AH timetable")
     ZadScaffold(title, nav, actions = {
-        if (rows.isNotEmpty()) IconButton(onClick = { shareImsakiya(ctx, title, rows, imsak, prefs.locName) }) { Icon(Icons.Filled.Share, tr("مشاركة كصورة", "Share as image")) }
+        if (rows.isNotEmpty()) IconButton(onClick = { shareImsakiya(platform, title, rows, imsak, prefs.locName) }) { Icon(Icons.Filled.Share, tr("مشاركة كصورة", "Share as image")) }
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (!hasLoc) {
@@ -350,46 +324,16 @@ fun ImsakiyaScreen(nav: Nav) {
     }
 }
 
-/** يرسم الإمساكية صورة ويشاركها (دون إنترنت). */
-private fun shareImsakiya(ctx: Context, title: String, rows: List<ImsakRow>, imsak: Int, city: String) {
-    val w = 1080; val rowH = 58; val top = 230; val h = top + rowH * (rows.size + 1) + 90
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val c = android.graphics.Canvas(bmp)
-    c.drawColor(0xFFFBF7EE.toInt())
-    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT }
-    p.color = 0xFF0E3B2E.toInt(); p.textSize = 54f; p.typeface = Typeface.DEFAULT_BOLD
-    c.drawText(title, w / 2f, 90f, p)
-    p.textSize = 34f; p.typeface = Typeface.DEFAULT; p.color = 0xFF8A6A22.toInt()
-    c.drawText(city, w / 2f, 145f, p)
+/** الإمساكية صورةً للمشاركة (أندرويد يرسمها كما كانت؛ iOS نصاً حتى تُضاف الصور). */
+private fun shareImsakiya(platform: ZadPlatform, title: String, rows: List<ImsakRow>, imsak: Int, city: String) {
     val heads = buildList { add("رمضان"); if (imsak > 0) add("الإمساك"); add("الفجر"); add("الظهر"); add("العصر"); add("المغرب"); add("العشاء") }
-    val weights = heads.mapIndexed { i, _ -> if (i == 0) 1.6f else 1f }
-    val total = weights.sum(); val margin = 30f; val usable = w - 2 * margin
-    // من اليمين إلى اليسار
-    fun colX(i: Int): Float { var x = w - margin; for (k in 0 until i) x -= usable * weights[k] / total; return x - usable * weights[i] / total / 2 }
-    p.color = 0xFF0E3B2E.toInt(); c.drawRect(margin, top.toFloat(), w - margin, (top + rowH).toFloat(), p)
-    p.textSize = 30f; p.typeface = Typeface.DEFAULT_BOLD
-    heads.forEachIndexed { i, s -> p.color = if (s == "الفجر" || s == "المغرب") 0xFFC9A24B.toInt() else 0xFFFBF7EE.toInt(); c.drawText(s, colX(i), top + rowH * 0.65f, p) }
-    rows.forEachIndexed { r, row ->
-        val y = top + rowH * (r + 1)
-        p.color = if (r % 2 == 0) 0xFFFFFCF6.toInt() else 0xFFF3ECDD.toInt(); c.drawRect(margin, y.toFloat(), w - margin, (y + rowH).toFloat(), p)
-        val vals = buildList {
+    val values = rows.map { row ->
+        buildList {
             add("${row.day}  ${Hijri.weekdays[row.date.dayOfWeek.value - 1]} ${row.date.dayOfMonth}/${row.date.monthValue}")
             if (imsak > 0) add(TimeFmt.time(row.t[Prayer.FAJR].minusMinutes(imsak.toLong())))
             add(TimeFmt.time(row.t[Prayer.FAJR])); add(TimeFmt.time(row.t[Prayer.DHUHR])); add(TimeFmt.time(row.t[Prayer.ASR])); add(TimeFmt.time(row.t[Prayer.MAGHRIB])); add(TimeFmt.time(row.t[Prayer.ISHA]))
         }
-        p.textSize = if (vals.size > 6) 26f else 28f
-        vals.forEachIndexed { i, s ->
-            val em = heads[i] == "الفجر" || heads[i] == "المغرب"
-            p.typeface = if (em) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            p.color = if (em) 0xFF0E3B2E.toInt() else 0xFF1C2520.toInt()
-            c.drawText(s, colX(i), y + rowH * 0.64f, p)
-        }
     }
-    p.textSize = 26f; p.typeface = Typeface.DEFAULT; p.color = 0xFF55605A.toInt()
-    c.drawText("منهل المسلم", w / 2f, h - 40f, p)
-    val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
-    val f = File(dir, "imsakiya.png"); f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
-    val i = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val em = heads.indices.filter { heads[it] == "الفجر" || heads[it] == "المغرب" }.toSet()
+    platform.shareTable(title, city, heads, values, em)
 }

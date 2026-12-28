@@ -14,6 +14,10 @@ kotlin {
     iosSimulatorArm64()
 
     sourceSets {
+        commonMain.dependencies {
+            // التاريخ والوقت على النظامين (على أندرويد فوق java.time نفسها)
+            api("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
+        }
         iosMain.dependencies {
             // SQLite لنظام iOS؛ أندرويد يبقى على SQLiteDatabase نفسه
             implementation("androidx.sqlite:sqlite-bundled:2.5.0")

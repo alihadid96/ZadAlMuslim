@@ -80,6 +80,17 @@ open class ZadUserData(private val dbOpen: () -> SqlDb) {
     fun markPage(page: Int, day: String = today()) {
         w.exec("INSERT OR IGNORE INTO page_read(day, page) VALUES(?, ?)", arrayOf(day, page))
     }
+    /** آخر n يوماً: عدد أقسام الأذكار المكتملة في كل يوم. */
+    fun azkarHistory(days: Int = 7): List<Pair<com.zad.muslim.time.LocalDate, Int>> {
+        val now = com.zad.muslim.time.LocalDate.now()
+        return (days - 1 downTo 0).map { i -> val d = now.minusDays(i.toLong()); d to groupsDoneCount(d.toString()) }
+    }
+
+    fun pagesHistory(days: Int = 7): List<Pair<com.zad.muslim.time.LocalDate, Int>> {
+        val now = com.zad.muslim.time.LocalDate.now()
+        return (days - 1 downTo 0).map { i -> val d = now.minusDays(i.toLong()); d to pagesRead(d.toString()) }
+    }
+
     fun pagesRead(day: String = today()): Int = w.firstInt("SELECT count(*) FROM page_read WHERE day=?", arrayOf(day)) ?: 0
 
     fun addHistory(kind: String, id: String, title: String) {

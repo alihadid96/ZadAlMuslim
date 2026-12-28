@@ -3,7 +3,7 @@ package com.zad.muslim.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import com.zad.muslim.time.LocalDate
 
 /** مناسبات «تذكير اليوم» على تواريخ معروفة في تقويم أم القرى (١٤٤٨هـ). */
 class OccasionsTest {

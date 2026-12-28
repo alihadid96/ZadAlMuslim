@@ -20,13 +20,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.zad.muslim.data.UserDb
 import com.zad.muslim.prayer.Prayer
-import com.zad.muslim.prayer.PrayerRepo
+import com.zad.muslim.prayer.Prayers
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.GoldSoft
@@ -36,27 +34,25 @@ import com.zad.muslim.util.Hijri
 import com.zad.muslim.util.TimeFmt
 import com.zad.muslim.util.tr
 import kotlinx.coroutines.delay
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
+import com.zad.muslim.time.Duration
+import com.zad.muslim.time.LocalDate
+import com.zad.muslim.time.ZonedDateTime
 
 fun fmtTime(t: ZonedDateTime): String = TimeFmt.time(t)
 fun fmtDuration(d: Duration): String = TimeFmt.duration(d)
 
 @Composable
 fun HomeScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val app = LocalApp.current
     val repo = LocalRepo.current
     val prefs = app.prefs
-    val user = remember { UserDb.get(ctx) }
-    val today = LocalDate.now(PrayerRepo.zone(prefs))
+    val user = LocalUser.current
+    val today = LocalDate.now(Prayers.zone(prefs))
     val hijri = remember(app.tick) { Hijri.of(today, prefs.hijriAdjust) }
-    val hasLoc = remember(app.tick) { PrayerRepo.hasLocation(ctx) }
-    var now by remember { mutableStateOf(ZonedDateTime.now(PrayerRepo.zone(prefs))) }
-    LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(PrayerRepo.zone(prefs)); delay(1000) } }
-    val next = remember(app.tick, now.minute) { if (hasLoc) PrayerRepo.next(ctx) else null }
+    val hasLoc = remember(app.tick) { Prayers.hasLocation(prefs) }
+    var now by remember { mutableStateOf(ZonedDateTime.now(Prayers.zone(prefs))) }
+    LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(Prayers.zone(prefs)); delay(1000) } }
+    val next = remember(app.tick, now.minute) { if (hasLoc) Prayers.next(prefs) else null }
     val zikr = remember { repo.dailyZikr(today.dayOfYear) }
     val dAyah = remember(today) { repo.dailyAyah(today.dayOfYear) }
     val dHadith = remember(today) { repo.dailyHadith(today.dayOfYear) }
@@ -179,7 +175,6 @@ fun HomeScreen(nav: Nav) {
 
 @Composable
 fun MoreScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val items = listOf(
         Triple(tr("مواقيت الصلاة", "Prayer times"), Icons.Filled.Schedule, "prayer"),
         Triple(tr("اتجاه القبلة", "Qibla"), Icons.Filled.Explore, "qibla"),
@@ -216,7 +211,7 @@ fun MoreScreen(nav: Nav) {
 
 @Composable
 fun ContactScreen(nav: Nav) {
-    val ctx = LocalContext.current
+    val platform = LocalPlatform.current
     ZadScaffold(tr("تواصل معنا", "Contact us"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
             HeroCard {
@@ -232,8 +227,8 @@ fun ContactScreen(nav: Nav) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { Share.copy(ctx, Contact.EMAIL) }) { Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(tr("نسخ الإيميل", "Copy email")) }
-                OutlinedButton(onClick = { Contact.email(ctx) }) { Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("مراسلة", "Send email")) }
+                OutlinedButton(onClick = { platform.copyText(Contact.EMAIL) }) { Icon(Icons.Filled.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(tr("نسخ الإيميل", "Copy email")) }
+                OutlinedButton(onClick = { platform.openEmail(Contact.EMAIL, "منهل المسلم – Manhal Al Muslim") }) { Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text(tr("مراسلة", "Send email")) }
             }
             Spacer(Modifier.height(20.dp))
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -247,13 +242,6 @@ fun ContactScreen(nav: Nav) {
 object Contact {
     const val NAME = "Ali Hadid"
     const val EMAIL = "eng.alihadid@gmail.com"
-
-    fun email(ctx: android.content.Context) {
-        val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:$EMAIL"))
-            .putExtra(android.content.Intent.EXTRA_SUBJECT, "منهل المسلم – Manhal Al Muslim")
-        runCatching { ctx.startActivity(android.content.Intent.createChooser(i, tr("تواصل معنا", "Contact us")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { android.widget.Toast.makeText(ctx, EMAIL, android.widget.Toast.LENGTH_LONG).show() }
-    }
 }
 
 /** بطاقة «آية اليوم» و«حديث اليوم» مع زر المشاركة (صورة أو نص أو نسخ). */

@@ -12,12 +12,7 @@ object PrayerRepo {
 
     fun zone(p: com.zad.muslim.data.ZadPrefs): ZoneId = runCatching { if (!p.useCityTz || p.tzId.isBlank()) ZoneId.systemDefault() else ZoneId.of(p.tzId) }.getOrDefault(ZoneId.systemDefault())
 
-    fun params(p: com.zad.muslim.data.ZadPrefs) = CalcParams(
-        method = Methods.byId(p.calcMethod),
-        asrFactor = if (p.asrHanafi) 2 else 1,
-        highLat = p.highLat,
-        offsets = Prayer.values().associateWith { p.offset(it.key) },
-    )
+    fun params(p: com.zad.muslim.data.ZadPrefs) = Prayers.params(p)
 
     fun day(ctx: Context, date: LocalDate): DayTimes {
         val p = Prefs(ctx)

@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.zad.muslim.uikit.R
+import com.zad.muslim.util.tr
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,6 +49,20 @@ private class AndroidPlatform(private val ctx: Context) : ZadPlatform {
     override suspend fun renderShareCard(card: ShareCard): ImageBitmap? =
         withContext(Dispatchers.Default) { ShareImage.render(ctx, card).asImageBitmap() }
     override fun shareImage(image: ImageBitmap) = ShareImage.shareBitmap(ctx, image.asAndroidBitmap(), "— من تطبيق منهل المسلم")
+
+    override fun shareRaw(text: String) {
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        ctx.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    override fun openEmail(address: String, subject: String) {
+        val i = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:$address")).putExtra(Intent.EXTRA_SUBJECT, subject)
+        runCatching { ctx.startActivity(Intent.createChooser(i, tr("تواصل معنا", "Contact us")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { Toast.makeText(ctx, address, Toast.LENGTH_LONG).show() }
+    }
+
+    override fun shareTable(title: String, subtitle: String, heads: List<String>, rows: List<List<String>>, emphasized: Set<Int>) =
+        TableImage.share(ctx, title, subtitle, heads, rows, emphasized)
 }
 
 @Composable

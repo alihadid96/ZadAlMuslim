@@ -15,6 +15,7 @@ targets:
       properties:
         CFBundleDisplayName: منهل المسلم
         CFBundleDevelopmentRegion: ar
+        NSLocationWhenInUseUsageDescription: يُستخدم موقعك على جهازك فقط لحساب مواقيت الصلاة واتجاه القبلة، ولا يُرسل إلى أي جهة.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

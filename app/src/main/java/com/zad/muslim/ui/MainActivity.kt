@@ -55,24 +55,8 @@ class MainActivity : ComponentActivity() {
 
 /** الشاشات التي ما زالت خاصة بأندرويد (المواقيت والمكتبة والكتب والإعدادات…). */
 private fun NavGraphBuilder.androidRoutes(nav: Nav) {
-        composable("home") { HomeScreen(nav) }
-        composable("prayer") { PrayerScreen(nav) }
-        composable("prayer/month") { PrayerMonthScreen(nav) }
-        composable("location") { LocationScreen(nav) }
-        composable("qibla") { QiblaScreen(nav) }
-        composable("calendar") { CalendarScreen(nav) }
-        composable("imsakiya") { ImsakiyaScreen(nav) }
-        composable("qada") { QadaScreen(nav) }
-        composable("sahw_safar") { SahwSafarScreen(nav) }
-        composable("search") { SearchScreen(nav) }
-        composable("search/{q}") { e -> SearchScreen(nav, e.arguments?.getString("q") ?: "") }
-        composable("favorites") { FavoritesScreen(nav) }
-        composable("tasbeeh") { TasbeehScreen(nav) }
-        composable("tasks") { TasksScreen(nav) }
-        composable("stats") { StatsScreen(nav) }
         composable("settings") { SettingsScreen(nav) }
         composable("sources") { SourcesScreen(nav) }
-        composable("more") { MoreScreen(nav) }
         composable("lib") { LibraryHomeScreen(nav) }
         composable("lib/coll/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> LibraryCollectionScreen(nav, e.arguments!!.getString("id")!!) }
         composable("lib/book/{id}?abwab={abwab}", arguments = listOf(navArgument("id") { type = NavType.IntType }, navArgument("abwab") { type = NavType.IntType; defaultValue = 0 })) { e ->
@@ -89,12 +73,10 @@ private fun NavGraphBuilder.androidRoutes(nav: Nav) {
             navArgument("coll") { type = NavType.StringType; nullable = true; defaultValue = null },
         )) { e -> LibrarySearchScreen(nav, e.arguments!!.getString("q"), e.arguments!!.getString("coll")) }
         composable("lib/report") { LibraryReportScreen(nav) }
-        composable("contact") { ContactScreen(nav) }
         composable("books/{cat}", arguments = listOf(navArgument("cat") { type = NavType.StringType })) { e -> BooksScreen(nav, e.arguments!!.getString("cat")!!) }
         composable("book/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> BookTocScreen(nav, e.arguments!!.getString("id")!!) }
         composable("book/{id}/{idx}?q={q}", arguments = listOf(
             navArgument("id") { type = NavType.StringType }, navArgument("idx") { type = NavType.IntType },
             navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null },
         )) { e -> BookSectionScreen(nav, e.arguments!!.getString("id")!!, e.arguments!!.getInt("idx"), e.arguments!!.getString("q")) }
-
 }

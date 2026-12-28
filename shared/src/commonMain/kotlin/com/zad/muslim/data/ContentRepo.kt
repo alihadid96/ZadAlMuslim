@@ -36,6 +36,9 @@ open class ContentRepo(
 ) {
     private val db get() = contentDb()
 
+    /** نصوص «تذكير اليوم» (الجمعة والأعياد والأيام الفاضلة). */
+    val dayNotes by lazy { DayNotesRepo(contentDb) }
+
     private fun <T> list(sql: String, args: Array<String>? = null, map: (SqlRow) -> T): List<T> = db.query(sql, args, map)
 
     private fun SqlRow.s(i: Int): String = getString(i) ?: ""

@@ -1,5 +1,11 @@
 package com.zad.muslim.notify
 
+import com.zad.muslim.data.Occasions
+import com.zad.muslim.util.of
+import com.zad.muslim.util.toGregorianJava
+import com.zad.muslim.util.isRamadan
+import com.zad.muslim.util.forDate
+import com.zad.muslim.util.dayNotesRepo
 import com.zad.muslim.util.time
 import android.Manifest
 import android.app.AlarmManager
@@ -101,7 +107,7 @@ object Alarms {
         val h = Hijri.of(now.toLocalDate(), p.hijriAdjust)
         var y = h.year
         while (true) {
-            val eid = Hijri.toGregorian(y, 10, 1, p.hijriAdjust)
+            val eid = Hijri.toGregorianJava(y, 10, 1, p.hijriAdjust)
             val at = eid.minusDays(2).atTime(10, 0).atZone(zone)
             if (at.isAfter(now)) return at
             y++
@@ -150,7 +156,7 @@ object Alarms {
             // تذكير السحور في رمضان: قبل أذان الفجر بالدقائق المختارة (متوقف افتراضياً)
             if (p.suhoorMin > 0) {
                 val cand = listOf(today, tomorrow, after).map { it[Prayer.FAJR].minusMinutes(p.suhoorMin.toLong()) to it.date }
-                    .firstOrNull { (t, d) -> t.isAfter(now) && com.zad.muslim.data.Occasions.isRamadan(d, p.hijriAdjust) }
+                    .firstOrNull { (t, d) -> t.isAfter(now) && Occasions.isRamadan(d, p.hijriAdjust) }
                 if (cand != null) set(ctx, cand.first, pi(ctx, 701, "suhoor", "fajr"))
                 else {
                     // خارج رمضان: نوقظ التطبيق مرة يومياً ليعيد الجدولة عند دخول الشهر
@@ -202,12 +208,12 @@ object Alarms {
                     "Eid al-Fitr is in two days, in sha Allah. Pay Zakat al-Fitr before the Eid prayer; the amount follows the religious authority in your country."),
                 "route:topics/fiqh")
             "daynote" -> {
-                val occ = com.zad.muslim.data.Occasions.forDate(LocalDate.now(PrayerRepo.zone(p)), p.hijriAdjust)
+                val occ = Occasions.forDate(LocalDate.now(PrayerRepo.zone(p)), p.hijriAdjust)
                 if (occ.isNotEmpty()) {
-                    val notes = com.zad.muslim.data.DayNotesRepo(ctx)
+                    val notes = dayNotesRepo(ctx)
                     val first = occ.first()
                     val titles = occ.flatMap { notes.forOccasion(it) }.map { it.title }.distinct().take(4)
-                    val head = if (com.zad.muslim.data.Occasions.isEid(first)) t("عيدكم مبارك – ${first.ar}", "Eid Mubarak – ${first.en}") else t(first.ar, first.en)
+                    val head = if (Occasions.isEid(first)) t("عيدكم مبارك – ${first.ar}", "Eid Mubarak – ${first.en}") else t(first.ar, first.en)
                     notify(ctx, 70, CH_REMIND, head, titles.joinToString(" • "), "route:home")
                 }
             }

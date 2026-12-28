@@ -2,22 +2,6 @@
 
 package com.zad.muslim.ui.screens
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.hardware.GeomagneticField
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.location.Location
-import android.location.LocationManager
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
@@ -40,14 +24,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import com.zad.muslim.data.Prefs
-import com.zad.muslim.notify.Alarms
 import com.zad.muslim.prayer.*
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Gold
@@ -55,30 +35,28 @@ import com.zad.muslim.ui.theme.Green900
 import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.Hijri
 import com.zad.muslim.util.tr
-import com.zad.muslim.widget.ZadWidget
 import kotlinx.coroutines.delay
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZonedDateTime
+import com.zad.muslim.time.Duration
+import com.zad.muslim.time.LocalDate
+import com.zad.muslim.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private fun afterChange(ctx: Context, app: AppState) {
-    Alarms.scheduleAll(ctx); ZadWidget.updateAll(ctx); app.refresh()
+private fun afterChange(app: AppState) {
+    AppHooks.scheduleAlarms(); AppHooks.updateWidgets(); app.refresh()
 }
 
 @Composable
 fun PrayerScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val app = LocalApp.current
     val p = app.prefs
-    if (!PrayerRepo.hasLocation(ctx)) { LocationScreen(nav); return }
-    var now by remember { mutableStateOf(ZonedDateTime.now(PrayerRepo.zone(p))) }
-    LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(PrayerRepo.zone(p)); delay(1000) } }
-    val today = remember(app.tick, now.toLocalDate()) { PrayerRepo.day(ctx, now.toLocalDate()) }
-    val next = remember(app.tick, now.minute) { PrayerRepo.next(ctx) }
+    if (!Prayers.hasLocation(p)) { LocationScreen(nav); return }
+    var now by remember { mutableStateOf(ZonedDateTime.now(Prayers.zone(p))) }
+    LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(Prayers.zone(p)); delay(1000) } }
+    val today = remember(app.tick, now.toLocalDate()) { Prayers.day(p, now.toLocalDate()) }
+    val next = remember(app.tick, now.minute) { Prayers.next(p) }
     var showSettings by remember { mutableStateOf(false) }
-    val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { afterChange(ctx, app) }
+    val askNotif = rememberNotificationPermission { afterChange(app) }
 
     ZadScaffold(tr("مواقيت الصلاة", "Prayer times"), nav, actions = {
         IconButton(onClick = { nav.go("prayer/month") }) { Icon(Icons.Filled.DateRange, "جدول شهري") }
@@ -111,14 +89,13 @@ fun PrayerScreen(nav: Nav) {
                         Text(fmtTime(t), style = MaterialTheme.typography.titleLarge)
                         IconButton(onClick = {
                             on = !on; p.setPrayerAlert(pr.key, on)
-                            if (on && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                                notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else afterChange(ctx, app)
+                            if (on) askNotif() else afterChange(app)
                         }) { Icon(if (on) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff, "تنبيه", tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
-            if (p.adhanMode != "off") AdhanOnTimeCard()
+            if (p.adhanMode != "off") AppHooks.adhanOnTimeCard()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { nav.go("location") }, Modifier.weight(1f)) { Icon(Icons.Filled.LocationOn, null); Spacer(Modifier.width(4.dp)); Text(tr("تغيير الموقع", "Change location")) }
                 OutlinedButton(onClick = { nav.go("qibla") }, Modifier.weight(1f)) { Icon(Icons.Filled.Explore, null); Spacer(Modifier.width(4.dp)); Text(tr("القبلة", "Qibla")) }
@@ -127,7 +104,7 @@ fun PrayerScreen(nav: Nav) {
             NoticeCard("تُحسب المواقيت فلكياً على الجهاز دون إنترنت. قد تختلف دقيقة أو دقيقتين عن التقويم الرسمي في بلدك؛ اختر طريقة الحساب المعتمدة محلياً، ويمكنك ضبط كل صلاة بالدقائق.")
         }
     }
-    if (showSettings) PrayerSettingsSheet { showSettings = false; afterChange(ctx, app) }
+    if (showSettings) PrayerSettingsSheet { showSettings = false; afterChange(app) }
 }
 
 @Composable
@@ -178,10 +155,9 @@ fun PrayerSettingsSheet(onDismiss: () -> Unit) {
 
 @Composable
 fun PrayerMonthScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val app = LocalApp.current
     var ym by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
-    val days = remember(ym, app.tick) { PrayerRepo.month(ctx, ym.year, ym.monthValue) }
+    val days = remember(ym, app.tick) { Prayers.month(app.prefs, ym.year, ym.monthValue) }
     ZadScaffold(com.zad.muslim.util.tr("الجدول الشهري", "Monthly timetable"), nav) { pad ->
         Column(Modifier.padding(pad)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -205,24 +181,8 @@ fun PrayerMonthScreen(nav: Nav) {
     }
 }
 
-@SuppressLint("MissingPermission")
-private fun requestLocation(ctx: Context, onResult: (Location?) -> Unit) {
-    val lm = ctx.getSystemService(LocationManager::class.java)
-    val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-    val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-    if (last != null && System.currentTimeMillis() - last.time < 6 * 3600_000L) { onResult(last); return }
-    val provider = providers.firstOrNull() ?: run { onResult(last); return }
-    if (Build.VERSION.SDK_INT >= 30) {
-        lm.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(ctx)) { onResult(it ?: last) }
-    } else {
-        @Suppress("DEPRECATION")
-        lm.requestSingleUpdate(provider, { onResult(it) }, android.os.Looper.getMainLooper())
-    }
-}
-
 @Composable
 fun LocationScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val app = LocalApp.current
     val p = app.prefs
     var status by remember { mutableStateOf<String?>(null) }
@@ -234,22 +194,21 @@ fun LocationScreen(nav: Nav) {
         p.locName = name; p.lat = lat; p.lng = lng; p.tzId = tz; p.locMode = mode
         if (method != null && !p.onboarded) p.calcMethod = method
         p.onboarded = true
-        afterChange(ctx, app)
+        afterChange(app)
         status = "تم: $name"
     }
 
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.any { it }) {
-            status = "جارٍ تحديد الموقع…"
-            requestLocation(ctx) { loc ->
-                if (loc == null) status = "تعذّر تحديد الموقع. فعّل GPS أو اختر مدينتك يدوياً."
-                else {
-                    val c = Cities.nearest(loc.latitude, loc.longitude)
-                    val near = Cities.distanceKm(loc.latitude, loc.longitude, c.lat, c.lng) < 60
-                    apply(if (near) "${c.name} (GPS)" else "موقعي الحالي", loc.latitude, loc.longitude, "", "gps", if (near) c.method else null)
-                }
-            }
-        } else status = "لم تُمنح صلاحية الموقع. يمكنك اختيار المدينة يدوياً."
+    val locate = rememberLocationRequester(
+        onSearching = { status = "جارٍ تحديد الموقع…" },
+        onDenied = { status = "لم تُمنح صلاحية الموقع. يمكنك اختيار المدينة يدوياً." },
+    ) { loc ->
+        if (loc == null) status = "تعذّر تحديد الموقع. فعّل GPS أو اختر مدينتك يدوياً."
+        else {
+            val (lat, lng) = loc
+            val c = Cities.nearest(lat, lng)
+            val near = Cities.distanceKm(lat, lng, c.lat, c.lng) < 60
+            apply(if (near) "${c.name} (GPS)" else "موقعي الحالي", lat, lng, "", "gps", if (near) c.method else null)
+        }
     }
 
     ZadScaffold(com.zad.muslim.util.tr("تحديد الموقع", "Location"), nav) { pad ->
@@ -260,7 +219,7 @@ fun LocationScreen(nav: Nav) {
             item {
                 NoticeCard("يُستخدم الموقع على جهازك فقط لحساب المواقيت والقبلة، ولا يُرسل إلى أي جهة.")
                 Spacer(Modifier.height(10.dp))
-                Button(onClick = { perm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }, Modifier.fillMaxWidth()) {
+                Button(onClick = { locate() }, Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.MyLocation, null); Spacer(Modifier.width(6.dp)); Text("استخدام GPS")
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
@@ -270,7 +229,7 @@ fun LocationScreen(nav: Nav) {
                         Text("عرض المواقيت بتوقيت المدينة المختارة", style = MaterialTheme.typography.bodyMedium)
                         Text("اتركه مغلقاً إن كنت مقيماً في المدينة: تُعرض المواقيت بحسب ساعة هاتفك. فعّله فقط لمعرفة مواقيت مدينة أخرى بتوقيتها المحلي.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(cityTz, { cityTz = it; p.useCityTz = it; afterChange(ctx, app) })
+                    Switch(cityTz, { cityTz = it; p.useCityTz = it; afterChange(app) })
                 }
                 OrnamentDivider()
                 Text("إدخال الإحداثيات يدوياً", style = MaterialTheme.typography.titleMedium)
@@ -300,29 +259,11 @@ fun LocationScreen(nav: Nav) {
 
 @Composable
 fun QiblaScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val p = LocalApp.current.prefs
-    if (!PrayerRepo.hasLocation(ctx)) { LocationScreen(nav); return }
+    if (!Prayers.hasLocation(p)) { LocationScreen(nav); return }
     val qibla = remember { Qibla.bearing(p.lat, p.lng) }
-    val decl = remember { GeomagneticField(p.lat.toFloat(), p.lng.toFloat(), 0f, System.currentTimeMillis()).declination }
-    var azimuth by remember { mutableFloatStateOf(0f) }
-    var accuracy by remember { mutableIntStateOf(SensorManager.SENSOR_STATUS_ACCURACY_HIGH) }
-    val sm = remember { ctx.getSystemService(SensorManager::class.java) }
-    val sensor = remember { sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) }
-    DisposableEffect(sensor) {
-        val rot = FloatArray(9); val orient = FloatArray(3)
-        val l = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                SensorManager.getRotationMatrixFromVector(rot, e.values)
-                SensorManager.getOrientation(rot, orient)
-                val deg = ((Math.toDegrees(orient[0].toDouble()) + decl + 360) % 360).toFloat()
-                azimuth = azimuth + (((deg - azimuth + 540) % 360) - 180) * 0.25f
-            }
-            override fun onAccuracyChanged(s: Sensor?, a: Int) { accuracy = a }
-        }
-        sensor?.let { sm.registerListener(l, it, SensorManager.SENSOR_DELAY_UI) }
-        onDispose { sm.unregisterListener(l) }
-    }
+    val compass = rememberCompass(p.lat, p.lng)
+    val azimuth = compass.azimuth
     val heading = ((azimuth % 360) + 360) % 360
     val diff = (((qibla - heading + 540) % 360) - 180).toFloat()
     val aligned = abs(diff) < 4
@@ -330,10 +271,10 @@ fun QiblaScreen(nav: Nav) {
     ZadScaffold(com.zad.muslim.util.tr("اتجاه القبلة", "Qibla direction"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(p.locName, style = MaterialTheme.typography.titleMedium)
-            Text("القبلة: ${Arabic.digits("%.1f".format(qibla))}° من الشمال الجغرافي • المسافة إلى الكعبة ${Arabic.digits("%,d".format(Qibla.distanceKm(p.lat, p.lng).roundToInt()))} كم",
+            Text("القبلة: ${Arabic.digits(formatFixed(qibla, 1))}° من الشمال الجغرافي • المسافة إلى الكعبة ${Arabic.digits(formatGrouped(Qibla.distanceKm(p.lat, p.lng).roundToInt()))} كم",
                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))
-            if (sensor == null) NoticeCard("لا يحتوي هاتفك على مستشعر بوصلة. استخدم الدرجة أعلاه مع بوصلة خارجية: وجّه وجهك نحو ${Arabic.digits("%.0f".format(qibla))}° من الشمال.")
+            if (!compass.available) NoticeCard("لا يحتوي هاتفك على مستشعر بوصلة. استخدم الدرجة أعلاه مع بوصلة خارجية: وجّه وجهك نحو ${Arabic.digits(formatFixed(qibla, 0))}° من الشمال.")
             else {
                 val primary = MaterialTheme.colorScheme.primary
                 val outline = MaterialTheme.colorScheme.outline
@@ -367,7 +308,7 @@ fun QiblaScreen(nav: Nav) {
                     style = MaterialTheme.typography.headlineSmall, color = if (aligned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
                 Text("اتجاه الهاتف: ${Arabic.digits(heading.roundToInt())}°", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(12.dp))
-                if (accuracy < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) NoticeCard("دقة البوصلة منخفضة: حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات للمعايرة.")
+                if (compass.lowAccuracy) NoticeCard("دقة البوصلة منخفضة: حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات للمعايرة.")
             }
             Spacer(Modifier.height(12.dp))
             NoticeCard("تعتمد دقة البوصلة على مستشعرات هاتفك وعلى التداخل المغناطيسي من المعادن والأجهزة الكهربائية القريبة. أبعد الهاتف عنها، وأمسكه أفقياً، وعايره بحركة الرقم 8. يُحسب الاتجاه من الشمال الجغرافي بعد تصحيح الانحراف المغناطيسي.")
@@ -443,42 +384,6 @@ fun CalendarScreen(nav: Nav) {
                 listOf(-2, -1, 0, 1, 2).forEach { v -> FilterChip(adj == v, { adj = v; p.hijriAdjust = v; app.refresh() }, label = { Text((v).toString()) }) }
             }
             NoticeCard("الحساب وفق تقويم أم القرى. بداية الشهر الشرعية تكون بالرؤية، فاضبط الفرق وفق إعلان بلدك. تُعرض المناسبات المتفق عليها فقط.")
-        }
-    }
-}
-
-/** يظهر فقط إذا كان في الهاتف ما قد يؤخّر الأذان: إذن المنبّهات الدقيقة، أو تقييد البطارية. */
-@Composable
-private fun AdhanOnTimeCard() {
-    val ctx = LocalContext.current
-    var exact by remember { mutableStateOf(Alarms.canExact(ctx)) }
-    var battery by remember { mutableStateOf(Alarms.batteryUnrestricted(ctx)) }
-    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { exact = Alarms.canExact(ctx); battery = Alarms.batteryUnrestricted(ctx); Alarms.scheduleAll(ctx) }
-        }
-        owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
-    }
-    if (exact && battery) return
-    fun open(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-        Column(Modifier.padding(14.dp)) {
-            Text("ليصل الأذان في وقته تماماً", style = MaterialTheme.typography.titleSmall)
-            Text("قد يؤخّر نظام الهاتف التنبيهات لتوفير البطارية. فعّل ما يلي:", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
-            if (!exact) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("١. السماح بالمنبّهات والتذكيرات", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { if (Build.VERSION.SDK_INT >= 31) open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + ctx.packageName))) }) { Text("فتح") }
-            }
-            if (!battery) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${if (exact) "١" else "٢"}. البطارية: «غير مقيّد»", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = {
-                    open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))) ||
-                        open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }) { Text("فتح") }
-            }
-            if (!battery) Text("في سامسونج: معلومات التطبيق ← البطارية ← «غير مقيّد»، ولا تضع التطبيق ضمن «التطبيقات النائمة» أو «النوم العميق».",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
         }
     }
 }

@@ -2,9 +2,6 @@
 
 package com.zad.muslim.ui.screens
 
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,18 +17,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zad.muslim.data.SearchHit
-import com.zad.muslim.data.UserDb
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.Gold
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
+import com.zad.muslim.util.urlEncode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -45,19 +41,14 @@ fun SearchScreen(nav: Nav, initialQuery: String = "") {
     val scopes = remember { mutableStateListOf("quran", "azkar", "hadith", "topics") }
     var hits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
-    val libReady = remember { com.zad.muslim.data.HadithLibDb.ready(ctx) }
+    val libReady = remember { AppHooks.libReady() }
     LaunchedEffect(q, scopes.toList()) {
         delay(300)
         busy = true
-        hits = withContext(Dispatchers.IO) {
+        hits = withContext(IoDispatcher) {
             val local = repo.search(q, scopes.toSet())
             // الكتب الستة كاملة: تُضاف نتائجها هنا إذا كانت المكتبة مفتوحة من قبل (لا نفك ٧٠ م.ب من شاشة البحث)
-            val lib = if ("hadith" in scopes && libReady && Arabic.normalize(q).length >= 2) runCatching {
-                com.zad.muslim.data.HadithLib(ctx).search(com.zad.muslim.data.LibQuery(text = q), limit = 60).map { h ->
-                    SearchHit("lib", h.uid, "${com.zad.muslim.data.HadithLib.NAMES[h.collection] ?: h.collection} – ${Arabic.digits(h.number)}", Arabic.snippetAround(h.text ?: "", q))
-                }
-            }.getOrDefault(emptyList()) else emptyList()
+            val lib = if ("hadith" in scopes && libReady && Arabic.normalize(q).length >= 2) runCatching { AppHooks.libSearch(q) }.getOrDefault(emptyList()) else emptyList()
             local + lib
         }
         busy = false
@@ -74,7 +65,7 @@ fun SearchScreen(nav: Nav, initialQuery: String = "") {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Arabic.normalize(q).length >= 2) {
                 if (Arabic.isPhraseQuery(q)) Box(Modifier.padding(horizontal = 16.dp)) { Pill("بحث عن الجملة متصلة") }
-                if (!libReady) TextButton(onClick = { nav.go("lib/search?q=${android.net.Uri.encode(q)}") }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                if (!libReady) TextButton(onClick = { nav.go("lib/search?q=${urlEncode(q)}") }, modifier = Modifier.padding(horizontal = 8.dp)) {
                     Text("ابحث عن «$q» في الكتب الستة كاملة ←")
                 }
             }
@@ -89,7 +80,7 @@ fun SearchScreen(nav: Nav, initialQuery: String = "") {
                             "zikr" -> nav.go("zikr/${h.id}")
                             "hadith" -> nav.go("hadith/${h.id}")
                             "topic" -> nav.go("topic/${h.id}")
-                            "lib" -> nav.go("lib/uid/${android.net.Uri.encode(h.id)}")
+                            "lib" -> nav.go("lib/uid/${urlEncode(h.id)}")
                         }
                     })
                 }
@@ -101,8 +92,7 @@ fun SearchScreen(nav: Nav, initialQuery: String = "") {
 // ------------------------------------------------------------------ المفضلة
 @Composable
 fun FavoritesScreen(nav: Nav) {
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     val favs = remember { user.favorites() }
     val history = remember { user.history() }
     var tab by remember { mutableIntStateOf(0) }
@@ -124,7 +114,7 @@ fun FavoritesScreen(nav: Nav) {
                             "zikr" -> nav.go("zikr/${f.id}")
                             "asma" -> nav.go("asma/${f.id}")
                             "topic" -> nav.go("topic/${f.id}")
-                            "lib" -> nav.go("lib/uid/${android.net.Uri.encode(f.id)}")
+                            "lib" -> nav.go("lib/uid/${urlEncode(f.id)}")
                         }
                     })
                 }
@@ -136,14 +126,13 @@ fun FavoritesScreen(nav: Nav) {
 // ------------------------------------------------------------------ المسبحة
 @Composable
 fun TasbeehScreen(nav: Nav) {
-    val ctx = LocalContext.current
     val p = LocalApp.current.prefs
     val phrases = listOf("سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "لَا إِلَهَ إِلَّا اللَّهُ", "أَسْتَغْفِرُ اللَّهَ", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ")
     var phrase by remember { mutableIntStateOf(0) }
     var count by remember { mutableIntStateOf(0) }
     var target by remember { mutableIntStateOf(p.tasbeehTarget) }
     var total by remember { mutableLongStateOf(p.tasbeehTotal) }
-    val vib = remember { ctx.getSystemService(Vibrator::class.java) }
+    val platform = LocalPlatform.current
     ZadScaffold(com.zad.muslim.util.tr("المسبحة", "Tasbeeh"), nav) { pad ->
         // الشاشة تتسع لكل الأحجام: الدائرة تصغر على الشاشات القصيرة أو مع خط النظام الكبير، والمحتوى يُمرَّر عند الحاجة
         BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
@@ -157,7 +146,7 @@ fun TasbeehScreen(nav: Nav) {
             Spacer(Modifier.height(16.dp))
             Surface(onClick = {
                 count++; total++; p.tasbeehTotal = total
-                if (p.vibrate && Build.VERSION.SDK_INT >= 26) vib?.vibrate(VibrationEffect.createOneShot(if (target > 0 && count % target == 0) 120 else 12, VibrationEffect.DEFAULT_AMPLITUDE))
+                if (p.vibrate) platform.vibrate(if (target > 0 && count % target == 0) 120 else 12)
             }, shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(circle),
                 border = androidx.compose.foundation.BorderStroke(4.dp, Gold)) {
                 Box(contentAlignment = Alignment.Center) {
@@ -183,8 +172,7 @@ fun TasbeehScreen(nav: Nav) {
 // ------------------------------------------------------------------ المهام العبادية
 @Composable
 fun TasksScreen(nav: Nav) {
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     var tasks by remember { mutableStateOf(user.tasks()) }
     var adding by remember { mutableStateOf("") }
     ZadScaffold(com.zad.muslim.util.tr("المهام العبادية اليومية", "Daily worship tasks"), nav) { pad ->
@@ -217,8 +205,7 @@ fun TasksScreen(nav: Nav) {
 // ------------------------------------------------------------------ الإحصائيات
 @Composable
 fun StatsScreen(nav: Nav) {
-    val ctx = LocalContext.current
-    val user = remember { UserDb.get(ctx) }
+    val user = LocalUser.current
     val repo = LocalRepo.current
     val az = remember { user.azkarHistory(7) }
     val pages = remember { user.pagesHistory(7) }
@@ -237,7 +224,7 @@ fun StatsScreen(nav: Nav) {
     }
 }
 
-private fun Hijri7(d: java.time.LocalDate) = (d.dayOfMonth).toString() + "/" + (d.monthValue).toString()
+private fun Hijri7(d: com.zad.muslim.time.LocalDate) = (d.dayOfMonth).toString() + "/" + (d.monthValue).toString()
 
 @Composable
 private fun Bars(data: List<Pair<String, Int>>, max: Int) {

@@ -1,5 +1,6 @@
 package com.zad.muslim.widget
 
+import com.zad.muslim.util.of
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider

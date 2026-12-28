@@ -180,6 +180,23 @@ fun ZadRoot(open: String?, consumed: () -> Unit, platformRoutes: NavGraphBuilder
             composable("topic/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> TopicDetailScreen(nav, e.int("id")) }
             composable("asma") { AsmaScreen(nav) }
             composable("asma/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> AsmaDetailScreen(nav, e.int("id")) }
+            composable("home") { HomeScreen(nav) }
+            composable("prayer") { PrayerScreen(nav) }
+            composable("prayer/month") { PrayerMonthScreen(nav) }
+            composable("location") { LocationScreen(nav) }
+            composable("qibla") { QiblaScreen(nav) }
+            composable("calendar") { CalendarScreen(nav) }
+            composable("imsakiya") { ImsakiyaScreen(nav) }
+            composable("qada") { QadaScreen(nav) }
+            composable("search") { SearchScreen(nav) }
+            composable("search/{q}") { e -> SearchScreen(nav, e.str("q") ?: "") }
+            composable("favorites") { FavoritesScreen(nav) }
+            composable("tasbeeh") { TasbeehScreen(nav) }
+            composable("tasks") { TasksScreen(nav) }
+            composable("stats") { StatsScreen(nav) }
+            composable("more") { MoreScreen(nav) }
+            composable("contact") { ContactScreen(nav) }
+            composable("sahw_safar") { SahwSafarScreen(nav) }
             platformRoutes(nav)
         }
     }

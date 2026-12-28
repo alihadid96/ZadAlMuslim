@@ -51,6 +51,28 @@ private class IosPlatform : ZadPlatform {
     override val canShareImage = false
     override suspend fun renderShareCard(card: ShareCard): ImageBitmap? = null
     override fun shareImage(image: ImageBitmap) {}
+
+    private fun present(items: List<Any>) {
+        val vc = UIActivityViewController(activityItems = items, applicationActivities = null)
+        topController()?.presentViewController(vc, animated = true, completion = null)
+    }
+
+    override fun shareRaw(text: String) = present(listOf(text))
+
+    override fun openEmail(address: String, subject: String) {
+        val q = com.zad.muslim.util.urlEncode(subject)
+        val url = platform.Foundation.NSURL.URLWithString("mailto:$address?subject=$q") ?: return
+        UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
+    }
+
+    // الجدول نصاً حتى تُضاف مشاركة الصور على iOS
+    override fun shareTable(title: String, subtitle: String, heads: List<String>, rows: List<List<String>>, emphasized: Set<Int>) =
+        present(listOf(buildString {
+            append(title).append('\n').append(subtitle).append("\n\n")
+            append(heads.joinToString(" | ")).append('\n')
+            rows.forEach { append(it.joinToString(" | ")).append('\n') }
+            append("\n— من تطبيق منهل المسلم")
+        }))
 }
 
 @Composable

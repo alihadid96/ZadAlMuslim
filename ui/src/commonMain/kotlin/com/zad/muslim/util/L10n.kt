@@ -37,3 +37,7 @@ object TimeFmt {
         return "${p2(s / 3600)}:${p2((s % 3600) / 60)}:${p2(s % 60)}"
     }
 }
+
+fun TimeFmt.time(t: com.zad.muslim.time.ZonedDateTime): String = hm(t.hour, t.minute)
+
+fun TimeFmt.duration(d: com.zad.muslim.time.Duration): String = durationSeconds(d.seconds)

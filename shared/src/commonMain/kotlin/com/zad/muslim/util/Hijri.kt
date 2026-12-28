@@ -1,10 +1,11 @@
 package com.zad.muslim.util
 
-import java.time.LocalDate
-import java.time.chrono.HijrahDate
-import java.time.temporal.ChronoField
+import com.zad.muslim.time.LocalDate
 
-/** التقويم الهجري (حساب أم القرى المضمّن في Java) مع تعديل يدوي ±2 يوم لاختلاف رؤية الهلال. */
+/**
+ * التقويم الهجري (حساب أم القرى) مع تعديل يدوي ±2 يوم لاختلاف رؤية الهلال.
+ * أندرويد: تقويم Java الهجري المضمّن كما كان. iOS: تقويم أم القرى في النظام (NSCalendar).
+ */
 data class HDate(val day: Int, val month: Int, val year: Int) {
     val monthName get() = Hijri.months[month - 1]
     fun format() = "${(day).toString()} $monthName ${(year).toString()}هـ"
@@ -16,13 +17,16 @@ object Hijri {
     val weekdays = listOf("الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
 
     fun of(date: LocalDate, adjust: Int): HDate {
-        val h = HijrahDate.from(date.plusDays(adjust.toLong()))
-        return HDate(h.get(ChronoField.DAY_OF_MONTH), h.get(ChronoField.MONTH_OF_YEAR), h.get(ChronoField.YEAR))
+        val d = date.plusDays(adjust.toLong())
+        val h = HijriCalendar.fromGregorian(d.year, d.monthValue, d.dayOfMonth)
+        return HDate(h[0], h[1], h[2])
     }
 
     /** تحويل عكسي: أول يوم ميلادي يقابل التاريخ الهجري المعطى (مع مراعاة التعديل). */
-    fun toGregorian(year: Int, month: Int, day: Int, adjust: Int): LocalDate =
-        LocalDate.from(HijrahDate.of(year, month, day)).minusDays(adjust.toLong())
+    fun toGregorian(year: Int, month: Int, day: Int, adjust: Int): LocalDate {
+        val g = HijriCalendar.toGregorian(year, month, day)
+        return LocalDate.of(g[0], g[1], g[2]).minusDays(adjust.toLong())
+    }
 
     fun gregFormat(d: LocalDate) = "${weekdays[d.dayOfWeek.value - 1]} ${(d.dayOfMonth).toString()} ${gregMonths[d.monthValue - 1]} ${(d.year).toString()}م"
 
@@ -47,5 +51,14 @@ object Hijri {
     fun isWhiteDay(h: HDate) = h.day in 13..15
 
     /** عدد أيام الشهر الهجري حسب تقويم أم القرى (٢٩ أو ٣٠). */
-    fun monthLength(h: HDate): Int = runCatching { HijrahDate.of(h.year, h.month, 1).lengthOfMonth() }.getOrDefault(30)
+    fun monthLength(h: HDate): Int = runCatching { HijriCalendar.monthLength(h.year, h.month) }.getOrDefault(30)
+}
+
+/** تحويلات تقويم أم القرى على كل نظام. */
+expect object HijriCalendar {
+    /** [يوم، شهر، سنة] هجرية لليوم الميلادي المعطى. */
+    fun fromGregorian(year: Int, month: Int, day: Int): IntArray
+    /** [سنة، شهر، يوم] ميلادية لأول يوم يقابل التاريخ الهجري. */
+    fun toGregorian(year: Int, month: Int, day: Int): IntArray
+    fun monthLength(year: Int, month: Int): Int
 }

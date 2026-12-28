@@ -22,7 +22,7 @@ import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.Hijri
 import com.zad.muslim.util.Qada
 import com.zad.muslim.util.tr
-import java.time.LocalDate
+import com.zad.muslim.time.LocalDate
 
 private val PRAYERS = listOf("الفجر" to "Fajr", "الظهر" to "Dhuhr", "العصر" to "Asr", "المغرب" to "Maghrib", "العشاء" to "Isha")
 

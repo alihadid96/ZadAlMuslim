@@ -27,17 +27,6 @@ class UserDb private constructor(private val helper: Helper) : ZadUserData({ And
 
     private val raw: SQLiteDatabase get() = helper.writableDatabase
 
-    /** آخر n يوماً: عدد الأقسام المكتملة في كل يوم. */
-    fun azkarHistory(days: Int = 7): List<Pair<LocalDate, Int>> {
-        val now = LocalDate.now()
-        return (days - 1 downTo 0).map { i -> val d = now.minusDays(i.toLong()); d to groupsDoneCount(d.toString()) }
-    }
-
-    fun pagesHistory(days: Int = 7): List<Pair<LocalDate, Int>> {
-        val now = LocalDate.now()
-        return (days - 1 downTo 0).map { i -> val d = now.minusDays(i.toLong()); d to pagesRead(d.toString()) }
-    }
-
     // ---- backup
     private val tables = listOf("favorite", "bookmark", "note", "zikr_progress", "zikr_group_done", "page_read", "task_def", "task_done", "history")
 
