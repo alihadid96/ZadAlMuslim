@@ -41,14 +41,19 @@ fun SearchScreen(nav: Nav, initialQuery: String = "") {
     val scopes = remember { mutableStateListOf("quran", "azkar", "hadith", "topics") }
     var hits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
-    val libReady = remember { AppHooks.libReady() }
+    val packs = LocalPacks.current
+    val libReady = remember { packs.libReady() }
     LaunchedEffect(q, scopes.toList()) {
         delay(300)
         busy = true
         hits = withContext(IoDispatcher) {
             val local = repo.search(q, scopes.toSet())
             // الكتب الستة كاملة: تُضاف نتائجها هنا إذا كانت المكتبة مفتوحة من قبل (لا نفك ٧٠ م.ب من شاشة البحث)
-            val lib = if ("hadith" in scopes && libReady && Arabic.normalize(q).length >= 2) runCatching { AppHooks.libSearch(q) }.getOrDefault(emptyList()) else emptyList()
+            val lib = if ("hadith" in scopes && libReady && Arabic.normalize(q).length >= 2) runCatching {
+                packs.lib().search(com.zad.muslim.data.LibQuery(text = q), limit = 60).map { h ->
+                    SearchHit("lib", h.uid, "${com.zad.muslim.data.HadithLib.NAMES[h.collection] ?: h.collection} – ${Arabic.digits(h.number)}", Arabic.snippetAround(h.text ?: "", q))
+                }
+            }.getOrDefault(emptyList()) else emptyList()
             local + lib
         }
         busy = false

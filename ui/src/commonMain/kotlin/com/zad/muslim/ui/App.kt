@@ -47,6 +47,7 @@ class AppState(val prefs: ZadPrefs) {
 val LocalApp = staticCompositionLocalOf<AppState> { error("no app state") }
 val LocalRepo = staticCompositionLocalOf<ContentRepo> { error("no repo") }
 val LocalUser = staticCompositionLocalOf<ZadUserData> { error("no user data") }
+val LocalPacks = staticCompositionLocalOf<com.zad.muslim.data.DataPacks> { error("no data packs") }
 
 class Nav(val c: NavHostController) {
     fun back() { c.popBackStack() }
@@ -79,6 +80,7 @@ fun ZadAppContent(
     state: AppState,
     repo: ContentRepo,
     user: ZadUserData,
+    packs: com.zad.muslim.data.DataPacks,
     open: String?,
     consumed: () -> Unit,
     showIntro: Boolean,
@@ -89,7 +91,7 @@ fun ZadAppContent(
         val platform = rememberZadPlatform()
         CompositionLocalProvider(
             LocalLayoutDirection provides (if (L.en) LayoutDirection.Ltr else LayoutDirection.Rtl),
-            LocalApp provides state, LocalRepo provides repo, LocalUser provides user, LocalPlatform provides platform,
+            LocalApp provides state, LocalRepo provides repo, LocalUser provides user, LocalPacks provides packs, LocalPlatform provides platform,
         ) {
             Box(Modifier.fillMaxSize()) {
                 ZadRoot(open, consumed, platformRoutes)
@@ -197,6 +199,29 @@ fun ZadRoot(open: String?, consumed: () -> Unit, platformRoutes: NavGraphBuilder
             composable("more") { MoreScreen(nav) }
             composable("contact") { ContactScreen(nav) }
             composable("sahw_safar") { SahwSafarScreen(nav) }
+            composable("lib") { LibraryHomeScreen(nav) }
+            composable("lib/coll/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> LibraryCollectionScreen(nav, e.str("id")!!) }
+            composable("lib/book/{id}?abwab={abwab}", arguments = listOf(navArgument("id") { type = NavType.IntType }, navArgument("abwab") { type = NavType.IntType; defaultValue = 0 })) { e ->
+                LibraryBookScreen(nav, e.int("id"), e.int("abwab") == 1)
+            }
+            composable("lib/chapter/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> LibraryChapterScreen(nav, e.int("id")) }
+            composable("lib/h/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e -> LibraryHadithScreen(nav, e.int("id")) }
+            composable("lib/uid/{uid}", arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e -> LibraryUidScreen(nav, e.str("uid")!!) }
+            composable("lib/cmp/{a}/{b}", arguments = listOf(navArgument("a") { type = NavType.IntType }, navArgument("b") { type = NavType.IntType })) { e ->
+                LibraryCompareScreen(nav, e.int("a"), e.int("b"))
+            }
+            composable("lib/search?q={q}&coll={coll}", arguments = listOf(
+                navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("coll") { type = NavType.StringType; nullable = true; defaultValue = null },
+            )) { e -> LibrarySearchScreen(nav, e.str("q"), e.str("coll")) }
+            composable("lib/report") { LibraryReportScreen(nav) }
+            composable("books/{cat}", arguments = listOf(navArgument("cat") { type = NavType.StringType })) { e -> BooksScreen(nav, e.str("cat")!!) }
+            composable("book/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e -> BookTocScreen(nav, e.str("id")!!) }
+            composable("book/{id}/{idx}?q={q}", arguments = listOf(
+                navArgument("id") { type = NavType.StringType }, navArgument("idx") { type = NavType.IntType },
+                navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null },
+            )) { e -> BookSectionScreen(nav, e.str("id")!!, e.int("idx"), e.str("q")) }
+    
             platformRoutes(nav)
         }
     }

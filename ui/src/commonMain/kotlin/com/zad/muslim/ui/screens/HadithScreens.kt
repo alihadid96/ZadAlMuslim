@@ -38,7 +38,7 @@ fun HadithHomeScreen(nav: Nav) {
                 Tab(tab == 2, { tab = 2 }, text = { Text("مختارات") })
             }
             if (tab == 0) {
-                AppHooks.libraryHome(nav)
+                LibraryHomeContent(nav)
             } else if (tab == 1) {
                 val list = remember { repo.hadiths("nawawi") }
                 HadithList(nav, list)

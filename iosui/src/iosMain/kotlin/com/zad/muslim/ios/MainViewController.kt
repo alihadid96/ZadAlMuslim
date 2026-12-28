@@ -23,7 +23,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.zad.muslim.data.BooksRepo
 import com.zad.muslim.data.ContentRepo
+import com.zad.muslim.data.DataPacks
+import com.zad.muslim.data.HadithLib
 import com.zad.muslim.data.IosKeyValue
 import com.zad.muslim.data.IosSqlDb
 import com.zad.muslim.data.ZadPrefs
@@ -38,10 +41,25 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDomainMask
 
-/** قاعدة المحتوى المضمّنة في حزمة التطبيق (zad.db نفسها التي في أندرويد). */
-private val contentDb: IosSqlDb by lazy {
-    val path = NSBundle.mainBundle.pathForResource("zad", ofType = "db") ?: error("zad.db not found in the app bundle")
-    IosSqlDb(path)
+/** قاعدة مضمّنة في حزمة التطبيق (القواعد نفسها التي في أندرويد، مفكوكة مسبقاً). */
+private fun bundled(name: String): IosSqlDb? = NSBundle.mainBundle.pathForResource(name, ofType = "db")?.let { IosSqlDb(it) }
+
+private val contentDb: IosSqlDb by lazy { bundled("zad") ?: error("zad.db not found in the app bundle") }
+private val ibnKathirDb: IosSqlDb? by lazy { bundled("ibnkathir") }
+private val libDb: IosSqlDb by lazy { bundled("hadith_library") ?: error("hadith_library.db not found in the app bundle") }
+private val sharhDb: IosSqlDb? by lazy { bundled("hadith_sharh") }
+private val booksDb: IosSqlDb by lazy { bundled("books") ?: error("books.db not found in the app bundle") }
+
+/** على iOS كل القواعد جاهزة داخل الحزمة، فلا تفعيل ولا فك عند أول استخدام. */
+private object IosPacks : DataPacks {
+    private val lib by lazy { HadithLib({ libDb }, { sharhDb }) }
+    private val books by lazy { BooksRepo { booksDb } }
+    override fun libReady() = true
+    override fun installLib(onProgress: (Float) -> Unit) = onProgress(1f)
+    override fun lib() = lib
+    override fun sharhReady() = sharhDb != null
+    override fun installSharh(onProgress: (Float) -> Unit) = onProgress(1f)
+    override fun books() = books
 }
 
 /** بيانات المستخدم في مجلد المستندات (تُحفظ مع نسخ iCloud الاحتياطية للجهاز)، بجداول أندرويد نفسها. */
@@ -55,14 +73,11 @@ private val userDb: IosSqlDb by lazy {
 
 private val prefs by lazy { ZadPrefs(IosKeyValue()) }
 private val state by lazy { AppState(prefs) }
-private val repo by lazy { ContentRepo({ contentDb }) }
+private val repo by lazy { ContentRepo({ contentDb }, { ibnKathirDb }) }
 private val user by lazy { ZadUserData({ userDb }) }
 
 /** مسارات الشاشات التي لم تُنقل بعد إلى الكود المشترك: تُعرض مكانها شاشة «قيد النقل». */
-private val pendingRoutes = listOf(
-    "settings", "sources", "lib", "lib/coll/{id}", "lib/book/{id}?abwab={abwab}", "lib/chapter/{id}", "lib/h/{id}", "lib/uid/{uid}",
-    "lib/cmp/{a}/{b}", "lib/search?q={q}&coll={coll}", "lib/report", "books/{cat}", "book/{id}", "book/{id}/{idx}?q={q}",
-)
+private val pendingRoutes = listOf("settings", "sources")
 
 private fun NavGraphBuilder.iosRoutes(nav: Nav) {
     for (r in pendingRoutes) {
@@ -84,13 +99,18 @@ private fun launchRoute(): String? {
 }
 
 fun MainViewController() = ComposeUIViewController {
-    remember { SharedLang.english = { L.en }; 0 }
+    remember {
+        SharedLang.english = { L.en }
+        AppHooks.ibnKathirReady = { ibnKathirDb != null }
+        0
+    }
     val route = remember { launchRoute() }
     var open by remember { mutableStateOf(route?.let { "route:$it" }) }
     ZadAppContent(
         state = state,
         repo = repo,
         user = user,
+        packs = IosPacks,
         open = open,
         consumed = { open = null },
         showIntro = route == null,

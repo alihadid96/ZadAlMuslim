@@ -2,7 +2,6 @@
 
 package com.zad.muslim.ui.screens
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,20 +26,21 @@ import androidx.compose.ui.unit.dp
 import com.zad.muslim.data.*
 import com.zad.muslim.ui.*
 import com.zad.muslim.util.Arabic
+import com.zad.muslim.util.urlEncode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
 private fun rememberLib(): HadithLib? {
-    val ctx = LocalContext.current
-    var lib by remember { mutableStateOf(if (HadithLibDb.ready(ctx)) HadithLib(ctx) else null) }
+    val packs = LocalPacks.current
+    var lib by remember { mutableStateOf(if (packs.libReady()) packs.lib() else null) }
     var progress by remember { mutableFloatStateOf(0f) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        if (lib == null) withContext(Dispatchers.IO) {
-            runCatching { HadithLibDb.install(ctx) { progress = it } }.onFailure { error = it.message }
-            if (HadithLibDb.ready(ctx)) lib = HadithLib(ctx)
+        if (lib == null) withContext(IoDispatcher) {
+            runCatching { packs.installLib { progress = it } }.onFailure { error = it.message }
+            if (packs.libReady()) lib = packs.lib()
         }
     }
     if (lib == null) {
@@ -179,7 +178,7 @@ private fun PagedHadithList(nav: Nav, lib: HadithLib, header: (@Composable () ->
         if (loading || end) return
         loading = true
         scope.launch {
-            val page = withContext(Dispatchers.IO) { load(items.size, 50) }
+            val page = withContext(IoDispatcher) { load(items.size, 50) }
             if (page.size < 50) end = true
             items.addAll(page); loading = false
         }
@@ -209,7 +208,8 @@ fun HadithRow(nav: Nav, h: LibHadith) {
 // ------------------------------------------------------------------ صفحة الحديث
 @Composable
 fun LibraryHadithScreen(nav: Nav, id: Int) {
-    val ctx = LocalContext.current
+    val packs = LocalPacks.current
+    val user = LocalUser.current
     ZadScaffold(com.zad.muslim.util.tr("حديث", "Hadith"), nav) { pad ->
         Box(Modifier.padding(pad)) {
             val lib = rememberLib() ?: return@Box
@@ -219,13 +219,13 @@ fun LibraryHadithScreen(nav: Nav, id: Int) {
             val grades = remember(id) { lib.grades(id) }
             val refs = remember(id) { lib.refs(id) }
             val coll = remember { lib.collections.first { it.id == h.collection } }
-            var sharhReady by remember { mutableStateOf(HadithLibDb.sharhReady(ctx)) }
+            var sharhReady by remember { mutableStateOf(packs.sharhReady()) }
             var sharhProgress by remember { mutableStateOf<Float?>(null) }
             var sharh by remember(id, sharhReady) { mutableStateOf<Pair<String, String>?>(null) }
             var showSharh by remember(id) { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
-            LaunchedEffect(id, sharhReady, showSharh) { if (showSharh && sharhReady) sharh = withContext(Dispatchers.IO) { lib.sharh(id) } }
-            LaunchedEffect(id) { UserDb.get(ctx).addHistory("lib", h.uid, "${HadithLib.SHORT[h.collection]} ${h.number}") }
+            LaunchedEffect(id, sharhReady, showSharh) { if (showSharh && sharhReady) sharh = withContext(IoDispatcher) { lib.sharh(id) } }
+            LaunchedEffect(id) { user.addHistory("lib", h.uid, "${HadithLib.SHORT[h.collection]} ${h.number}") }
             val ref = "${coll.name}، ${book?.title ?: ""}${chapter?.let { "، ${it.title}" } ?: ""}، رقم ${h.number}"
 
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -304,7 +304,7 @@ fun LibraryHadithScreen(nav: Nav, id: Int) {
                     if (p != null) LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
                     else Button(onClick = {
                         sharhProgress = 0f
-                        scope.launch(Dispatchers.IO) { runCatching { HadithLibDb.installSharh(ctx) { sharhProgress = it } }; sharhReady = HadithLibDb.sharhReady(ctx); sharhProgress = null; showSharh = true }
+                        scope.launch(IoDispatcher) { runCatching { packs.installSharh { sharhProgress = it } }; sharhReady = packs.sharhReady(); sharhProgress = null; showSharh = true }
                     }) { Text("تفعيل حزمة الشروح") }
                 } else {
                     TextButton(onClick = { showSharh = !showSharh }) { Text(if (showSharh) "إخفاء الشرح" else "عرض ${coll.sharhTitle}") }
@@ -384,7 +384,7 @@ fun LibrarySearchScreen(nav: Nav, initial: String?, initialColl: String?) {
                 busy = true
                 scope.launch {
                     val off = if (reset) 0 else results.size
-                    val (page, t) = withContext(Dispatchers.IO) {
+                    val (page, t) = withContext(IoDispatcher) {
                         runCatching { lib.search(query, off, 60) }.getOrDefault(emptyList()) to
                             (if (reset && (mode == LibSearchMode.TITLE || mode == LibSearchMode.TEXT)) runCatching { lib.titles(text) }.getOrDefault(emptyList()).filter { colls.isEmpty() || it.collection in colls } else titles)
                     }

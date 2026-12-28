@@ -27,6 +27,7 @@ class AndroidSqlDb(private val db: SQLiteDatabase) : SqlDb {
     private class CursorRow(private val c: Cursor) : SqlRow {
         override fun getInt(i: Int) = c.getInt(i)
         override fun getLong(i: Int) = c.getLong(i)
+        override fun getDouble(i: Int) = c.getDouble(i)
         override fun getString(i: Int): String? = c.getString(i)
         override fun isNull(i: Int) = c.isNull(i)
     }

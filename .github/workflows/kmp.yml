@@ -129,6 +129,11 @@ jobs:
           # قاعدة المحتوى نفسها التي يضمّنها أندرويد، مفكوكة داخل حزمة تطبيق iOS
           gunzip -c app/src/main/assets/zad.db.gz > iosApp/iosApp/zad.db
           cp app/src/main/res/font/*.ttf iosApp/iosApp/
+          # المكتبة الحديثية وشروحها والكتب وتفسير ابن كثير: مفكوكة مسبقاً داخل حزمة iOS (للقراءة فقط)
+          for f in hadith_library hadith_sharh books ibnkathir; do
+            python3 -c "import lzma,shutil,sys; shutil.copyfileobj(lzma.open(sys.argv[1]), open(sys.argv[2],'wb'), 1<<20)" app/src/main/assets/$f.db.xz iosApp/iosApp/$f.db
+          done
+          ls -la iosApp/iosApp
           ls -la iosApp/iosApp
           brew install xcodegen
           (cd iosApp && xcodegen generate) 2>&1 | tee out/xcodegen.log
@@ -187,6 +192,13 @@ jobs:
           shot tasbeeh tasbeeh
           shot stats stats
           shot more more
+          shot lib lib
+          shot lib-bukhari lib/coll/bukhari
+          shot lib-h1 lib/h/1
+          shot lib-search "lib/search?q=%D8%A7%D9%84%D9%86%D9%8A%D8%A7%D8%AA"
+          shot books-seerah books/seerah
+          shot book-tawhid book/tawhid
+          shot tafsir "reader/1?ayah=1"
           shot pending settings
           cp ~/Library/Logs/DiagnosticReports/ManhalAlMuslim* ../out/ 2>/dev/null || true
           xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true

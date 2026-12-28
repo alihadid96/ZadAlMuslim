@@ -7,6 +7,7 @@ package com.zad.muslim.data
 interface SqlRow {
     fun getInt(i: Int): Int
     fun getLong(i: Int): Long
+    fun getDouble(i: Int): Double
     fun getString(i: Int): String?
     fun isNull(i: Int): Boolean
 }

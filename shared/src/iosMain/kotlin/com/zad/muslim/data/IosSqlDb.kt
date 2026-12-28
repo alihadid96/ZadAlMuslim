@@ -72,6 +72,7 @@ class IosSqlDb(path: String) : SqlDb {
     private class StatementRow(private val st: SQLiteStatement) : SqlRow {
         override fun getInt(i: Int) = st.getLong(i).toInt()
         override fun getLong(i: Int) = st.getLong(i)
+        override fun getDouble(i: Int) = st.getDouble(i)
         override fun getString(i: Int): String? = if (st.isNull(i)) null else st.getText(i)
         override fun isNull(i: Int) = st.isNull(i)
     }

@@ -57,9 +57,6 @@ expect val IoDispatcher: CoroutineDispatcher
  * وتبقى على iOS بقيمها الافتراضية حتى تُنقل.
  */
 object AppHooks {
-    /** تبويب «الكتب الستة» في شاشة الحديث (مكتبة الحديث). */
-    var libraryHome: @Composable (Nav) -> Unit = { ComingSoon() }
-
     /** تفسير ابن كثير: هل فُعّل، وتفعيله (يُستدعى على خيط القراءة ويُبلغ بالتقدم). */
     var ibnKathirReady: () -> Boolean = { false }
     var installIbnKathir: ((Float) -> Unit) -> Unit = { }
@@ -70,10 +67,6 @@ object AppHooks {
 
     /** بطاقة «ليصل الأذان في وقته» (إذن المنبّهات الدقيقة والبطارية في أندرويد). */
     var adhanOnTimeCard: @Composable () -> Unit = { }
-
-    /** مكتبة الكتب الستة في البحث الشامل: هل فُتحت من قبل، والبحث فيها. */
-    var libReady: () -> Boolean = { false }
-    var libSearch: (String) -> List<com.zad.muslim.data.SearchHit> = { emptyList() }
 }
 
 /** طلب إذن الإشعارات إن لزم، ثم [onDone]. */
