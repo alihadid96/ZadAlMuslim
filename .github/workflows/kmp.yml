@@ -161,7 +161,7 @@ jobs:
           # كل شاشة: تشغيل التطبيق مفتوحاً عليها مباشرة ثم لقطة
           shot() {
             xcrun simctl terminate "$UDID" com.zad.muslim || true
-            xcrun simctl launch --stdout="$PWD/../out/stdout-$1.txt" --stderr="$PWD/../out/stderr-$1.txt" "$UDID" com.zad.muslim -route "$2" > /dev/null
+            xcrun simctl launch --stdout="$PWD/../out/stdout-$1.txt" --stderr="$PWD/../out/stderr-$1.txt" "$UDID" com.zad.muslim -route "$2" -loc_mode city -tz_id Asia/Damascus -use_city_tz YES > /dev/null
             sleep "${3:-6}"
             xcrun simctl io "$UDID" screenshot "../out/ios-$1.png"
           }
