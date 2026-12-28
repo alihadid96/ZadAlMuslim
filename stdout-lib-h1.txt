@@ -1,0 +1,1 @@
+Manhal launch args=[/Users/runner/Library/Developer/CoreSimulator/Devices/06AAB959-2B6C-4DF0-98E2-359877513300/data/Containers/Bundle/Application/E6BC1CD2-85FD-45EB-9DD8-2C1F5AF95FBB/ManhalAlMuslim.app/ManhalAlMuslim, -route, lib/h/1, -loc_mode, city, -tz_id, Asia/Damascus, -use_city_tz, YES] route=lib/h/1

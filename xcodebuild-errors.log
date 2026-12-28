@@ -1,0 +1,1 @@
+/Users/runner/work/ZadAlMuslim/ZadAlMuslim/shared/src/commonMain/kotlin/com/zad/muslim/data/BackupCodec.kt:38:51: warning: This declaration needs opt-in. Its usage should be marked with '@kotlinx.serialization.ExperimentalSerializationApi' or '@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)'
