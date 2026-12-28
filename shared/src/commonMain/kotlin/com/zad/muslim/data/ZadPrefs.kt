@@ -125,5 +125,16 @@ open class ZadPrefs(val kv: KeyValue) {
 
     companion object {
         private val BOOK_ID = Regex("[a-z0-9_]{1,40}")
+
+        /** مفاتيح الإعدادات التي تُستعاد من النسخة الاحتياطية (اختبار وحدة يتأكد أن كل مفتاح في الإعدادات مذكور هنا أو مستثنى عمداً). */
+        val BACKUP_KEYS = setOf(
+            "adhan_in_silent", "adhan_mode", "book_marks", "adhan_voice", "fajr_adhan", "asr_hanafi", "azkar_e_min", "azkar_e_on", "azkar_m_min", "azkar_m_on",
+            "calc_method", "daily_pages", "day_notes_notify", "end_reminder", "high_lat", "hijri_adj", "imsak_min", "lang",
+            "last_ayah", "last_surah", "lat", "lng", "loc_mode", "loc_name", "madhab", "madhab_compare", "onboarded", "pre_alert",
+            "qada_left", "qada_per_day", "qada_total", "quran_font", "show_translation", "silent_delay", "silent_jumuah_min",
+            "silent_min", "silent_mode", "silent_on", "silent_prayers", "suhoor_min", "tafsir_src", "tasbeeh_target",
+            "tasbeeh_total", "text_scale", "theme", "tz_id", "use_12h", "use_city_tz", "vibrate")
+        /** مفاتيح خاصة بالجهاز لا تُستعاد. */
+        val DEVICE_KEYS = setOf("content_version", "day_card_hidden", "last_backup", "books_version", "hadith_lib_version")
     }
 }

@@ -17,6 +17,7 @@ kotlin {
         commonMain.dependencies {
             // التاريخ والوقت على النظامين (على أندرويد فوق java.time نفسها)
             api("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }
         iosMain.dependencies {
             // SQLite لنظام iOS؛ أندرويد يبقى على SQLiteDatabase نفسه

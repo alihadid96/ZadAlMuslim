@@ -7,16 +7,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
-import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.zad.muslim.data.AndroidPacks
 import com.zad.muslim.data.ContentDb
 import com.zad.muslim.data.Prefs
 import com.zad.muslim.data.Repo
 import com.zad.muslim.data.UserDb
-import com.zad.muslim.ui.screens.*
 import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
@@ -44,7 +39,7 @@ class MainActivity : ComponentActivity() {
                 open = pendingOpen,
                 consumed = { pendingOpen = null },
                 showIntro = showIntro,
-                platformRoutes = { nav -> androidRoutes(nav) },
+                platformRoutes = { },
             )
         }
     }
@@ -53,10 +48,4 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         pendingOpen = intent.getStringExtra("open")
     }
-}
-
-/** الشاشات التي ما زالت خاصة بأندرويد (المواقيت والمكتبة والكتب والإعدادات…). */
-private fun NavGraphBuilder.androidRoutes(nav: Nav) {
-        composable("settings") { SettingsScreen(nav) }
-        composable("sources") { SourcesScreen(nav) }
 }

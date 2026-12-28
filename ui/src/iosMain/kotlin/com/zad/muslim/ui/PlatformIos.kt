@@ -65,6 +65,15 @@ private class IosPlatform : ZadPlatform {
         UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
     }
 
+    override fun toast(message: String, long: Boolean) {
+        val alert = platform.UIKit.UIAlertController.alertControllerWithTitle(null, message = message, preferredStyle = platform.UIKit.UIAlertControllerStyleAlert)
+        topController()?.presentViewController(alert, animated = true, completion = null)
+        platform.darwin.dispatch_after(
+            platform.darwin.dispatch_time(platform.darwin.DISPATCH_TIME_NOW, (if (long) 3_000_000_000L else 1_500_000_000L)),
+            platform.darwin.dispatch_get_main_queue(),
+        ) { alert.dismissViewControllerAnimated(true, completion = null) }
+    }
+
     // الجدول نصاً حتى تُضاف مشاركة الصور على iOS
     override fun shareTable(title: String, subtitle: String, heads: List<String>, rows: List<List<String>>, emphasized: Set<Int>) =
         present(listOf(buildString {

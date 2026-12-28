@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,19 +77,6 @@ private val state by lazy { AppState(prefs) }
 private val repo by lazy { ContentRepo({ contentDb }, { ibnKathirDb }) }
 private val user by lazy { ZadUserData({ userDb }) }
 
-/** مسارات الشاشات التي لم تُنقل بعد إلى الكود المشترك: تُعرض مكانها شاشة «قيد النقل». */
-private val pendingRoutes = listOf("settings", "sources")
-
-private fun NavGraphBuilder.iosRoutes(nav: Nav) {
-    for (r in pendingRoutes) {
-        // معاملات ما بعد «?» اختيارية، فتُعرَّف نصاً يقبل الغياب حتى يطابق المسارُ دون قيمها
-        val optional = r.substringAfter('?', "").let { q -> Regex("\\{(\\w+)}").findAll(q).map { it.groupValues[1] }.toList() }
-        composable(r, arguments = optional.map { a -> navArgument(a) { type = NavType.StringType; nullable = true; defaultValue = null } }) {
-            ZadScaffold(tr("قريباً", "Coming soon"), nav) { pad -> Box(Modifier.padding(pad)) { ComingSoon() } }
-        }
-    }
-}
-
 /** مسار يُفتح مباشرة عند التشغيل: ‎-route quran (للاختبار الآلي ولقطات الشاشة). */
 private fun launchRoute(): String? {
     val args = NSProcessInfo.processInfo.arguments.map { it.toString() }
@@ -102,10 +90,24 @@ fun MainViewController() = ComposeUIViewController {
     remember {
         SharedLang.english = { L.en }
         AppHooks.ibnKathirReady = { ibnKathirDb != null }
+        AppHooks.scheduleAlarms = { IosNotifications.reschedule(prefs, repo.dayNotes) }
+        AppHooks.playAdhanPreview = { IosNotifications.preview(it) }
+        AppHooks.stopAdhanPreview = { IosNotifications.stopPreview() }
+        AppHooks.exportBackup = { user.exportBackup(prefs) }
+        AppHooks.importBackup = { txt -> user.importBackup(txt, prefs); state.refresh() }
+        IosNotifications.installDelegate()
+        IosNotifications.reschedule(prefs, repo.dayNotes)
+        // عند العودة إلى التطبيق: تُمدَّد خطة التنبيهات للأيام القادمة
+        platform.Foundation.NSNotificationCenter.defaultCenter.addObserverForName(
+            platform.UIKit.UIApplicationDidBecomeActiveNotification, `object` = null, queue = platform.Foundation.NSOperationQueue.mainQueue,
+        ) { _ -> IosNotifications.reschedule(prefs, repo.dayNotes) }
         0
     }
     val route = remember { launchRoute() }
     var open by remember { mutableStateOf(route?.let { "route:$it" }) }
+    // إشعار ضُغط عليه (والتطبيق مفتوح أو عند فتحه منه)
+    val fromNotification = notificationOpen.value
+    LaunchedEffect(fromNotification) { if (fromNotification != null) { open = fromNotification; notificationOpen.value = null } }
     ZadAppContent(
         state = state,
         repo = repo,
@@ -114,6 +116,6 @@ fun MainViewController() = ComposeUIViewController {
         open = open,
         consumed = { open = null },
         showIntro = route == null,
-        platformRoutes = { nav -> iosRoutes(nav) },
+        platformRoutes = { },
     )
 }

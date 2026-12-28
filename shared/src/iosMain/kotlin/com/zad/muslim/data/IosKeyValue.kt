@@ -21,6 +21,7 @@ class IosKeyValue(private val d: NSUserDefaults = NSUserDefaults.standardUserDef
     override fun putBoolean(k: String, v: Boolean) = d.setBool(v, k)
     override fun getString(k: String): String? = d.stringForKey(k)
     override fun putString(k: String, v: String) = d.setObject(v, k)
+    override fun contains(k: String) = has(k)
 }
 
 actual object DeviceClock {

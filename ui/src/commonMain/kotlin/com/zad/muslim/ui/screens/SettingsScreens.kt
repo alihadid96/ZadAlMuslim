@@ -2,12 +2,6 @@
 
 package com.zad.muslim.ui.screens
 
-import com.zad.muslim.util.gregFormat
-import android.Manifest
-import android.os.Build
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,20 +17,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zad.muslim.data.ContentDb
-import com.zad.muslim.data.ContentUpdater
-import com.zad.muslim.data.UserDb
-import com.zad.muslim.notify.Alarms
 import com.zad.muslim.ui.*
 import com.zad.muslim.ui.theme.QuranFont
 import com.zad.muslim.util.Arabic
 import com.zad.muslim.util.Hijri
 import com.zad.muslim.util.tr
-import com.zad.muslim.widget.ZadWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +50,7 @@ private fun hm(min: Int) = com.zad.muslim.util.TimeFmt.minutes(min)
 
 @Composable
 fun SettingsScreen(nav: Nav) {
-    val ctx = LocalContext.current
+    val platform = LocalPlatform.current
     val app = LocalApp.current
     val p = app.prefs
     val scope = rememberCoroutineScope()
@@ -77,11 +65,10 @@ fun SettingsScreen(nav: Nav) {
     var eMin by remember { mutableIntStateOf(p.azkarEveningMin) }
     var goal by remember { mutableIntStateOf(p.dailyPagesGoal) }
     var picking by remember { mutableStateOf<String?>(null) }
-    var ikReady by remember { mutableStateOf(ContentDb.ibnKathirReady(ctx)) }
+    var ikReady by remember { mutableStateOf(AppHooks.ibnKathirReady()) }
     var ikProgress by remember { mutableStateOf<Float?>(null) }
     var updateMsg by remember { mutableStateOf<String?>(null) }
     var updateProgress by remember { mutableStateOf<Float?>(null) }
-    val user = remember { UserDb.get(ctx) }
     var lang by remember { mutableStateOf(p.lang) }
     var h12 by remember { mutableStateOf(p.use12h) }
     var adhanMode by remember { mutableStateOf(p.adhanMode) }
@@ -94,33 +81,25 @@ fun SettingsScreen(nav: Nav) {
     var dayNotify by remember { mutableStateOf(p.dayNotesNotify) }
     var suhoorDlg by remember { mutableStateOf(false) }
     var showEn by remember { mutableStateOf(p.showTranslation) }
-    DisposableEffect(Unit) { onDispose { com.zad.muslim.notify.Adhan.stopPreview() } }
+    DisposableEffect(Unit) { onDispose { AppHooks.stopAdhanPreview() } }
 
-    fun reschedule() { Alarms.scheduleAll(ctx); ZadWidget.updateAll(ctx) }
-    val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { reschedule() }
+    fun reschedule() { AppHooks.scheduleAlarms(); AppHooks.updateWidgets() }
+    val askNotifPerm = rememberNotificationPermission { reschedule() }
     var lastBackup by remember { mutableLongStateOf(p.lastBackup) }
     var confirmRestore by remember { mutableStateOf(false) }
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runCatching {
-            ctx.contentResolver.openOutputStream(uri)!!.use { it.write(user.exportJson(p).toByteArray()) }
-            p.lastBackup = System.currentTimeMillis(); lastBackup = p.lastBackup
-            Toast.makeText(ctx, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_SHORT).show()
-        }.onFailure { Toast.makeText(ctx, "تعذّر الحفظ: ${it.message}", Toast.LENGTH_LONG).show() }
+    val exporter = rememberBackupExporter { err ->
+        if (err == null) {
+            p.lastBackup = com.zad.muslim.data.DeviceClock.nowMillis(); lastBackup = p.lastBackup
+            platform.toast("تم حفظ النسخة الاحتياطية")
+        } else platform.toast("تعذّر الحفظ: $err", long = true)
     }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            // حد أعلى للحجم: النسخة الحقيقية لا تتجاوز بضع مئات من الكيلوبايت
-            val txt = ctx.contentResolver.openInputStream(uri)!!.use { s ->
-                val bytes = s.readNBytesCompat(10 * 1024 * 1024 + 1)
-                require(bytes.size <= 10 * 1024 * 1024) { "الملف أكبر من المتوقع" }
-                String(bytes, Charsets.UTF_8)
-            }
-            user.importJson(txt, p); app.refresh(); reschedule()
-            Toast.makeText(ctx, "تمت الاستعادة", Toast.LENGTH_SHORT).show()
-        }.onFailure { Toast.makeText(ctx, "ملف غير صالح: ${it.message}", Toast.LENGTH_LONG).show() }
-    }
+    val importer = rememberBackupImporter(onText = { txt ->
+        runCatching { AppHooks.importBackup(txt) }
+            .onSuccess { app.refresh(); reschedule(); platform.toast("تمت الاستعادة") }
+            .onFailure { platform.toast("ملف غير صالح: ${it.message}", long = true) }
+    }, onError = { platform.toast("ملف غير صالح: $it", long = true) })
 
-    fun askNotif() { if (Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else reschedule() }
+    fun askNotif() = askNotifPerm()
 
     ZadScaffold(tr("الإعدادات", "Settings"), nav) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 32.dp)) {
@@ -136,13 +115,13 @@ fun SettingsScreen(nav: Nav) {
 
             SectionTitle(tr("الوقت", "Time"))
             SwitchRow(tr("نظام 12 ساعة", "12-hour clock"), tr("عند الإيقاف تُعرض الأوقات بنظام 24 ساعة", "When off, times use the 24-hour clock"), h12) {
-                h12 = it; p.use12h = it; app.refresh(); ZadWidget.updateAll(ctx)
+                h12 = it; p.use12h = it; app.refresh(); AppHooks.updateWidgets()
             }
 
             SectionTitle(tr("الأذان وتنبيهات الصلاة", "Adhan & prayer alerts"))
             listOf("off" to tr("متوقف", "Off"), "notify" to tr("إشعار فقط عند دخول الوقت", "Notification only"), "sound" to tr("الأذان بالصوت", "Play the adhan")).forEach { (k, t) ->
                 val pick = {
-                    if (k == "sound" && adhanMode != "sound") askSilent = true
+                    if (k == "sound" && adhanMode != "sound" && AppHooks.adhanInSilentSupported) askSilent = true
                     adhanMode = k; p.adhanMode = k
                     if (k != "off") askNotif() else reschedule()
                 }
@@ -153,13 +132,13 @@ fun SettingsScreen(nav: Nav) {
             }
             if (adhanMode == "sound") {
                 Text(tr("صوت الأذان", "Adhan voice"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                com.zad.muslim.notify.Adhan.voices.forEachIndexed { i, v ->
+                adhanVoices.forEachIndexed { i, v ->
                     Row(Modifier.fillMaxWidth().clickable { voice = i; p.adhanVoice = i }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(voice == i, { voice = i; p.adhanVoice = i })
                         Text(tr(v.ar, v.en), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         IconButton(onClick = {
-                            if (playing == i) { com.zad.muslim.notify.Adhan.stopPreview(); playing = null }
-                            else { com.zad.muslim.notify.Adhan.playPreview(ctx, i); playing = i }
+                            if (playing == i) { AppHooks.stopAdhanPreview(); playing = null }
+                            else { AppHooks.playAdhanPreview(i); playing = i }
                         }) { Icon(if (playing == i) Icons.Filled.Stop else Icons.Filled.PlayArrow, tr("معاينة", "Preview")) }
                     }
                 }
@@ -170,17 +149,19 @@ fun SettingsScreen(nav: Nav) {
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = {
-                        if (playing == -2) { com.zad.muslim.notify.Adhan.stopPreview(); playing = null }
-                        else { com.zad.muslim.notify.Adhan.playPreviewOf(ctx, com.zad.muslim.notify.Adhan.fajrVoice); playing = -2 }
+                        if (playing == -2) { AppHooks.stopAdhanPreview(); playing = null }
+                        else { AppHooks.playAdhanPreview(-2); playing = -2 }
                     }) { Icon(if (playing == -2) Icons.Filled.Stop else Icons.Filled.PlayArrow, tr("معاينة", "Preview")) }
                     Switch(fajr, { fajr = it; p.fajrAdhan = it })
                 }
-                SwitchRow(tr("تشغيل الأذان في الوضع الصامت والاهتزاز", "Play the adhan in silent/vibrate mode"),
+                if (AppHooks.adhanInSilentSupported) SwitchRow(tr("تشغيل الأذان في الوضع الصامت والاهتزاز", "Play the adhan in silent/vibrate mode"),
                     tr("عند الإيقاف: إذا كان الهاتف صامتاً أو على الاهتزاز يظهر إشعار فقط", "When off: only a notification is shown if the phone is silent or on vibrate"), inSilent) {
                     inSilent = it; p.adhanInSilent = it
                 }
-                Text(tr("يُشغَّل الأذان كاملاً عند دخول الوقت على صوت المنبّه، ويمكن إيقافه من الإشعار في الهاتف أو الساعة.",
-                    "The full adhan plays on the alarm volume and can be stopped from the notification on the phone or watch."),
+                Text(if (AppHooks.adhanInSilentSupported) tr("يُشغَّل الأذان كاملاً عند دخول الوقت على صوت المنبّه، ويمكن إيقافه من الإشعار في الهاتف أو الساعة.",
+                    "The full adhan plays on the alarm volume and can be stopped from the notification on the phone or watch.")
+                    else tr("يُشغَّل أول ٣٠ ثانية من الأذان مع إشعار دخول الوقت (أقصى مدة يسمح بها نظام iOS لصوت الإشعار)، ويتبع زر الصامت في الهاتف.",
+                    "The first 30 seconds of the adhan play with the prayer notification (the longest notification sound iOS allows), following the phone's silent switch."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (askSilent) {
@@ -200,8 +181,10 @@ fun SettingsScreen(nav: Nav) {
                 if (it) askNotif() else reschedule()
             }
 
-            SectionTitle(tr("الوضع الصامت وقت الصلاة", "Silent at prayer time"))
-            SilentSettingsSection(p) { if (p.silentOn) askNotif() else reschedule() }
+            AppHooks.silentSection?.let { section ->
+                SectionTitle(tr("الوضع الصامت وقت الصلاة", "Silent at prayer time"))
+                section(p) { if (p.silentOn) askNotif() else reschedule() }
+            }
 
             SectionTitle(tr("تذكير اليوم ورمضان", "Daily reminders & Ramadan"))
             SwitchRow(tr("إشعار بتذكير اليوم", "Notify me of the day's reminder"),
@@ -233,7 +216,7 @@ fun SettingsScreen(nav: Nav) {
             Text("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ", style = TextStyle(fontFamily = QuranFont, fontSize = qsize.sp))
 
             SectionTitle(tr("تذكير الأذكار", "Adhkar reminders"))
-            if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("منح إذن الإشعارات") }
+            if (showNotificationPermissionButton) TextButton(onClick = { askNotifPerm() }) { Text("منح إذن الإشعارات") }
             SwitchRow("تذكير أذكار الصباح", "الساعة ${hm(mMin)} – اضغط على الوقت لتغييره", mOn) { mOn = it; p.azkarMorningOn = it; reschedule() }
             TextButton(onClick = { picking = "m" }) { Text("تغيير وقت أذكار الصباح (${hm(mMin)})") }
             SwitchRow("تذكير أذكار المساء", "الساعة ${hm(eMin)}", eOn) { eOn = it; p.azkarEveningOn = it; reschedule() }
@@ -255,24 +238,25 @@ fun SettingsScreen(nav: Nav) {
             else Row {
                 if (!ikReady) Button(onClick = {
                     ikProgress = 0f
-                    scope.launch(Dispatchers.IO) { runCatching { ContentDb.installIbnKathir(ctx) { ikProgress = it } }; ikReady = ContentDb.ibnKathirReady(ctx); ikProgress = null }
+                    scope.launch(IoDispatcher) { runCatching { AppHooks.installIbnKathir { ikProgress = it } }; ikReady = AppHooks.ibnKathirReady(); ikProgress = null }
                 }) { Text("تفعيل (دون إنترنت)") }
-                else OutlinedButton(onClick = { ContentDb.removeIbnKathir(ctx); ikReady = false }) { Text("إزالة لتوفير المساحة") }
+                else if (AppHooks.ibnKathirRemovable) OutlinedButton(onClick = { AppHooks.removeIbnKathir(); ikReady = false }) { Text("إزالة لتوفير المساحة") }
             }
             Spacer(Modifier.height(8.dp))
             Text("إصدار قاعدة المحتوى: ${Arabic.digits(p.contentVersion)}", style = MaterialTheme.typography.bodyMedium)
+            AppHooks.contentUpdater?.let { updater ->
             val up = updateProgress
             if (up != null) LinearProgressIndicator(progress = { up }, Modifier.fillMaxWidth())
             OutlinedButton(onClick = {
                 updateMsg = "جارٍ التحقق…"
                 scope.launch {
-                    val r = withContext(Dispatchers.IO) { runCatching { ContentUpdater.check() } }
+                    val r = withContext(IoDispatcher) { runCatching { updater.check() } }
                     val info = r.getOrNull()
                     if (r.isFailure) updateMsg = "تعذّر الاتصال. التطبيق يعمل كاملاً دون إنترنت."
                     else if (info == null || info.version <= p.contentVersion) updateMsg = "المحتوى محدّث."
                     else {
                         updateMsg = "يتوفر تحديث (${info.notes}). جارٍ التنزيل…"; updateProgress = 0f
-                        val res = withContext(Dispatchers.IO) { runCatching { ContentUpdater.install(ctx, info) { updateProgress = it } } }
+                        val res = withContext(IoDispatcher) { runCatching { updater.install(info) { updateProgress = it } } }
                         updateProgress = null
                         updateMsg = if (res.isSuccess) "تم تحديث المحتوى إلى الإصدار ${info.version}" else "فشل التحديث: ${res.exceptionOrNull()?.message}"
                         app.refresh()
@@ -280,20 +264,21 @@ fun SettingsScreen(nav: Nav) {
                 }
             }) { Text("التحقق من تحديث المحتوى (يتطلب إنترنت)") }
             updateMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
 
             SectionTitle(tr("النسخ الاحتياطي", "Backup"))
             Text("يشمل المفضلة والعلامات والملاحظات وتقدم الأذكار والقراءة والمهام، ومتابعة قضاء الصلوات، والإعدادات (ومنها الموقع والأذان والوضع الصامت). يُحفظ في ملف على جهازك فقط، فاحفظه في مكان آمن (مثل Google Drive أو بإرساله لنفسك) لتستعيده على هاتف جديد.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(if (lastBackup > 0) "آخر نسخة: ${java.time.Instant.ofEpochMilli(lastBackup).atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { Hijri.gregFormat(it) }}" else "لم تحفظ نسخة احتياطية بعد.",
+            Text(if (lastBackup > 0) "آخر نسخة: ${com.zad.muslim.time.ZonedDateTime.ofEpochMilli(lastBackup, com.zad.muslim.time.ZoneId.systemDefault()).toLocalDate().let { Hijri.gregFormat(it) }}" else "لم تحفظ نسخة احتياطية بعد.",
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { exporter.launch("manhal-backup-${java.time.LocalDate.now()}.json") }) { Text("تصدير") }
+                Button(onClick = { exporter("manhal-backup-${com.zad.muslim.time.LocalDate.now()}.json", AppHooks.exportBackup()) }) { Text("تصدير") }
                 OutlinedButton(onClick = { confirmRestore = true }) { Text("استعادة") }
             }
             if (confirmRestore) AlertDialog(onDismissRequest = { confirmRestore = false },
                 title = { Text("استعادة نسخة احتياطية") },
                 text = { Text("ستحلّ بيانات الملف محل المفضلة والعلامات والملاحظات والإعدادات الحالية على هذا الهاتف. هل تريد المتابعة؟") },
-                confirmButton = { TextButton(onClick = { confirmRestore = false; importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("اختيار الملف") } },
+                confirmButton = { TextButton(onClick = { confirmRestore = false; importer() }) { Text("اختيار الملف") } },
                 dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("إلغاء") } })
 
             SectionTitle(tr("حول التطبيق", "About"))
@@ -304,7 +289,7 @@ fun SettingsScreen(nav: Nav) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(com.zad.muslim.ui.theme.Green900), contentAlignment = Alignment.Center) {
-                    Icon(androidx.compose.ui.res.painterResource(com.zad.muslim.R.drawable.ic_logo), null, Modifier.size(38.dp), tint = com.zad.muslim.ui.theme.Gold)
+                    Icon(logoPainter(), null, Modifier.size(38.dp), tint = com.zad.muslim.ui.theme.Gold)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
@@ -359,12 +344,16 @@ fun SourcesScreen(nav: Nav) {
     }
 }
 
-private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream(); val b = ByteArray(64 * 1024)
-    while (out.size() < max) {
-        val n = read(b, 0, minOf(b.size, max - out.size()))
-        if (n <= 0) break
-        out.write(b, 0, n)
-    }
-    return out.toByteArray()
-}
+/** أصوات الأذان بترتيب الملفات في التطبيق (NotificationPlan.VOICE_FILES). */
+private class AdhanVoiceName(val ar: String, val en: String)
+
+private val adhanVoices = listOf(
+    AdhanVoiceName("الحرم المكي – الشيخ علي أحمد ملا", "Makkah – Sheikh Ali Ahmad Mulla"),
+    AdhanVoiceName("الحرم المدني – المدينة المنورة", "Al-Masjid an-Nabawi – Madinah"),
+    AdhanVoiceName("المسجد الأقصى – الشيخ ناجي قزاز", "Al-Aqsa – Sheikh Naji Qazzaz"),
+    AdhanVoiceName("الشيخ مشاري راشد العفاسي", "Sheikh Mishary Alafasy"),
+    AdhanVoiceName("الشيخ عبد الباسط عبد الصمد", "Sheikh Abdul Basit Abdus Samad"),
+    AdhanVoiceName("الشيخ محمد صديق المنشاوي", "Sheikh Muhammad Siddiq al-Minshawi"),
+    AdhanVoiceName("الشيخ محمود خليل الحصري", "Sheikh Mahmoud Khalil al-Hussary"),
+    AdhanVoiceName("الشيخ ناصر القطامي", "Sheikh Nasser al-Qatami"),
+)

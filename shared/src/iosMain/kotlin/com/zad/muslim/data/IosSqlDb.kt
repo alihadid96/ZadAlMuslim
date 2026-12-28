@@ -3,6 +3,9 @@ package com.zad.muslim.data
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.SQLITE_DATA_FLOAT
+import androidx.sqlite.SQLITE_DATA_INTEGER
+import androidx.sqlite.SQLITE_DATA_NULL
 import androidx.sqlite.execSQL
 import platform.Foundation.NSRecursiveLock
 
@@ -44,6 +47,28 @@ class IosSqlDb(path: String) : SqlDb {
                 }
             }
             st.step()
+        } finally {
+            st.close()
+        }
+    }
+
+    override fun dump(table: String): List<Map<String, Any?>> = locked {
+        val st = conn.prepare("SELECT * FROM $table")
+        try {
+            val out = ArrayList<Map<String, Any?>>()
+            while (st.step()) {
+                val row = LinkedHashMap<String, Any?>()
+                for (i in 0 until st.getColumnCount()) {
+                    row[st.getColumnName(i)] = when (st.getColumnType(i)) {
+                        SQLITE_DATA_INTEGER -> st.getLong(i)
+                        SQLITE_DATA_FLOAT -> st.getDouble(i)
+                        SQLITE_DATA_NULL -> null
+                        else -> st.getText(i)
+                    }
+                }
+                out.add(row)
+            }
+            out
         } finally {
             st.close()
         }

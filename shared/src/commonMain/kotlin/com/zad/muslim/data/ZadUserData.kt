@@ -34,6 +34,10 @@ open class ZadUserData(private val dbOpen: () -> SqlDb) {
     private fun now() = DeviceClock.nowMillis()
     private fun exists(sql: String, args: Array<String>) = w.query(sql, args) { 1 }.isNotEmpty()
 
+    /** النسخة الاحتياطية بصيغة أندرويد (يستخدمها iOS؛ أندرويد يبقى على UserDb.exportJson). */
+    fun exportBackup(prefs: ZadPrefs): String = BackupCodec.export(w, prefs)
+    fun importBackup(text: String, prefs: ZadPrefs) = BackupCodec.import(text, w, prefs)
+
     // ---- favorites
     fun isFav(kind: String, id: String) = exists("SELECT 1 FROM favorite WHERE kind=? AND item_id=?", arrayOf(kind, id))
     fun toggleFav(kind: String, id: String, title: String): Boolean {

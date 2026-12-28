@@ -199,7 +199,8 @@ jobs:
           shot books-seerah books/seerah
           shot book-tawhid book/tawhid
           shot tafsir "reader/1?ayah=1"
-          shot pending settings
+          shot settings settings
+          shot sources sources
           cp ~/Library/Logs/DiagnosticReports/ManhalAlMuslim* ../out/ 2>/dev/null || true
           xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true
 

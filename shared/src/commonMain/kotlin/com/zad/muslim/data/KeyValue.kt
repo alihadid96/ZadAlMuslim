@@ -12,6 +12,7 @@ interface KeyValue {
     fun putBoolean(k: String, v: Boolean)
     fun getString(k: String): String?
     fun putString(k: String, v: String)
+    fun contains(k: String): Boolean
 }
 
 /** وقت الجهاز: تاريخ اليوم المحلي (yyyy-MM-dd) والوقت بالميلي ثانية. */

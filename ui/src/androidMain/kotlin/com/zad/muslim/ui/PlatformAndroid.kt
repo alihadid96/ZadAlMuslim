@@ -63,6 +63,8 @@ private class AndroidPlatform(private val ctx: Context) : ZadPlatform {
 
     override fun shareTable(title: String, subtitle: String, heads: List<String>, rows: List<List<String>>, emphasized: Set<Int>) =
         TableImage.share(ctx, title, subtitle, heads, rows, emphasized)
+
+    override fun toast(message: String, long: Boolean) = Toast.makeText(ctx, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
 }
 
 @Composable

@@ -21,6 +21,9 @@ interface SqlDb {
         throw UnsupportedOperationException("read-only database")
     }
 
+    /** كل صفوف جدول بأسماء أعمدتها (للنسخ الاحتياطي): القيم Long أو Double أو String أو null. */
+    fun dump(table: String): List<Map<String, Any?>> = throw UnsupportedOperationException("dump")
+
     /** ينفّذ [block] داخل معاملة واحدة (تُلغى كلها عند أي استثناء). */
     fun <T> transaction(block: () -> T): T = block()
 }

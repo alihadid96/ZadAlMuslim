@@ -13,6 +13,7 @@ class AndroidKeyValue(val sp: SharedPreferences) : KeyValue {
     override fun putBoolean(k: String, v: Boolean) = sp.edit().putBoolean(k, v).apply()
     override fun getString(k: String): String? = sp.getString(k, null)
     override fun putString(k: String, v: String) = sp.edit().putString(k, v).apply()
+    override fun contains(k: String) = sp.contains(k)
 }
 
 actual object DeviceClock {

@@ -222,6 +222,8 @@ fun ZadRoot(open: String?, consumed: () -> Unit, platformRoutes: NavGraphBuilder
                 navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null },
             )) { e -> BookSectionScreen(nav, e.str("id")!!, e.int("idx"), e.str("q")) }
     
+            composable("settings") { SettingsScreen(nav) }
+            composable("sources") { SourcesScreen(nav) }
             platformRoutes(nav)
         }
     }
