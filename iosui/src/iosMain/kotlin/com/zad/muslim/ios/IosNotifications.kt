@@ -72,7 +72,7 @@ object IosNotifications {
     }
 
     /** يعرض الإشعار والتطبيق مفتوح، ويفتح الشاشة المناسبة عند الضغط عليه. */
-    private object Delegate : NSObject(), UNUserNotificationCenterDelegateProtocol {
+    private class Delegate : NSObject(), UNUserNotificationCenterDelegateProtocol {
         override fun userNotificationCenter(
             center: UNUserNotificationCenter,
             willPresentNotification: UNNotification,
@@ -90,7 +90,10 @@ object IosNotifications {
         }
     }
 
-    fun installDelegate() { center.delegate = Delegate }
+    // مرجع قوي: خاصية delegate في النظام ضعيفة
+    private val delegate by lazy { Delegate() }
+
+    fun installDelegate() { center.delegate = delegate }
 
     // ---- معاينة صوت الأذان في الإعدادات
     private var player: AVAudioPlayer? = null
