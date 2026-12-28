@@ -19,7 +19,7 @@ actual object HijriCalendar {
     private val utc = NSTimeZone.timeZoneForSecondsFromGMT(0)
     private val greg = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian).also { it.timeZone = utc }
     private val islamic = NSCalendar(calendarIdentifier = NSCalendarIdentifierIslamicUmmAlQura).also { it.timeZone = utc }
-    private const val YMD = NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay
+    private val YMD = NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay
 
     private fun date(cal: NSCalendar, y: Int, m: Int, d: Int): NSDate {
         val c = NSDateComponents().apply { year = y.toLong(); month = m.toLong(); day = d.toLong(); hour = 12 }

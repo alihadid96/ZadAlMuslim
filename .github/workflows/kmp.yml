@@ -177,7 +177,17 @@ jobs:
           shot topics-fiqh topics/fiqh
           shot asma asma
           shot asma-1 asma/1
-          shot pending prayer
+          shot home-full home
+          shot prayer prayer
+          shot prayer-month prayer/month
+          shot qibla qibla
+          shot calendar calendar
+          shot imsakiya imsakiya
+          shot qada qada
+          shot tasbeeh tasbeeh
+          shot stats stats
+          shot more more
+          shot pending settings
           cp ~/Library/Logs/DiagnosticReports/ManhalAlMuslim* ../out/ 2>/dev/null || true
           xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "ManhalAlMuslim"' --style compact > ../out/app-log.txt 2>&1 || true
 
