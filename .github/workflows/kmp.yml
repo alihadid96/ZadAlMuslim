@@ -195,7 +195,7 @@ jobs:
           shot lib lib
           shot lib-bukhari lib/coll/bukhari
           shot lib-h1 lib/h/1
-          shot lib-search "lib/search?q=%D8%A7%D9%84%D9%86%D9%8A%D8%A7%D8%AA"
+          shot lib-search "lib/search?q=%D8%A8%D8%A7%D9%84%D9%86%D9%8A%D8%A7%D8%AA"
           shot books-seerah books/seerah
           shot book-tawhid book/tawhid
           shot tafsir "reader/1?ayah=1"
