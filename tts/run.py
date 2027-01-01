@@ -1,5 +1,5 @@
 import asyncio, edge_tts, os
-VOICES=["ar-AE-HamdanNeural"]
+VOICES=["ar-AE-HamdanNeural","ar-SY-LaithNeural","ar-SA-HamedNeural","ar-EG-ShakirNeural","ar-JO-TaimNeural","ar-KW-FahedNeural","ar-QA-MoazNeural","ar-BH-AliNeural","ar-OM-AbdullahNeural"]
 async def main():
     os.makedirs("out",exist_ok=True)
     lines=[l.split("|",1) for l in open("tts/lines.txt",encoding="utf-8").read().strip().splitlines()]
