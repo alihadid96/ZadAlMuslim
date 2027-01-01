@@ -12,5 +12,4 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install edge-tts
       - run: python tts/run.py
-      - uses: actions/upload-artifact@v4
-        with: { name: voices, path: out }
+      - run: cd out && for f in *.mp3; do echo "BEGIN $f"; base64 -w 0 "$f"; echo; echo "END $f"; done
